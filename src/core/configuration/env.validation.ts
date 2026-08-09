@@ -116,6 +116,14 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
   }
   if (
     parsed.data.NODE_ENV === 'production' &&
+    parsed.data.COOKIE_SAME_SITE !== 'strict'
+  ) {
+    throw new Error(
+      'Invalid environment configuration: COOKIE_SAME_SITE must be strict in production for the refresh-token cookie.',
+    );
+  }
+  if (
+    parsed.data.NODE_ENV === 'production' &&
     parsed.data.DERMA_TIMELINE_ANALYSIS_ADAPTER === 'demo'
   ) {
     throw new Error(

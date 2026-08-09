@@ -132,7 +132,7 @@ REFRESH_TOKEN_TTL_NOT_REMEMBERED=24h
 
 COOKIE_DOMAIN=dermahealth.fitdnu.id.vn
 COOKIE_SECURE=true
-COOKIE_SAME_SITE=lax
+COOKIE_SAME_SITE=strict
 
 PASSWORD_PEPPER=${PASSWORD_PEPPER}
 FIELD_ENCRYPTION_KEY=${FIELD_ENCRYPTION_KEY}
@@ -410,13 +410,34 @@ docker volume inspect dermahealth_dermahealth_object_storage
 ## 6. Nginx
 
 Nginx phải proxy domain public tới API mới tại `127.0.0.1:43000`, không phải
-backend cũ ở port `3000`:
+backend cũ ở port `3000`. Cài toàn bộ virtual host trong
+`nginx/dermahealth.host.conf.example`; không chỉ copy riêng block `/api`, vì
+block này còn chịu trách nhiệm redirect HTTPS, TLS 1.2+, security headers cho
+SPA và 404 thật cho dotfile/file không tồn tại:
 
 ```sh
 sudo nginx -T 2>&1 | grep -nE '127\.0\.0\.1:(3000|43000)'
 sudo nginx -t
 sudo systemctl reload nginx
 ```
+
+Kiểm tra bắt buộc sau reload:
+
+```sh
+curl -sSI http://dermahealth.fitdnu.id.vn/login | grep -iE 'HTTP/|location:'
+curl -sSI https://dermahealth.fitdnu.id.vn/login \
+  | grep -iE 'strict-transport|content-security|x-frame|x-content-type|referrer-policy|permissions-policy'
+curl -sSI https://dermahealth.fitdnu.id.vn/.env | head -n 1
+openssl s_client -connect dermahealth.fitdnu.id.vn:443 -tls1_1 </dev/null
+```
+
+Kỳ vọng lần lượt: HTTP trả `308` sang cùng URL HTTPS; HTML có đủ header; `.env`
+trả `404`; bắt tay TLS 1.1 thất bại.
+
+Cloudflare là một lớp độc lập, source code không thể tự đổi cấu hình edge. Trong
+SSL/TLS → Edge Certificates phải bật **Always Use HTTPS** và đặt **Minimum TLS
+Version = TLS 1.2**. Origin Nginx vẫn giữ redirect/TLS policy để không phụ thuộc
+duy nhất vào Cloudflare.
 
 Swagger production:
 

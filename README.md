@@ -163,7 +163,9 @@ Các biến production liên quan trực tiếp đến HTTP boundary:
 - `REQUEST_BODY_LIMIT`: giới hạn JSON/form body, mặc định `1mb`.
 - `RATE_LIMIT_TTL_MS` và `RATE_LIMIT_MAX`: cửa sổ và số request tối đa.
 - `TRUST_PROXY_HOPS`: số reverse proxy tin cậy; để `0` khi chạy trực tiếp.
-- `COOKIE_SECURE=true` trên HTTPS; `COOKIE_SAME_SITE=none` bắt buộc cookie secure.
+- Production bắt buộc `COOKIE_SECURE=true` và `COOKIE_SAME_SITE=strict`; môi
+  trường development có thể dùng `lax`. Cookie refresh luôn `HttpOnly` và có
+  path hẹp `/api/v1/auth`.
 
 Error response luôn có dạng
 `{ "success": false, "code": "...", "message": "...", "errors": {}, "requestId": "..." }`.

@@ -36,6 +36,11 @@ import {
   PatientRegistrationResponseDto,
   StaffInvitationRegistrationResponseDto,
 } from './dto/responses/registration-response.dto';
+import {
+  REFRESH_COOKIE_NAME,
+  refreshCookieSecurityOptions,
+  refreshCookieSetOptions,
+} from './refresh-cookie.options';
 
 class ForgotPasswordRequest {
   @ApiProperty({ example: 'user@dermahealth.vn', format: 'email' })
@@ -53,9 +58,6 @@ class ResetPasswordRequest {
   @MaxLength(128)
   newPassword!: string;
 }
-
-const REFRESH_COOKIE_NAME = 'refresh_token';
-const REFRESH_COOKIE_PATH = '/api/v1/auth';
 
 /** Session lifecycle modeled as a REST resource per docs/api.md section 25/26
  * ("Identity, current user, patients and consent"): sessions are created,
@@ -245,6 +247,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiNoContentResponse()
   @Delete('sessions/current')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -256,7 +259,7 @@ export class AuthController {
     if (rawToken) {
       await this.authService.logout(rawToken, false, req.requestId);
     }
-    res.clearCookie(REFRESH_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
+    this.clearRefreshCookie(res);
   }
 
   @Public()
@@ -287,7 +290,7 @@ export class AuthController {
   ): Promise<void> {
     const rawToken = req.cookies?.[REFRESH_COOKIE_NAME];
     if (!rawToken) {
-      res.clearCookie(REFRESH_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
+      this.clearRefreshCookie(res);
       return;
     }
     if (dto.password !== undefined) {
@@ -297,7 +300,7 @@ export class AuthController {
       }
     }
     await this.authService.logout(rawToken, true, req.requestId);
-    res.clearCookie(REFRESH_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
+    this.clearRefreshCookie(res);
   }
 
   private toSessionResponse(result: LoginResult) {
@@ -312,13 +315,11 @@ export class AuthController {
 
   private setRefreshCookie(res: Response, rawToken: string, expiresAt: Date) {
     const auth = this.config.get('auth', { infer: true });
-    res.cookie(REFRESH_COOKIE_NAME, rawToken, {
-      httpOnly: true,
-      secure: auth.cookieSecure,
-      sameSite: auth.cookieSameSite,
-      domain: auth.cookieDomain,
-      path: REFRESH_COOKIE_PATH,
-      expires: expiresAt,
-    });
+    res.cookie(REFRESH_COOKIE_NAME, rawToken, refreshCookieSetOptions(auth, expiresAt));
+  }
+
+  private clearRefreshCookie(res: Response) {
+    const auth = this.config.get('auth', { infer: true });
+    res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieSecurityOptions(auth));
   }
 }

@@ -29,27 +29,17 @@ server {
     listen 80;
     listen [::]:80;
     server_name dermahealth.fitdnu.id.vn;
+    server_tokens off;
 
-    # Certbot / Let's Encrypt — uncomment once a certificate has been issued
-    # for this server_name (e.g. via `sudo certbot --nginx`).
-    # return 301 https://$host$request_uri;
-
-    location /.well-known/acme-challenge/ {
+    # Keep only ACME reachable over cleartext. Every application/API request,
+    # including POST, is redirected with its method and body preserved.
+    location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
+        try_files $uri =404;
     }
 
-    # Until SSL is configured, serve API traffic here too so /api/docs is
-    # reachable immediately after deploy.
-    location ~ ^/(api|health)(/|$) {
-        proxy_pass http://dermahealth_be_host;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Connection "";
-        proxy_read_timeout 60s;
-        proxy_send_timeout 60s;
+    location / {
+        return 308 https://$host$request_uri;
     }
 }
 
@@ -61,7 +51,17 @@ server {
     # ssl_certificate     /etc/letsencrypt/live/dermahealth.fitdnu.id.vn/fullchain.pem;
     # ssl_certificate_key /etc/letsencrypt/live/dermahealth.fitdnu.id.vn/privkey.pem;
 
+    server_tokens off;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:dermahealth_tls:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
     client_max_body_size 25m;
+
+    # HSTS belongs on every HTTPS response, not only API JSON. Do not add
+    # `preload` until every subdomain has been inventoried as HTTPS-only.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
     # Everything this backend serves lives under /api/... (REST + versioned
     # Swagger UI) or the unprefixed /health/{live,ready} checks. The app emits
@@ -80,14 +80,56 @@ server {
 
     # Convenience redirect so /docs also reaches Swagger UI.
     location = /docs {
-        return 301 /api/docs;
+        return 308 /api/docs;
     }
 
-    # This repository is backend-only — the DermaHealth frontend (../User)
-    # is a separate deploy target (T19+ frontend integration, not started).
-    # Until a frontend is served from this host, anything outside /api and
-    # /health legitimately 404s rather than falling through to a SPA index.
-    location / {
+    # GitHub Actions for ../User deploys the SPA here. Security headers must
+    # be emitted by the server that returns index.html; Helmet on API JSON
+    # cannot protect an already-loaded document.
+    root /home/phonglv/FE_Y_TE/crm/build;
+    index index.html;
+
+    # ACME/security.txt are never SPA routes. Missing files are real 404s.
+    location ^~ /.well-known/ {
+        try_files $uri =404;
+    }
+
+    # Never expose dotfiles, even if a future deployment accidentally copies
+    # one into the web root.
+    location ~ (^|/)\. {
         return 404;
+    }
+
+    # Paths that look like files must exist. This closes soft-404s for
+    # /.env, /.git/HEAD, /openapi.json, /sitemap.xml and stale asset URLs.
+    location ~* \.(?:css|js|mjs|map|json|xml|txt|ico|gif|jpe?g|png|webp|avif|svg|woff2?|ttf|eot|pdf)$ {
+        try_files $uri =404;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        # Repeated because any location-level add_header disables inheritance.
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+    }
+
+    # index.html is never cached and carries the document policy. Inline
+    # styles remain necessary for Ant Design; scripts do not get unsafe-inline.
+    location = /index.html {
+        try_files /index.html =404;
+        expires -1;
+        add_header Cache-Control "no-store" always;
+        # Repeated because any location-level add_header disables inheritance.
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Permissions-Policy "camera=(self), microphone=(), geolocation=()" always;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+    }
+
+    # Only extensionless client-side routes fall back to the SPA document.
+    location / {
+        try_files $uri $uri/ /index.html;
     }
 }
