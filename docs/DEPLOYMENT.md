@@ -328,35 +328,10 @@ git pull --ff-only origin main
 ./scripts/deploy-prod.sh
 ```
 
-Docker tự vô hiệu hóa cache cho các layer có source code thay đổi. Chỉ dùng
-`--no-cache` khi nghi ngờ cache hoặc dependency/image nền bị cũ:
-
 ```sh
-./scripts/deploy-prod.sh --no-cache
-```
-
-Với thay đổi chỉ thuộc source/API như Swagger và không có migration mới, có thể
-rebuild duy nhất API, giữ nguyên toàn bộ container/volume database:
-
-```sh
-cd ~/BE_Y_Te/BeCrm
-git pull --ff-only origin main
-
-sudo docker compose \
-  --env-file .env.production \
-  -f docker-compose.prod.yml \
-  build --no-cache api
-
-sudo docker compose \
-  --env-file .env.production \
-  -f docker-compose.prod.yml \
-  up -d --force-recreate api
-```
-
-Khi chuẩn bị release `3.0.0`, cập nhật version trong source trước khi commit:
-
-```sh
-npm version 3.0.0 --no-git-tag-version
+cd /workspace/dermahealth/backend
+chmod +x scripts/deploy-prod.sh
+./scripts/deploy-prod.sh
 ```
 
 Sau khi server pull và rebuild API, `/api/docs` và `/api/docs/openapi.json` tự
