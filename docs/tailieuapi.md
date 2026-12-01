@@ -582,6 +582,17 @@ Toàn bộ số liệu dưới đây hiện đang là **mảng dữ liệu tĩnh
 
 ---
 
+### 6.16 Vai trò Bác sĩ — read model **[🆕 NEW v2.9.0]**
+
+Tag Swagger: `doctors`. Phạm vi dữ liệu lấy từ token; `403` nếu không phải bác sĩ, `404` nếu bệnh nhân ngoài phạm vi phụ trách. Kết quả bọc `{ data }`.
+
+| Method | Endpoint | Mô tả | 🔒 |
+|---|---|---|---|
+| GET | `/doctors/me/dashboard` 🆕 **NEW v2.9.0** | Query `date?`, `clinicLocationId?`. Trả `counts`, `awaitingReview`, `awaitingResults`, `awaitingSignature`, `appointmentsToday`. Có ETag. | doctor + `module.dashboard.view` |
+| GET | `/doctors/me/patients` 🆕 **NEW v2.9.0** | Query `search?`, `scope=mine\|organization`, `page`, `limit≤100`, `sort=lastEncounterAt:desc\|name:asc`. Trả `{items,page,limit,total}`; audit `info`. | doctor (`organization` cần `patient.read.organization`) |
+| GET | `/doctors/me/appointments` 🆕 **NEW v2.9.0** | Query `date` hoặc `from`+`to`, `status?`, `page`, `limit`. Mỗi dòng có `patient{id,name,code}`, `checkedIn`. | doctor |
+| GET | `/patients/:patientId/clinical-summary` 🆕 **NEW v2.9.0** | Dị ứng (`severity`: high/moderate/low/unknown), thuốc đang dùng, chẩn đoán gần nhất, 5 lượt khám gần nhất, `activeLesions`, `pendingAiReviews`. | doctor + `patient.read.assigned` |
+
 ## 7. Các tính năng FE có UI nhưng CHƯA có backing service — cần thiết kế API mới hoàn toàn
 
 Đây là danh sách **quan trọng để không bị bỏ sót** khi lập kế hoạch — các màn hình này tồn tại đầy đủ trên UI, người dùng bấm được, nhưng **không có bất kỳ entity/service nào phía sau**, hoặc dùng dữ liệu tĩnh biên dịch sẵn trong file `src/data/mockData.ts`.

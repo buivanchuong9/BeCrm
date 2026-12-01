@@ -44,6 +44,7 @@ import { AiEntitlementsModule } from './modules/ai-entitlements/ai-entitlements.
 import { ObjectStorageModule } from './core/storage/object-storage.module';
 import { DomainEventsModule } from './core/domain-events/domain-events.module';
 import { LesionTrackingModule } from './modules/lesion-tracking/lesion-tracking.module';
+import { DoctorsModule } from './modules/doctors/doctors.module';
 
 @Module({
   imports: [
@@ -128,6 +129,7 @@ import { LesionTrackingModule } from './modules/lesion-tracking/lesion-tracking.
     NotificationsModule,
     CarePlansModule,
     LesionTrackingModule,
+    DoctorsModule,
     HealthModule,
   ],
   providers: [
