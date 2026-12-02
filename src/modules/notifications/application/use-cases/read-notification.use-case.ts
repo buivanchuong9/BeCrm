@@ -5,6 +5,7 @@ import { NotFoundAppError } from '../../../../core/errors/app-error';
 import { NotificationsRepository } from '../../infrastructure/repositories/notifications.repository';
 import { assertCanAccessNotification } from '../../domain/policies/notification-policies';
 import { toNotificationResponse } from '../mappers/notification.mapper';
+import { NotificationVisibilityService } from '../notification-visibility.service';
 
 type RequestContext = { requestId?: string; ip?: string; userAgent?: string };
 
@@ -13,12 +14,14 @@ export class ReadNotificationUseCase {
   constructor(
     private readonly notifications: NotificationsRepository,
     private readonly audit: AuditService,
+    private readonly visibility: NotificationVisibilityService,
   ) {}
 
   async execute(principal: AuthenticatedPrincipal, id: string, context: RequestContext) {
     const row = await this.notifications.findById(id);
     if (!row) throw new NotFoundAppError('Không tìm thấy thông báo.');
     assertCanAccessNotification(principal, row);
+    await this.visibility.assertCanSeeRecipient(principal, row.recipientId);
 
     const updated = await this.notifications.markRead(id);
     await this.audit.write({

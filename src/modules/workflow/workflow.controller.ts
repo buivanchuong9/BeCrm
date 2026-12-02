@@ -35,6 +35,7 @@ import {
 import { WorkflowTemplatesService } from './workflow-templates.service';
 import { WorkflowRuntimeService } from './workflow-runtime.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 function context(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
@@ -236,6 +237,7 @@ export class WorkflowTemplateVersionsController {
   }
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'encounters', version: '1' })
 export class EncounterWorkflowController {
@@ -265,6 +267,7 @@ class InstanceQuery {
   @IsUUID() patientId!: string;
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'workflow-instances', version: '1' })
 export class WorkflowInstancesController {
@@ -373,6 +376,7 @@ class TaskQuery {
   @IsOptional() @IsString() urgency?: string;
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'workflow-tasks', version: '1' })
 export class WorkflowTasksController {

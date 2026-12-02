@@ -1,3 +1,4 @@
+import { UserRole } from '@prisma/client';
 import { AuthenticatedPrincipal, MembershipScope } from '../../core/security/auth.types';
 import { ForbiddenAppError } from '../../core/errors/app-error';
 
@@ -19,4 +20,16 @@ export function requireOrganizationMembership(
 
 export function isSuperAdministrator(principal: AuthenticatedPrincipal): boolean {
   return principal.memberships.some((m) => m.role === 'super_administrator');
+}
+
+/** Organizations in which the principal holds at least one of `roles`. */
+export function organizationIdsWithAnyRole(
+  principal: AuthenticatedPrincipal,
+  roles: readonly UserRole[],
+): string[] {
+  return [
+    ...new Set(
+      principal.memberships.filter((m) => roles.includes(m.role)).map((m) => m.organizationId),
+    ),
+  ];
 }

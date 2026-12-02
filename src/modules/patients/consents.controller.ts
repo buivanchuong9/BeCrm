@@ -24,6 +24,7 @@ import { CreateConsentGrantRequest } from './dto/create-consent-grant.dto';
 import { CreateConsentWithdrawalRequest } from './dto/create-consent-withdrawal.dto';
 import { ConsentsService } from './consents.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 class ListConsentsQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
@@ -38,6 +39,7 @@ class SetConsentRequest {
 }
 
 @ApiTags('consents')
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId', version: '1' })
 export class ConsentsController {

@@ -4,6 +4,8 @@ import { AuditService } from '../../../../core/audit/audit.service';
 import { NotificationsRepository } from '../../infrastructure/repositories/notifications.repository';
 import { assertNotificationAdmin } from '../../domain/policies/notification-policies';
 import { toNotificationResponse } from '../mappers/notification.mapper';
+import { NotFoundAppError } from '../../../../core/errors/app-error';
+import { NotificationVisibilityService } from '../notification-visibility.service';
 
 type RequestContext = { requestId?: string; ip?: string; userAgent?: string };
 
@@ -12,10 +14,14 @@ export class RetryNotificationUseCase {
   constructor(
     private readonly notifications: NotificationsRepository,
     private readonly audit: AuditService,
+    private readonly visibility: NotificationVisibilityService,
   ) {}
 
   async execute(principal: AuthenticatedPrincipal, id: string, context: RequestContext) {
     assertNotificationAdmin(principal);
+    const existing = await this.notifications.findById(id);
+    if (!existing) throw new NotFoundAppError('Không tìm thấy thông báo.');
+    await this.visibility.assertCanSeeRecipient(principal, existing.recipientId);
 
     const updated = await this.notifications.markRetry(id);
     await this.audit.write({

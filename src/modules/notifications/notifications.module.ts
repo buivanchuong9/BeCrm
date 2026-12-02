@@ -6,6 +6,7 @@ import { ListNotificationsUseCase } from './application/use-cases/list-notificat
 import { CountUnreadNotificationsUseCase } from './application/use-cases/count-unread-notifications.use-case';
 import { ReadNotificationUseCase } from './application/use-cases/read-notification.use-case';
 import { RetryNotificationUseCase } from './application/use-cases/retry-notification.use-case';
+import { NotificationVisibilityService } from './application/notification-visibility.service';
 import { PublishNotificationsUseCase } from './application/use-cases/publish-notifications.use-case';
 
 @Module({
@@ -13,6 +14,7 @@ import { PublishNotificationsUseCase } from './application/use-cases/publish-not
   controllers: [NotificationsController],
   providers: [
     NotificationsRepository,
+    NotificationVisibilityService,
     ListNotificationsUseCase,
     CountUnreadNotificationsUseCase,
     ReadNotificationUseCase,

@@ -18,11 +18,22 @@ export class NotificationsRepository {
     );
   }
 
-  findMany(recipientId: string | undefined) {
-    return this.prisma.notification.findMany({
-      where: recipientId ? { recipientId } : {},
-      orderBy: { createdAt: 'desc' },
+  /** `recipients` is one user id, a set of user ids, or undefined for everyone. */
+  findMany(recipients: string | string[] | undefined) {
+    const where: Prisma.NotificationWhereInput =
+      recipients === undefined
+        ? {}
+        : { recipientId: Array.isArray(recipients) ? { in: recipients } : recipients };
+    return this.prisma.notification.findMany({ where, orderBy: { createdAt: 'desc' } });
+  }
+
+  async findUserIdsInOrganizations(organizationIds: string[]): Promise<string[]> {
+    const rows = await this.prisma.userMembership.findMany({
+      where: { organizationId: { in: organizationIds }, status: 'active' },
+      select: { userId: true },
+      distinct: ['userId'],
     });
+    return rows.map((row) => row.userId);
   }
 
   countUnread(recipientId: string) {

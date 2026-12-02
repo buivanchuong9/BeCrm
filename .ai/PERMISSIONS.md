@@ -450,3 +450,20 @@ Sai khác so với kế hoạch gốc (đã áp dụng, lý do ngắn):
 - Phân loại `@Portal` hiện tại (gõ rõ trên từng controller): admin-only cho nhóm nhân viên thuần (users, owner/*, workflow, queue, doctor-decision, clinical-orders, medical-records ghi, audit/integrations/dashboard...), user-only cho `SelfAiEntitlementsController`, còn lại `user`+`admin` (policy theo vai trò/sở hữu quyết định tiếp). Phase 2 sẽ siết thêm nếu phát hiện lệch.
 - Phát hiện mới: email mời nhân viên và đặt lại mật khẩu dựng link từ `APP_PUBLIC_URL` (cổng user). Link kích hoạt nhân viên nên trỏ tới origin admin; chưa đổi vì thuộc cấu hình/triển khai.
 - Phát hiện mới: bản build FE dùng chung `VITE_API_BASE_URL=https://dermahealth.fitdnu.id.vn` cho cả hai host, nên cookie refresh của cổng admin nằm trên host API; vẫn tách theo tên và host-only nhưng FE admin nên gọi API cùng origin (qua nginx) nếu có thể.
+
+### Phase 2 — cô lập dữ liệu và bất biến (xong)
+**Đã đọc thêm các module từng ghi CHƯA XÁC MINH và kết quả:**
+- `organizations`, `clinic-locations`, `departments`: dữ liệu tham chiếu, cố ý cho mọi người dùng đã đăng nhập xem (docs/api.md mục 25, không phải PHI). Không đổi; ghi nhận là quyết định sản phẩm.
+- `practitioners`: đã giới hạn theo tổ chức (`organizationScope` + `assertCanManageSchedule`). Đạt.
+- `workflow-templates`: ghi đã kiểm theo tổ chức của template; **đọc `listVersions`/`getVersion` không kiểm** → đã sửa (404 khi khác tổ chức).
+- `workflow-runtime`, `clinical-orders`, `doctor-decision`, `medical-records`, `ai-assessment`: đi qua `encounters.findVisibleById`; đạt.
+- `owner-governance`: quyền chỉ cấp mặc định cho `super_administrator` (`DEFAULT_ROLE_PERMISSIONS`). Không đổi.
+- `kiosk-devices`, `check-in`, `queue-*`: kiểm theo tổ chức (`assertClinicInScope`, `appointment.organizationId !== device.organizationId`). Không ghi bản ghi lâm sàng (trừ walk-in công khai, xem F4). Đạt.
+- `notifications`: admin của tổ chức A xem/đánh dấu đã đọc/thử lại thông báo của mọi tổ chức → **đã sửa** (giới hạn theo người dùng chung tổ chức).
+- `operations` `GET /audit`: admin của tổ chức A đọc audit của mọi tổ chức → **đã sửa**.
+- `operations` `integrations/*`: `IntegrationConnection` không có `organizationId` (tài nguyên toàn cục); không thể giới hạn nếu không đổi schema. Ghi nhận, không sửa.
+- `identity` `assign`/`invite`/`revoke`/`GET invitations`: kiểm "có membership bất kỳ trong tổ chức" nên quyền từ vai trò ở tổ chức A có thể dùng cho tổ chức B nếu người đó chỉ là doctor ở B → **đã sửa** bằng `PolicyEngineService.assertInOrganization`.
+
+**Đã sửa (D5–D7 và IDOR còn lại):** `@ClinicalWrite()` + `ClinicalWriteGuard` (super_administrator-only → 403 trên mọi route ghi lâm sàng, test quét toàn bộ route); bỏ bypass super_admin ở đặt lịch, lesion-tracking (đọc-only), lifetime-record (ghi), care-plans, operations (cảnh báo/yêu cầu lượt khám), duyệt ca da; `PatientAccessService` dùng chung thay 4 chỗ bọc 404 trùng lặp (allergies, consents, care-plans, operations); `users` theo D7 (`UserAccessService`).
+**Không đổi vì đã đúng/khác hành vi:** `lifetime-medical-record` và `lesion-tracking` giữ policy riêng (403 `RECORD_ACCESS_DENIED`/`LESION_ACCESS_DENIED` khác 404), nên chưa gộp vào `PatientAccessService`.
+**Hành vi thay đổi có chủ đích:** super_administrator không còn đặt lịch, tạo/ghi tổn thương, ghi bệnh án trọn đời, tạo cảnh báo/lượt khám qua yêu cầu, xác nhận/tạo hoạt động care-plan. Test cũ "super_administrator tạo chẩn đoán lesion" đã được đổi thành kỳ vọng bị từ chối (đúng D5).

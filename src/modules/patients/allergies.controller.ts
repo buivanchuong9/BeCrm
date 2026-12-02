@@ -21,8 +21,10 @@ import {
 } from './dto/allergy.dto';
 import { AllergiesService } from './allergies.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 @ApiTags('patients')
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId/allergies', version: '1' })
 export class AllergiesController {
@@ -92,6 +94,7 @@ export class AllergiesController {
 }
 
 @ApiTags('patients')
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId/allergy-knowledge-assessments', version: '1' })
 export class AllergyKnowledgeAssessmentController {

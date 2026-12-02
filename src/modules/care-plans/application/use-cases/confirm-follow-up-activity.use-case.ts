@@ -58,7 +58,7 @@ export class ConfirmFollowUpActivityUseCase {
 
   private assertCanConfirm(principal: AuthenticatedPrincipal): void {
     const roles = new Set(principal.memberships.map((m) => m.role));
-    if (!roles.has('super_administrator') && !roles.has('patient')) {
+    if (!roles.has('patient')) {
       throw new ForbiddenAppError('AUTH_FORBIDDEN');
     }
   }

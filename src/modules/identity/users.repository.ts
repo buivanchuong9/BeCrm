@@ -119,8 +119,25 @@ export class UsersRepository {
     search?: string;
     role?: MembershipScope['role'];
     status?: User['status'];
+    /** Restrict to users with an active membership in one of these organizations. */
+    organizationIds?: string[];
   }): Promise<{ rows: UserWithMemberships[]; total: number }> {
+    // One membership must satisfy every membership filter together, so a role
+    // held in some other organization cannot satisfy an organization-scoped query.
+    const membershipFilter =
+      params.organizationIds || params.role
+        ? {
+            memberships: {
+              some: {
+                status: 'active' as const,
+                ...(params.organizationIds ? { organizationId: { in: params.organizationIds } } : {}),
+                ...(params.role ? { role: params.role } : {}),
+              },
+            },
+          }
+        : {};
     const where: Prisma.UserWhereInput = {
+      ...membershipFilter,
       ...(params.search
         ? {
             OR: [
@@ -130,7 +147,6 @@ export class UsersRepository {
           }
         : {}),
       ...(params.status ? { status: params.status } : {}),
-      ...(params.role ? { memberships: { some: { role: params.role, status: 'active' } } } : {}),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({

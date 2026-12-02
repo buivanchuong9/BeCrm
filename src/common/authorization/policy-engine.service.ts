@@ -65,6 +65,18 @@ export class PolicyEngineService {
     return false;
   }
 
+  /** The permission must come from a role held in `organizationId` itself, so a
+   * role in organization A never authorizes an action in organization B.
+   * super_administrator is not tied to one organization. */
+  async assertInOrganization(
+    principal: AuthenticatedPrincipal,
+    permissionCode: string,
+    organizationId: string,
+  ): Promise<void> {
+    const isPlatformAdmin = principal.memberships.some((m) => m.role === 'super_administrator');
+    await this.assert(principal, permissionCode, isPlatformAdmin ? undefined : organizationId);
+  }
+
   async assert(
     principal: AuthenticatedPrincipal,
     permissionCode: string,

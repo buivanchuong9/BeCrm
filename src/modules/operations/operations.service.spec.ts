@@ -110,3 +110,41 @@ describe('OperationsService direct uploads', () => {
     expect(prisma.uploadObject.create).not.toHaveBeenCalled();
   });
 });
+
+describe('OperationsService audit trail scope', () => {
+  const adminIn = (organizationId: string, role = 'medical_administrator') =>
+    ({
+      userId: 'admin-1',
+      email: 'admin@example.com',
+      displayName: 'Admin',
+      portal: 'admin',
+      memberships: [{ organizationId, clinicLocationId: null, departmentId: null, role }],
+    }) as any;
+
+  let prisma: any;
+  let service: OperationsService;
+  const whereOf = () => prisma.auditEvent.findMany.mock.calls[0][0].where;
+
+  beforeEach(() => {
+    prisma = {
+      auditEvent: { findMany: jest.fn(() => 'rows'), count: jest.fn(() => 'total') },
+      $transaction: jest.fn(async () => [[], 0]),
+    };
+    service = new OperationsService(prisma, {} as any, {} as any, {} as any, {} as any);
+  });
+
+  it("limits an administrator to the audit events of their own organization", async () => {
+    await service.auditEvents(adminIn('org-a'), {});
+    expect(whereOf()).toMatchObject({ organizationId: { in: ['org-a'] } });
+  });
+
+  it('keeps the organization limit when a patient id is requested', async () => {
+    await service.auditEvents(adminIn('org-a', 'system_administrator'), { patientId: 'p-other-org' });
+    expect(whereOf()).toMatchObject({ organizationId: { in: ['org-a'] }, patientId: 'p-other-org' });
+  });
+
+  it('does not limit super_administrator', async () => {
+    await service.auditEvents(adminIn('org-a', 'super_administrator'), {});
+    expect(whereOf()).not.toHaveProperty('organizationId');
+  });
+});

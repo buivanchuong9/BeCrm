@@ -169,7 +169,7 @@ describe('LesionTrackingService — authorization, trusted input, and idempotenc
       expect(featureFlags.assertEnabled).not.toHaveBeenCalled();
     });
 
-    it('grants super_administrator full access to a patient clinical timeline, same as an assigned doctor', async () => {
+    it('lets super_administrator read a patient clinical timeline without a care-team assignment', async () => {
       repository.listLesions.mockResolvedValue({ rows: [], nextCursor: null });
 
       await expect(
@@ -215,37 +215,8 @@ describe('LesionTrackingService — authorization, trusted input, and idempotenc
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('lets a super_administrator author a diagnosis without being a registered/assigned doctor themself', async () => {
+    it('refuses a super_administrator authoring a lesion: platform administration is read-only on clinical data', async () => {
       prisma.patient.findUnique.mockResolvedValue(patientRow());
-      prisma.userMembership = { findFirst: jest.fn() };
-      const createdLesion = {
-        id: 'new-lesion',
-        patientId: PATIENT_ID,
-        code: 'L-TEST0001',
-        title: 'Tổn thương cẳng tay',
-        bodyRegion: 'Cẳng tay',
-        laterality: 'LEFT',
-        diagnosis: 'Chẩn đoán do admin nhập',
-        diagnosisCode: null,
-        firstObservedAt: new Date('2026-01-01T00:00:00.000Z'),
-        status: 'ACTIVE',
-        createdByNameSnap: 'super_administrator',
-        createdAt: new Date('2026-01-01T00:00:00.000Z'),
-        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-        currentAssessment: 'INDETERMINATE',
-        reviewState: 'AI_SUGGESTION',
-        responsibleClinicianNameSnap: null,
-        responsibleClinicianId: null,
-        currentTreatment: null,
-        clinicianSelectedBaselineId: null,
-        suspectedAdverseEvent: false,
-      };
-      prisma.$transaction.mockImplementation(async (callback: any) =>
-        callback({
-          lesion: { create: jest.fn().mockResolvedValue(createdLesion) },
-          lesionTimelineEvent: { create: jest.fn().mockResolvedValue({}) },
-        }),
-      );
 
       await expect(
         service.createLesion(
@@ -254,15 +225,9 @@ describe('LesionTrackingService — authorization, trusted input, and idempotenc
           createLesionDto({ diagnosis: 'Chẩn đoán do admin nhập' }) as any,
           {},
         ),
-      ).resolves.toMatchObject({
-        data: { diagnosis: 'Chẩn đoán do admin nhập', clinicianId: null },
-      });
+      ).rejects.toMatchObject({ code: 'LESION_ACCESS_DENIED' });
 
-      // Regression guard: a super_administrator isn't auto-assigned as the
-      // lesion's responsible clinician, so loadAssignedDoctor's re-validation
-      // (which would reject them for not actually being an assigned doctor)
-      // must never run.
-      expect(prisma.userMembership.findFirst).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 

@@ -1,15 +1,19 @@
 import { AuthenticatedPrincipal } from '../../../../core/security/auth.types';
 import { ForbiddenAppError } from '../../../../core/errors/app-error';
 
-const NOTIFICATION_ADMIN_ROLES = ['medical_administrator', 'system_administrator'] as const;
+export const NOTIFICATION_ADMIN_ROLES = ['medical_administrator', 'system_administrator'] as const;
 
 function hasRole(principal: AuthenticatedPrincipal, role: string): boolean {
   return principal.memberships.some((m) => m.role === role);
 }
 
+export function isPlatformAdministrator(principal: AuthenticatedPrincipal): boolean {
+  return hasRole(principal, 'super_administrator');
+}
+
 export function isNotificationAdmin(principal: AuthenticatedPrincipal): boolean {
   return (
-    hasRole(principal, 'super_administrator') ||
+    isPlatformAdministrator(principal) ||
     NOTIFICATION_ADMIN_ROLES.some((role) => hasRole(principal, role))
   );
 }

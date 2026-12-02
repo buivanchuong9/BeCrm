@@ -4,12 +4,13 @@ import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
 import {
   ConflictAppError,
-  ForbiddenAppError,
   NotFoundAppError,
   ValidationAppError,
 } from '../../core/errors/app-error';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { AssignUserRoleRequest } from './dto/assign-user-role.dto';
+import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 export interface MembershipRequestContext {
   requestId?: string;
@@ -22,6 +23,7 @@ export class UserMembershipsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly policy: PolicyEngineService,
   ) {}
 
   async assign(
@@ -30,14 +32,11 @@ export class UserMembershipsService {
     dto: AssignUserRoleRequest,
     context: MembershipRequestContext,
   ) {
-    const canManageOrganization = principal.memberships.some(
-      (membership) =>
-        membership.role === 'super_administrator' ||
-        membership.organizationId === dto.organizationId,
+    await this.policy.assertInOrganization(
+      principal,
+      PERMISSIONS.USER_ROLE_ASSIGN,
+      dto.organizationId,
     );
-    if (!canManageOrganization) {
-      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
-    }
 
     const [user, organization, clinicLocation, department] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } }),

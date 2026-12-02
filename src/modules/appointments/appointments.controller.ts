@@ -37,6 +37,7 @@ import { MarkMissedRequest } from './dto/mark-missed.dto';
 import { RevokeCheckInTokenRequest } from './dto/revoke-check-in-token.dto';
 import { AppointmentsService } from './appointments.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 const STATUS_VALUES = ['upcoming', 'done', 'cancelled', 'missed'] as const;
 
@@ -83,6 +84,8 @@ export class AppointmentsController {
     return this.appointmentsService.getDetail(principal, appointmentId);
   }
 
+  // Booking creates the appointment's encounter, which is clinical authorship.
+  @ClinicalWrite()
   @ApiCreatedEnvelope(AppointmentWithCheckInTokenResponseDto)
   @RequireIdempotencyKey()
   @Post()

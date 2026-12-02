@@ -1,4 +1,5 @@
 import { AllergiesService } from './allergies.service';
+import { PatientAccessService } from './patient-access.service';
 import { AppError } from '../../core/errors/app-error';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 
@@ -130,7 +131,7 @@ describe('AllergiesService — patient visibility, write authority and reference
       $transaction: jest.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
     };
     audit = { write: jest.fn(async () => null) };
-    service = new AllergiesService(prisma, audit, patients);
+    service = new AllergiesService(prisma, audit, new PatientAccessService(patients));
   });
 
   describe('list', () => {

@@ -19,6 +19,7 @@ import { AuditModule } from '../../core/audit/audit.module';
 import { MfaService } from './mfa/mfa.service';
 import { StaffInvitationsService } from './staff-invitations.service';
 import { UserMembershipsService } from './user-memberships.service';
+import { UserAccessService } from './user-access.service';
 
 @Module({
   imports: [PassportModule, JwtModule.register({}), PatientsModule, AuditModule],
@@ -37,6 +38,7 @@ import { UserMembershipsService } from './user-memberships.service';
     MfaService,
     StaffInvitationsService,
     UserMembershipsService,
+    UserAccessService,
   ],
   exports: [UsersRepository, MfaService, StaffInvitationsService],
 })

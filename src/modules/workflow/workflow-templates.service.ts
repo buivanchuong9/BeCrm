@@ -169,21 +169,35 @@ export class WorkflowTemplatesService {
     return { data: toWorkflowTemplateResponse(match) };
   }
 
-  async listVersions(_principal: AuthenticatedPrincipal, templateId: string) {
+  async listVersions(principal: AuthenticatedPrincipal, templateId: string) {
     const template = await this.repo.findById(templateId);
     if (!template) {
       throw new NotFoundAppError('Không tìm thấy mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
+    this.assertTemplateVisible(principal, template.organizationId);
     const rows = await this.repo.listVersions(templateId);
     return { data: rows.map(toWorkflowTemplateVersionResponse) };
   }
 
-  async getVersion(_principal: AuthenticatedPrincipal, versionId: string) {
+  async getVersion(principal: AuthenticatedPrincipal, versionId: string) {
     const version = await this.repo.findVersionById(versionId);
-    if (!version) {
+    const template = version ? await this.repo.findById(version.templateId) : null;
+    if (!version || !template) {
       throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
+    this.assertTemplateVisible(principal, template.organizationId);
     return { data: toWorkflowTemplateVersionResponse(version) };
+  }
+
+  /** Templates belong to one organization. Another organization's template is
+   * reported as missing so ids cannot be probed. */
+  private assertTemplateVisible(principal: AuthenticatedPrincipal, organizationId: string): void {
+    const inOrganization = principal.memberships.some(
+      (m) => m.organizationId === organizationId || m.role === 'super_administrator',
+    );
+    if (!inOrganization) {
+      throw new NotFoundAppError('Không tìm thấy mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
+    }
   }
 
   async createDraftFromPublished(

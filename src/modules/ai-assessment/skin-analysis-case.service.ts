@@ -7,6 +7,7 @@ import { PrismaService } from '../../core/database/prisma.service';
 import {
   AppError,
   ConflictAppError,
+  ForbiddenAppError,
   NotFoundAppError,
   ValidationAppError,
 } from '../../core/errors/app-error';
@@ -485,7 +486,12 @@ export class SkinAnalysisCaseService {
     dto: ReviewSkinCaseRequest,
     context: RequestContext,
   ) {
-    const row = await this.prisma.aISkinAnalysisCase.findUnique({ where: { id: caseId } });
+    // RolesGuard lets super_administrator through @Roles('doctor'); a clinical
+    // review must still come from an actual doctor.
+    if (!principal.memberships.some((m) => m.role === 'doctor')) {
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Chỉ bác sĩ mới được đánh giá ca phân tích da.');
+    }
+        const row = await this.prisma.aISkinAnalysisCase.findUnique({ where: { id: caseId } });
     if (!row) throw new NotFoundAppError('Không tìm thấy ca phân tích da.');
     if (row.patientId && !(await this.patients.findVisibleById(principal, row.patientId))) {
       throw new NotFoundAppError('Không tìm thấy ca phân tích da.');

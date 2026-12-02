@@ -2,14 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { CrmCarePlan } from '@prisma/client';
 import { AuthenticatedPrincipal } from '../../../core/security/auth.types';
 import { NotFoundAppError } from '../../../core/errors/app-error';
-import { PatientsRepository } from '../../patients/patients.repository';
+import { PatientAccessService } from '../../patients/patient-access.service';
 import { CarePlansRepository } from '../infrastructure/repositories/care-plans.repository';
 
 /**
  * Shared resolve+authorize step used by every care-plan/activity use case —
  * ported verbatim from operations.service.ts's private `patient()`/`carePlan()`
  * helpers. A care plan is only visible if its patient is visible to the
- * caller (via PatientsRepository.findVisibleById's IDOR-safe scoping); the
+ * caller (via PatientAccessService's IDOR-safe scoping); the
  * 404 message deliberately distinguishes "Patient not found" from "Care plan
  * not found" exactly as the original did.
  */
@@ -17,13 +17,11 @@ import { CarePlansRepository } from '../infrastructure/repositories/care-plans.r
 export class CarePlanAccessService {
   constructor(
     private readonly carePlans: CarePlansRepository,
-    private readonly patients: PatientsRepository,
+    private readonly access: PatientAccessService,
   ) {}
 
-  async assertPatientVisible(principal: AuthenticatedPrincipal, patientId: string) {
-    const patient = await this.patients.findVisibleById(principal, patientId);
-    if (!patient) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
-    return patient;
+  assertPatientVisible(principal: AuthenticatedPrincipal, patientId: string) {
+    return this.access.loadVisible(principal, patientId);
   }
 
   async resolveCarePlan(

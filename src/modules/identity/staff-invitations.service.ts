@@ -5,10 +5,12 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
-import { ConflictAppError, ForbiddenAppError } from '../../core/errors/app-error';
+import { ConflictAppError } from '../../core/errors/app-error';
 import { AppConfiguration } from '../../core/configuration/configuration';
 import { PasswordService } from './password.service';
 import { InviteStaffRequest } from './dto/invite-staff.dto';
+import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 export interface RequestContext {
   requestId?: string;
@@ -42,6 +44,7 @@ export class StaffInvitationsService {
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
     private readonly audit: AuditService,
+    private readonly policy: PolicyEngineService,
     config: ConfigService<AppConfiguration, true>,
   ) {
     this.appPublicUrl = config.get('appPublicUrl', { infer: true });
@@ -56,12 +59,11 @@ export class StaffInvitationsService {
     dto: InviteStaffRequest,
     context: RequestContext,
   ) {
-    const callerInOrg = principal.memberships.some(
-      (m) => m.organizationId === dto.organizationId || m.role === 'super_administrator',
+    await this.policy.assertInOrganization(
+      principal,
+      PERMISSIONS.USER_INVITE,
+      dto.organizationId,
     );
-    if (!callerInOrg) {
-      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
-    }
 
     const email = dto.email.toLowerCase();
     const existingUser = await this.prisma.user.findUnique({ where: { email } });
@@ -210,12 +212,11 @@ export class StaffInvitationsService {
     if (!invitation || invitation.status !== 'pending') {
       throw new ConflictAppError('CONFLICT', 'Lời mời này không còn ở trạng thái chờ xác nhận.');
     }
-    const callerInOrg = principal.memberships.some(
-      (m) => m.organizationId === invitation.organizationId || m.role === 'super_administrator',
+    await this.policy.assertInOrganization(
+      principal,
+      PERMISSIONS.USER_INVITE,
+      invitation.organizationId,
     );
-    if (!callerInOrg) {
-      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
-    }
     await this.prisma.staffInvitation.update({
       where: { id: invitationId },
       data: { status: 'revoked' },

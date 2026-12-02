@@ -68,10 +68,7 @@ export class CreateFollowUpActivityUseCase {
 
   private assertCanCreate(principal: AuthenticatedPrincipal): void {
     const roles = new Set(principal.memberships.map((m) => m.role));
-    const allowed =
-      roles.has('super_administrator') ||
-      roles.has('care_coordinator') ||
-      roles.has('medical_administrator');
+    const allowed = roles.has('care_coordinator') || roles.has('medical_administrator');
     if (!allowed) throw new ForbiddenAppError('AUTH_FORBIDDEN');
   }
 }

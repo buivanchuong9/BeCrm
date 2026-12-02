@@ -22,6 +22,7 @@ import { RequireIdempotencyKey } from '../../core/idempotency/idempotency-key.de
 import { MedicalRecordsService } from './medical-records.service';
 import { MedicalRecordBreakGlassService } from './medical-record-break-glass.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 function ctx(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
@@ -84,6 +85,7 @@ class RequiredMedicationEventNoteDto {
   notes!: string;
 }
 
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'encounters', version: '1' })
 export class MedicalRecordsController {
@@ -161,6 +163,7 @@ export class MedicalRecordsController {
   }
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'medical-records', version: '1' })
 export class RecordActionsController {
@@ -204,6 +207,7 @@ export class RecordActionsController {
   }
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'medication-orders', version: '1' })
 export class MedicationOrdersController {
@@ -254,6 +258,7 @@ export class MedicationOrdersController {
   }
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'medical-record/break-glass-grants', version: '1' })
 export class MedicalRecordBreakGlassController {
@@ -270,6 +275,7 @@ export class MedicalRecordBreakGlassController {
   }
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'documents', version: '1' })
 export class DocumentsController {

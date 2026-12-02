@@ -31,6 +31,7 @@ import {
 } from './dto/lesion-tracking.dto';
 import { LesionTrackingService } from './lesion-tracking.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 const context = (request: Request) => ({
   requestId: request.requestId,
@@ -40,6 +41,7 @@ const context = (request: Request) => ({
 
 @ApiTags('derma-timeline')
 @ApiBearerAuth()
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId', version: '1' })
 export class PatientLesionsController {
@@ -85,6 +87,7 @@ export class PatientLesionsController {
 
 @ApiTags('derma-timeline')
 @ApiBearerAuth()
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'lesions', version: '1' })
 export class LesionsController {
@@ -156,6 +159,7 @@ export class LesionsController {
 
 @ApiTags('derma-timeline')
 @ApiBearerAuth()
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'observations', version: '1' })
 export class LesionObservationsController {
@@ -176,6 +180,7 @@ export class LesionObservationsController {
 
 @ApiTags('derma-timeline')
 @ApiBearerAuth()
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'comparisons', version: '1' })
 export class LesionComparisonsController {

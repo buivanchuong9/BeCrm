@@ -53,7 +53,6 @@ export function resolveAppointmentListScope(
 /** docs/api.md APT-3: patient (self) or receptionist (must supply
  * onBehalfOfPatientId — never trusts a bare patientId from a patient caller). */
 export function assertCanBook(principal: AuthenticatedPrincipal): void {
-  if (isSuperAdministrator(principal)) return;
   if (hasRole(principal, 'patient') || hasRole(principal, 'receptionist')) return;
   throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò hiện tại không được đặt lịch hẹn.');
 }

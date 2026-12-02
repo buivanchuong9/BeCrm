@@ -19,7 +19,7 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ApiOkEnvelope } from '../../core/http/api-envelope.decorator';
 import { UsersRepository } from './users.repository';
 import { UserPreferencesRepository } from './user-preferences.repository';
-import { ConflictAppError, NotFoundAppError } from '../../core/errors/app-error';
+import { NotFoundAppError } from '../../core/errors/app-error';
 import { toCurrentUserResponse } from './user-response.mapper';
 import { CurrentUserResponseDto } from './dto/responses/current-user-response.dto';
 import { UserPreferenceResponseDto } from './dto/responses/user-preference-response.dto';
@@ -29,6 +29,7 @@ import { MfaService } from './mfa/mfa.service';
 import { PrismaService } from '../../core/database/prisma.service';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { UserAccessService } from './user-access.service';
 
 class MfaCodeRequest {
   @ApiProperty({
@@ -52,6 +53,7 @@ export class MeController {
     private readonly mfa: MfaService,
     private readonly prisma: PrismaService,
     private readonly storage: ObjectStorageService,
+    private readonly access: UserAccessService,
   ) {}
 
   private async responseWithAvatar(
@@ -93,20 +95,7 @@ export class MeController {
     @Body() dto: UpdateCurrentUserRequest,
   ) {
     if (dto.avatarFileId !== undefined) {
-      const upload = await this.prisma.uploadObject.findFirst({
-        where: {
-          id: dto.avatarFileId,
-          ownerId: principal.userId,
-          context: 'avatar',
-          status: 'confirmed',
-        },
-      });
-      if (!upload) {
-        throw new ConflictAppError(
-          'INVALID_AVATAR_UPLOAD',
-          'Ảnh đại diện phải là ảnh đã xác nhận do chính bạn tải lên.',
-        );
-      }
+      await this.access.assertAvatarUpload(principal.userId, dto.avatarFileId);
     }
     const updated = await this.users.updateProfile(principal.userId, dto.version, {
       ...(dto.displayName !== undefined || dto.name !== undefined

@@ -27,8 +27,10 @@ import {
   UpdateCurrentMedicationDto,
 } from './dto/create-current-medication.dto';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 @ApiTags('patients')
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId', version: '1' })
 export class LifetimeMedicalRecordController {

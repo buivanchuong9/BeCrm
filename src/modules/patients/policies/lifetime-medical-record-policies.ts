@@ -39,6 +39,16 @@ export function assertCanViewLifetimeRecord(
   hasActiveDoctorRelationship: boolean,
 ): void {
   if (isSuperAdministrator(principal)) return;
+  assertCanEditLifetimeRecord(principal, patient, hasActiveDoctorRelationship);
+}
+
+/** Same actors as viewing, except platform administration: super_administrator
+ * can read the record but never writes it. */
+export function assertCanEditLifetimeRecord(
+  principal: AuthenticatedPrincipal,
+  patient: { userId: string | null; organizationId: string },
+  hasActiveDoctorRelationship: boolean,
+): void {
   if (patient.userId !== null && patient.userId === principal.userId) return;
   if (isMedicalAdministratorInOrg(principal, patient.organizationId)) return;
   if (isDoctorRole(principal) && hasActiveDoctorRelationship) return;

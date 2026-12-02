@@ -39,6 +39,7 @@ import { RequireIdempotencyKey } from '../../core/idempotency/idempotency-key.de
 import { Public } from '../../core/security/public.decorator';
 import { OperationsService } from './operations.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 const context = (req: Request) => ({
   requestId: req.requestId,
@@ -183,6 +184,7 @@ class RefillRequest {
   @IsOptional() @IsString() reason?: string;
 }
 
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'patients', version: '1' })
 export class PatientOperationsController {
@@ -285,6 +287,7 @@ export class PatientOperationsController {
   }
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'alerts', version: '1' })
 export class AlertsController {
@@ -301,6 +304,7 @@ export class AlertsController {
   }
 }
 
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'encounter-requests', version: '1' })
 export class EncounterRequestsController {
@@ -487,6 +491,7 @@ export class SupportController {
   }
 }
 
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'medication-reminders', version: '1' })
 export class MedicationRemindersController {
@@ -500,6 +505,7 @@ export class MedicationRemindersController {
   }
 }
 
+@ClinicalWrite()
 @Portal('user', 'admin')
 @Controller({ path: 'prescriptions', version: '1' })
 export class PrescriptionOperationsController {

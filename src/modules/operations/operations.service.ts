@@ -12,7 +12,8 @@ import {
 import { PrismaService } from '../../core/database/prisma.service';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { EncountersRepository } from '../encounters/encounters.repository';
-import { PatientsRepository } from '../patients/patients.repository';
+import { PatientAccessService } from '../patients/patient-access.service';
+import { organizationIdsWithAnyRole } from '../../common/authorization/organization-scope.util';
 
 type RequestContext = { requestId?: string; ip?: string; userAgent?: string };
 
@@ -68,7 +69,7 @@ const ALERT_RULES = {
 export class OperationsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly patients: PatientsRepository,
+    private readonly access: PatientAccessService,
     private readonly encounters: EncountersRepository,
     private readonly audit: AuditService,
     private readonly storage: ObjectStorageService,
@@ -84,10 +85,14 @@ export class OperationsService {
   private require(p: AuthenticatedPrincipal, roles: UserRole[]) {
     if (!this.has(p, roles)) throw new ForbiddenAppError('AUTH_FORBIDDEN');
   }
-  private async patient(p: AuthenticatedPrincipal, id: string) {
-    const row = await this.patients.findVisibleById(p, id);
-    if (!row) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
-    return row;
+  /** For clinical writes: super_administrator gets no bypass (read-only on
+   * clinical data), so the caller must hold one of the listed roles itself. */
+  private requireClinicalRole(p: AuthenticatedPrincipal, roles: UserRole[]) {
+    const own = this.roles(p);
+    if (!roles.some((r) => own.has(r))) throw new ForbiddenAppError('AUTH_FORBIDDEN');
+  }
+  private patient(p: AuthenticatedPrincipal, id: string) {
+    return this.access.loadVisible(p, id);
   }
   private async log(
     p: AuthenticatedPrincipal,
@@ -118,7 +123,7 @@ export class OperationsService {
     note: string,
     c: RequestContext,
   ) {
-    this.require(p, ['care_coordinator', 'system_administrator']);
+    this.requireClinicalRole(p, ['care_coordinator', 'system_administrator']);
     await this.patient(p, patientId);
     const rule = ALERT_RULES[trigger];
     if (!rule) throw new ValidationAppError([{ field: 'trigger', code: 'UNSUPPORTED_VALUE', message: 'Loại kích hoạt cảnh báo leo thang không được hỗ trợ.' }], 'Loại kích hoạt cảnh báo leo thang không được hỗ trợ.');
@@ -196,7 +201,7 @@ export class OperationsService {
     };
   }
   async closeAlert(p: AuthenticatedPrincipal, id: string, c: RequestContext) {
-    this.require(p, ['doctor', 'medical_administrator', 'care_coordinator']);
+    this.requireClinicalRole(p, ['doctor', 'medical_administrator', 'care_coordinator']);
     const row = await this.prisma.clinicalAlert.findUnique({ where: { id } });
     if (!row) throw new NotFoundAppError('Không tìm thấy cảnh báo.');
     await this.patient(p, row.patientId);
@@ -221,8 +226,7 @@ export class OperationsService {
   ) {
     await this.patient(p, patientId);
     const ownRoles = this.roles(p);
-    if (!ownRoles.has('super_administrator') && !ownRoles.has(dto.requestedByRole as UserRole))
-      throw new ForbiddenAppError('AUTH_FORBIDDEN');
+    if (!ownRoles.has(dto.requestedByRole as UserRole)) throw new ForbiddenAppError('AUTH_FORBIDDEN');
     const row = await this.prisma.encounterCreationRequest.create({ data: { patientId, ...dto } });
     await this.log(
       p,
@@ -259,7 +263,7 @@ export class OperationsService {
     department: string | undefined,
     c: RequestContext,
   ) {
-    this.require(p, ['doctor', 'medical_administrator']);
+    this.requireClinicalRole(p, ['doctor', 'medical_administrator']);
     const request = await this.prisma.encounterCreationRequest.findUnique({ where: { id } });
     if (!request) throw new NotFoundAppError('Không tìm thấy yêu cầu lượt khám.');
     const patient = await this.patient(p, request.patientId);
@@ -321,7 +325,13 @@ export class OperationsService {
     },
   ) {
     this.require(p, ['medical_administrator', 'system_administrator']);
+    // An administrator reads the audit trail of their own organizations only;
+    // super_administrator reads all of it.
+    const organizationIds = this.roles(p).has('super_administrator')
+      ? null
+      : organizationIdsWithAnyRole(p, ['medical_administrator', 'system_administrator']);
     const where: Prisma.AuditEventWhereInput = {
+      ...(organizationIds ? { organizationId: { in: organizationIds } } : {}),
       ...(q.entityType ? { resourceType: q.entityType } : {}),
       ...(q.patientId ? { patientId: q.patientId } : {}),
       ...(q.encounterId ? { resourceId: q.encounterId } : {}),

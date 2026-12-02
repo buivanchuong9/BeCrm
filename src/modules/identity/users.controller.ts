@@ -20,6 +20,7 @@ import { Request } from 'express';
 import { UserRole, UserStatus } from '@prisma/client';
 import { Roles } from '../../common/authorization/roles.decorator';
 import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
 import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 import { NotFoundAppError } from '../../core/errors/app-error';
 import { toOffsetPage } from '../../core/pagination/pagination.util';
@@ -29,13 +30,13 @@ import { toUserResponse } from './user-response.mapper';
 import { UserResponseDto } from './dto/responses/user-response.dto';
 import { CurrentUser } from '../../core/security/current-user.decorator';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
-import { ForbiddenAppError } from '../../core/errors/app-error';
 import { UpdateCurrentUserRequest } from './dto/update-current-user.dto';
 import { UpsertUserPreferenceRequest } from './dto/upsert-preferences.dto';
 import { UserPreferencesRepository } from './user-preferences.repository';
 import { StaffInvitationsService } from './staff-invitations.service';
 import { AssignUserRoleRequest } from './dto/assign-user-role.dto';
 import { UserMembershipsService } from './user-memberships.service';
+import { UserAccessService } from './user-access.service';
 import { Portal } from '../../core/security/portal.decorator';
 
 class ListUsersQuery {
@@ -63,6 +64,8 @@ export class UsersController {
     private readonly preferences: UserPreferencesRepository,
     private readonly invitations: StaffInvitationsService,
     private readonly memberships: UserMembershipsService,
+    private readonly access: UserAccessService,
+    private readonly policy: PolicyEngineService,
   ) {}
 
   @ApiOkListEnvelope(UserResponseDto)
@@ -72,13 +75,7 @@ export class UsersController {
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Query('organizationId', ParseUUIDPipe) organizationId: string,
   ) {
-    if (
-      !principal.memberships.some(
-        (m) => m.organizationId === organizationId || m.role === 'super_administrator',
-      )
-    ) {
-      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
-    }
+    await this.policy.assertInOrganization(principal, PERMISSIONS.USER_INVITE, organizationId);
     const rows = await this.invitations.listPending(organizationId);
     return { data: rows };
   }
@@ -117,8 +114,12 @@ export class UsersController {
   @ApiOkListEnvelope(UserResponseDto)
   @Roles('medical_administrator', 'system_administrator')
   @Get()
-  async list(@Query() query: ListUsersQuery) {
-    const { rows, total } = await this.users.list(query);
+  async list(@CurrentUser() principal: AuthenticatedPrincipal, @Query() query: ListUsersQuery) {
+    const organizationIds = this.access.administeredOrganizationIds(principal);
+    const { rows, total } = await this.users.list({
+      ...query,
+      ...(organizationIds ? { organizationIds } : {}),
+    });
     const page = toOffsetPage(
       rows.map((u) => toUserResponse(u, this.users.toMembershipScopes(u))),
       total,
@@ -134,7 +135,7 @@ export class UsersController {
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('userId', ParseUUIDPipe) userId: string,
   ) {
-    this.assertCanManage(principal, userId);
+    await this.access.assertCanRead(principal, userId);
     const user = await this.users.findByIdWithMemberships(userId);
     if (!user) {
       throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
@@ -149,7 +150,10 @@ export class UsersController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: UpdateCurrentUserRequest,
   ) {
-    this.assertCanManage(principal, userId);
+    await this.access.assertCanEdit(principal, userId);
+    if (dto.avatarFileId !== undefined) {
+      await this.access.assertAvatarUpload(userId, dto.avatarFileId);
+    }
     const user = await this.users.updateProfile(userId, dto.version, {
       ...(dto.displayName !== undefined || dto.name !== undefined
         ? { displayName: dto.displayName ?? dto.name }
@@ -165,7 +169,7 @@ export class UsersController {
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('userId', ParseUUIDPipe) userId: string,
   ) {
-    this.assertCanManage(principal, userId);
+    await this.access.assertCanRead(principal, userId);
     return { data: await this.preferences.findOrDefault(userId) };
   }
 
@@ -175,7 +179,7 @@ export class UsersController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: UpsertUserPreferenceRequest,
   ) {
-    this.assertCanManage(principal, userId);
+    await this.access.assertCanEdit(principal, userId);
     return {
       data: await this.preferences.upsert(userId, dto.version, {
         locale: dto.locale,
@@ -186,18 +190,5 @@ export class UsersController {
         deviceSettings: { ...dto.deviceSettings },
       }),
     };
-  }
-
-  private assertCanManage(principal: AuthenticatedPrincipal, userId: string) {
-    if (principal.userId === userId) return;
-    if (
-      principal.memberships.some((membership) =>
-        ['medical_administrator', 'system_administrator', 'super_administrator'].includes(
-          membership.role,
-        ),
-      )
-    )
-      return;
-    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không có quyền truy cập người dùng này.');
   }
 }

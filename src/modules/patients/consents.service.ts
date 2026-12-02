@@ -5,7 +5,7 @@ import { OutboxService } from '../../core/outbox/outbox.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { NotFoundAppError } from '../../core/errors/app-error';
 import { toOffsetPage } from '../../core/pagination/pagination.util';
-import { PatientsRepository } from './patients.repository';
+import { PatientAccessService } from './patient-access.service';
 import { ConsentsRepository, ConsentType } from './consents.repository';
 import { assertCanChangeConsent, canViewConsentReadOnly } from './policies/patient-policies';
 import { CreateConsentGrantRequest } from './dto/create-consent-grant.dto';
@@ -39,26 +39,18 @@ function toConsentResponse(consent: {
 export class ConsentsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly patients: PatientsRepository,
+    private readonly access: PatientAccessService,
     private readonly consents: ConsentsRepository,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
-
-  private async loadAuthorizedPatient(principal: AuthenticatedPrincipal, patientId: string) {
-    const patient = await this.patients.findVisibleById(principal, patientId);
-    if (!patient) {
-      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
-    }
-    return patient;
-  }
 
   async list(
     principal: AuthenticatedPrincipal,
     patientId: string,
     query: { page: number; limit: number; type?: string },
   ) {
-    const patient = await this.loadAuthorizedPatient(principal, patientId);
+    const patient = await this.access.loadVisible(principal, patientId);
     if (!canViewConsentReadOnly(principal, patient)) {
       throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
@@ -73,7 +65,7 @@ export class ConsentsService {
     dto: CreateConsentGrantRequest,
     context: RequestContext,
   ) {
-    const patient = await this.loadAuthorizedPatient(principal, patientId);
+    const patient = await this.access.loadVisible(principal, patientId);
     assertCanChangeConsent(principal, patient);
 
     const grantedAt = dto.grantedAt ? new Date(dto.grantedAt) : new Date();
@@ -123,7 +115,7 @@ export class ConsentsService {
     dto: CreateConsentWithdrawalRequest,
     context: RequestContext,
   ) {
-    const patient = await this.loadAuthorizedPatient(principal, patientId);
+    const patient = await this.access.loadVisible(principal, patientId);
     assertCanChangeConsent(principal, patient);
 
     const type = dto.type as ConsentType;

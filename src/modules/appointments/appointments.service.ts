@@ -140,8 +140,8 @@ export class AppointmentsService {
     // UAT. Privileged booking roles take precedence; otherwise the supplied
     // onBehalfOfPatientId would be silently ignored and the appointment could
     // be attached to the operator's own patient record.
-    const canBookOnBehalf = principal.memberships.some((membership) =>
-      ['super_administrator', 'receptionist'].includes(membership.role),
+    const canBookOnBehalf = principal.memberships.some(
+      (membership) => membership.role === 'receptionist',
     );
     const isPatientCaller =
       !canBookOnBehalf && principal.memberships.some((membership) => membership.role === 'patient');

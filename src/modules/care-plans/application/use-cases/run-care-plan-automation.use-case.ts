@@ -90,7 +90,6 @@ export class RunCarePlanAutomationUseCase {
   private assertCanRunAutomation(principal: AuthenticatedPrincipal): void {
     const roles = new Set(principal.memberships.map((m) => m.role));
     const allowed =
-      roles.has('super_administrator') ||
       roles.has('system_administrator') ||
       roles.has('medical_administrator') ||
       roles.has('care_coordinator');

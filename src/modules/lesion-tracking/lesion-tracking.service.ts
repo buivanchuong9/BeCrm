@@ -234,12 +234,11 @@ export class LesionTrackingService {
     const firstObservedAt = new Date(dto.firstObservedAt);
     this.assertNotFuture(firstObservedAt, 'firstObservedAt');
 
-    // A super_administrator's own bypass doesn't make them a real treating
-    // clinician — only default to self for an actually assigned doctor.
-    // Admins may still explicitly name a real assigned doctor via
-    // dto.clinicianId, which loadAssignedDoctor validates below.
+    // Only an actually assigned doctor defaults to being the responsible
+    // clinician; an explicit dto.clinicianId is re-validated by
+    // loadAssignedDoctor below.
     const responsibleClinicianId = access.doctorAssigned
-      ? (dto.clinicianId ?? (access.superAdmin ? null : principal.userId))
+      ? (dto.clinicianId ?? principal.userId)
       : null;
     const responsibleClinician = responsibleClinicianId
       ? await this.loadAssignedDoctor(patientId, access.organizationId, responsibleClinicianId)
@@ -1582,18 +1581,14 @@ export class LesionTrackingService {
       clinicalRelationships.map((relationship) => relationship.relationship),
     );
     const self = patient.userId === principal.userId;
-    // A platform super_administrator has full authority across every
-    // feature, same as elsewhere in the app (see isSuperAdministrator usage
-    // in patients/policies) — treated as an assigned doctor here so they can
-    // read, write, and clinically review any patient's lesion data without
-    // requiring a care-team assignment.
+    // A platform super_administrator may read any patient's lesion data but is
+    // never treated as an assigned doctor: they cannot write or review.
     const superAdmin = isSuperAdministrator(principal);
     const doctorAssigned =
-      superAdmin ||
-      (doctorRole &&
-        (patient.primaryDoctorId === principal.userId ||
-          relationships.has('primary_doctor') ||
-          relationships.has('assigned_doctor')));
+      doctorRole &&
+      (patient.primaryDoctorId === principal.userId ||
+        relationships.has('primary_doctor') ||
+        relationships.has('assigned_doctor'));
     const nurseAssigned = nurseRole && relationships.has('assigned_nurse');
     const medicalAdminRead =
       mode === 'read' &&
@@ -1607,7 +1602,7 @@ export class LesionTrackingService {
         ? doctorAssigned
         : mode === 'write'
           ? self || doctorAssigned || nurseAssigned
-          : self || doctorAssigned || nurseAssigned || medicalAdminRead;
+          : self || doctorAssigned || nurseAssigned || medicalAdminRead || superAdmin;
     if (!allowed) {
       throw new ForbiddenAppError(
         'LESION_ACCESS_DENIED',
@@ -1622,7 +1617,6 @@ export class LesionTrackingService {
       doctorAssigned,
       nurseAssigned,
       medicalAdminRead,
-      superAdmin,
     };
   }
 

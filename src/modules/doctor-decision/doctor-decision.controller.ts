@@ -24,12 +24,14 @@ import {
 } from './dto/responses/doctor-decision-response.dto';
 import { DoctorDecisionService } from './doctor-decision.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
 function requestContext(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
 }
 
 @ApiTags('doctor-decision')
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'encounters', version: '1' })
 export class EncounterDoctorDecisionController {
@@ -161,6 +163,7 @@ export class EncounterDoctorDecisionController {
 }
 
 @ApiTags('doctor-decision')
+@ClinicalWrite()
 @Portal('admin')
 @Controller({ path: 'diagnoses', version: '1' })
 export class DiagnosesController {

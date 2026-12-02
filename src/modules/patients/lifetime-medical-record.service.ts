@@ -11,7 +11,10 @@ import {
 } from './dto/create-current-medication.dto';
 import { LifetimeRecordEventDto } from './dto/responses/lifetime-medical-record-response.dto';
 import { LifetimeMedicalRecordRepository } from './lifetime-medical-record.repository';
-import { assertCanViewLifetimeRecord } from './policies/lifetime-medical-record-policies';
+import {
+  assertCanEditLifetimeRecord,
+  assertCanViewLifetimeRecord,
+} from './policies/lifetime-medical-record-policies';
 import {
   buildAllergyKnowledgeStateDto,
   buildEvents,
@@ -170,9 +173,7 @@ export class LifetimeMedicalRecordService {
     const hasActiveDoctorRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));
-    const { assertCanViewLifetimeRecord } =
-      await import('./policies/lifetime-medical-record-policies');
-    assertCanViewLifetimeRecord(principal, patient, hasActiveDoctorRelationship);
+    assertCanEditLifetimeRecord(principal, patient, hasActiveDoctorRelationship);
 
     const row = await this.repo.upsertNarrative(
       patientId,
@@ -205,7 +206,7 @@ export class LifetimeMedicalRecordService {
     const hasRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));
-    assertCanViewLifetimeRecord(principal, patient, hasRelationship);
+    assertCanEditLifetimeRecord(principal, patient, hasRelationship);
 
     const row = await this.repo.createProblemEntry(
       patientId,
@@ -231,7 +232,7 @@ export class LifetimeMedicalRecordService {
     const hasRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));
-    assertCanViewLifetimeRecord(principal, patient, hasRelationship);
+    assertCanEditLifetimeRecord(principal, patient, hasRelationship);
 
     const row = await this.repo.updateProblemEntry(entryId, dto);
     return { data: toProblemListEntryDto(row) };
@@ -248,7 +249,7 @@ export class LifetimeMedicalRecordService {
     const hasRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));
-    assertCanViewLifetimeRecord(principal, patient, hasRelationship);
+    assertCanEditLifetimeRecord(principal, patient, hasRelationship);
 
     const row = await this.repo.createCurrentMedication(
       patientId,
@@ -274,7 +275,7 @@ export class LifetimeMedicalRecordService {
     const hasRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));
-    assertCanViewLifetimeRecord(principal, patient, hasRelationship);
+    assertCanEditLifetimeRecord(principal, patient, hasRelationship);
 
     const row = await this.repo.updateCurrentMedication(medicationId, dto);
     return { data: toCurrentMedicationDto(row) };
