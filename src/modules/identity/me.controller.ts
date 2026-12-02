@@ -29,6 +29,7 @@ import { MfaService } from './mfa/mfa.service';
 import { PrismaService } from '../../core/database/prisma.service';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { Portal } from '../../core/security/portal.decorator';
+import { hasDemoFullAccess } from '../../core/security/demo-mode';
 import { UserAccessService } from './user-access.service';
 
 class MfaCodeRequest {
@@ -85,7 +86,9 @@ export class MeController {
     if (!user) {
       throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     }
-    return { data: await this.responseWithAvatar(user) };
+    return {
+      data: { ...(await this.responseWithAvatar(user)), demoFullAccess: hasDemoFullAccess(principal) },
+    };
   }
 
   @ApiOkEnvelope(CurrentUserResponseDto)
@@ -104,7 +107,12 @@ export class MeController {
       ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
       ...(dto.avatarFileId !== undefined ? { avatarFileId: dto.avatarFileId } : {}),
     });
-    return { data: await this.responseWithAvatar(updated) };
+    return {
+      data: {
+        ...(await this.responseWithAvatar(updated)),
+        demoFullAccess: hasDemoFullAccess(principal),
+      },
+    };
   }
 
   @ApiOkEnvelope(UserPreferenceResponseDto)

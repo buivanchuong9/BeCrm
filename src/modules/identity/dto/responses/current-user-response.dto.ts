@@ -7,6 +7,11 @@ export class CurrentUserResponseDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
+  @ApiProperty({
+    description: 'True when this session has demo full access; the UI must show a demo banner.',
+  })
+  demoFullAccess!: boolean;
+
   @ApiProperty()
   displayName!: string;
 

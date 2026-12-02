@@ -46,6 +46,7 @@ const NEVER_SUPPRESSED_PREFIXES = [
   // Every authentication event (login, refresh, logout, MFA, password reset)
   // must survive an audit suspension.
   'auth.',
+  'demo_mode.',
   'feature_flag.',
   'role_permission.',
   'staff_invitation.',

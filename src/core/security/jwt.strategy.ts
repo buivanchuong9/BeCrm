@@ -7,9 +7,12 @@ import { AccessTokenClaims, AuthenticatedPrincipal } from './auth.types';
 import { AppConfiguration } from '../configuration/configuration';
 import { UnauthorizedAppError } from '../errors/app-error';
 import { principalFromClaims } from './principal';
+import { applyDemoAccess, DemoModeSettings } from './demo-mode';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
+  private readonly demoMode: DemoModeSettings;
+
   constructor(config: ConfigService<AppConfiguration, true>) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
@@ -32,6 +35,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       algorithms: ['RS256'],
       secretOrKey: config.get('auth', { infer: true }).accessTokenPublicKey,
     });
+    this.demoMode = config.get('demoMode', { infer: true });
   }
 
   validate(payload: AccessTokenClaims): AuthenticatedPrincipal {
@@ -42,6 +46,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         'Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
       );
     }
-    return principal;
+    return applyDemoAccess(principal, this.demoMode);
   }
 }

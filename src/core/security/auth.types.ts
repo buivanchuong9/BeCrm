@@ -10,6 +10,8 @@ export interface MembershipScope {
 
 /** Populated onto `request.user` by JwtStrategy after verifying the access token. */
 export interface AuthenticatedPrincipal {
+  /** Set only by `applyDemoAccess`; never read from a token. */
+  demoFullAccess?: boolean;
   userId: string;
   email: string;
   displayName: string;

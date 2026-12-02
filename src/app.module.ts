@@ -1,3 +1,4 @@
+import { DemoModeAuditInterceptor } from './core/security/demo-mode-audit.interceptor';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -144,6 +145,8 @@ import { DoctorsModule } from './modules/doctors/doctors.module';
     { provide: APP_GUARD, useClass: PermissionsGuard },
     { provide: APP_GUARD, useClass: CsrfOriginGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Before idempotency, so a replayed demo write is recorded too.
+    { provide: APP_INTERCEPTOR, useClass: DemoModeAuditInterceptor },
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],
 })

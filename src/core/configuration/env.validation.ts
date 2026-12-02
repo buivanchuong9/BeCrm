@@ -66,6 +66,12 @@ export const envSchema = z.object({
   // How long a record (and a replayable response) lives: ordinary and clinical routes.
   IDEMPOTENCY_TTL_MS: z.coerce.number().int().positive().default(86_400_000),
   IDEMPOTENCY_CLINICAL_TTL_MS: z.coerce.number().int().positive().default(604_800_000),
+  // Demo only: gives ONE super administrator account every staff right on the admin portal.
+  DEMO_SUPER_ADMIN_FULL_ACCESS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  DEMO_SUPER_ADMIN_EMAIL: z.string().email().or(z.literal('')).default(''),
   AI_MAX_RESPONSE_BYTES: z.coerce.number().int().positive().max(20_000_000).default(5_000_000),
 
   /** Selects which ImageAnalysisAdapter backs lesion-comparison image analysis.
@@ -136,6 +142,11 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
     assertValidOrigin('FRONTEND_ORIGINS', origin, isProduction);
   }
   assertValidPortalOrigins(parsed.data, origins, isProduction);
+  if (parsed.data.DEMO_SUPER_ADMIN_FULL_ACCESS && !parsed.data.DEMO_SUPER_ADMIN_EMAIL) {
+    throw new Error(
+      'Invalid environment configuration: DEMO_SUPER_ADMIN_EMAIL is required when DEMO_SUPER_ADMIN_FULL_ACCESS=true',
+    );
+  }
   if (parsed.data.IDEMPOTENCY_IN_PROGRESS_TTL_MS <= parsed.data.AI_TIMEOUT_MS) {
     throw new Error(
       'Invalid environment configuration: IDEMPOTENCY_IN_PROGRESS_TTL_MS must be greater than AI_TIMEOUT_MS',

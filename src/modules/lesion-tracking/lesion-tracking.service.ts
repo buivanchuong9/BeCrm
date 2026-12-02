@@ -1,3 +1,4 @@
+import { hasDemoFullAccess } from '../../core/security/demo-mode';
 import { Injectable } from '@nestjs/common';
 import {
   LesionComparisonStatus,
@@ -1584,9 +1585,12 @@ export class LesionTrackingService {
     // A platform super_administrator may read any patient's lesion data but is
     // never treated as an assigned doctor: they cannot write or review.
     const superAdmin = isSuperAdministrator(principal);
+    // Demo full access stands in for the care assignment, still only within an organization
+    // where the account holds the (demo) doctor role.
     const doctorAssigned =
       doctorRole &&
-      (patient.primaryDoctorId === principal.userId ||
+      (hasDemoFullAccess(principal) ||
+        patient.primaryDoctorId === principal.userId ||
         relationships.has('primary_doctor') ||
         relationships.has('assigned_doctor'));
     const nurseAssigned = nurseRole && relationships.has('assigned_nurse');

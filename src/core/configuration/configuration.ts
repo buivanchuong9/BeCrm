@@ -44,6 +44,10 @@ export function buildConfiguration(env: EnvConfig) {
     rateLimit: { ttlMs: env.RATE_LIMIT_TTL_MS, max: env.RATE_LIMIT_MAX },
     database: { url: env.DATABASE_URL },
     redis: { url: env.REDIS_URL },
+    demoMode: {
+      superAdminFullAccess: env.DEMO_SUPER_ADMIN_FULL_ACCESS,
+      superAdminEmail: env.DEMO_SUPER_ADMIN_EMAIL.toLowerCase(),
+    },
     idempotency: {
       inProgressTtlMs: env.IDEMPOTENCY_IN_PROGRESS_TTL_MS,
       ttlMs: env.IDEMPOTENCY_TTL_MS,
