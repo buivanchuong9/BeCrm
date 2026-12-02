@@ -139,6 +139,7 @@
 | `DUPLICATE_RESOURCE` | Dữ liệu đã tồn tại, không thể tạo trùng. | `FIELD_ERRORS` |
 | `ENCOUNTER_CLOSE_BLOCKED_BY_CRITICAL_RESULT` | Chưa thể đóng lượt khám khi còn kết quả nguy hiểm chưa được xác nhận. | `STATE_NOTICE` |
 | `ENCOUNTER_CLOSE_REQUIRES_SIGNED_RECORD` | Chỉ đóng được lượt khám sau khi bệnh án đã được ký. | `STATE_NOTICE` |
+| `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | `RETRY_LATER` |
 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | `FIX_REQUEST` |
 | `INVALID_AVATAR_UPLOAD` | Ảnh đại diện phải là ảnh đã xác nhận do chính bạn tải lên. | `SHOW_MESSAGE` |
 | `INVALID_OBSERVATION_STATE` | Lần theo dõi ở trạng thái hiện tại không thể thực hiện thao tác này. | `STATE_NOTICE` |

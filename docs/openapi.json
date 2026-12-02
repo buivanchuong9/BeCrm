@@ -4,7 +4,17 @@
     "/api/v1/auth/registrations": {
       "post": {
         "operationId": "AuthController_register_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -245,7 +255,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONFLICT` — Email này đã được dùng cho một tài khoản khác. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONFLICT` — Email này đã được dùng cho một tài khoản khác. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -266,6 +276,7 @@
                           "type": "string",
                           "enum": [
                             "CONFLICT",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -281,6 +292,19 @@
                       "statusCode": 409,
                       "code": "CONFLICT",
                       "message": "Email này đã được dùng cho một tài khoản khác.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/auth/registrations"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -9341,6 +9365,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -9638,7 +9671,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -9658,6 +9691,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -9666,6 +9700,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/consent-grants"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -9789,6 +9836,15 @@
             "name": "patientId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -10103,7 +10159,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Bản đồng ý vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Bản đồng ý vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -10123,6 +10179,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
@@ -10132,6 +10189,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/consent-withdrawals"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -22969,7 +23039,17 @@
       },
       "post": {
         "operationId": "AppointmentsController_book_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -23263,7 +23343,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_PATIENT_TIME_CONFLICT` — Bạn đã có một lịch hẹn khác trùng thời gian này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `APPOINTMENT_SLOT_UNAVAILABLE` — Khung giờ này không còn trống. Vui lòng chọn khung giờ khác. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_PATIENT_TIME_CONFLICT` — Bạn đã có một lịch hẹn khác trùng thời gian này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `APPOINTMENT_SLOT_UNAVAILABLE` — Khung giờ này không còn trống. Vui lòng chọn khung giờ khác. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -23285,6 +23365,7 @@
                           "enum": [
                             "APPOINTMENT_PATIENT_TIME_CONFLICT",
                             "APPOINTMENT_SLOT_UNAVAILABLE",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -23313,6 +23394,19 @@
                       "statusCode": 409,
                       "code": "APPOINTMENT_SLOT_UNAVAILABLE",
                       "message": "Khung giờ này không còn trống. Vui lòng chọn khung giờ khác.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/appointments"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -23762,6 +23856,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -24058,7 +24161,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -24079,6 +24182,7 @@
                           "type": "string",
                           "enum": [
                             "APPOINTMENT_NOT_CANCELLABLE",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
@@ -24095,6 +24199,19 @@
                       "statusCode": 409,
                       "code": "APPOINTMENT_NOT_CANCELLABLE",
                       "message": "Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/appointments/3fa85f64-5717-4562-b3fc-2c963f66afa6/cancellations"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -24237,6 +24354,15 @@
             "name": "appointmentId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -24536,7 +24662,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `APPOINTMENT_PATIENT_TIME_CONFLICT` — Bạn đã có một lịch hẹn khác trùng thời gian này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `APPOINTMENT_SLOT_UNAVAILABLE` — Đổi lịch không được thay đổi bác sĩ hoặc cơ sở khám của lịch hẹn. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `APPOINTMENT_PATIENT_TIME_CONFLICT` — Bạn đã có một lịch hẹn khác trùng thời gian này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `APPOINTMENT_SLOT_UNAVAILABLE` — Đổi lịch không được thay đổi bác sĩ hoặc cơ sở khám của lịch hẹn. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -24559,6 +24685,7 @@
                             "APPOINTMENT_NOT_CANCELLABLE",
                             "APPOINTMENT_PATIENT_TIME_CONFLICT",
                             "APPOINTMENT_SLOT_UNAVAILABLE",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
@@ -24601,6 +24728,19 @@
                       "statusCode": 409,
                       "code": "APPOINTMENT_SLOT_UNAVAILABLE",
                       "message": "Đổi lịch không được thay đổi bác sĩ hoặc cơ sở khám của lịch hẹn.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/appointments/3fa85f64-5717-4562-b3fc-2c963f66afa6/reschedules"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -25195,6 +25335,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -25464,7 +25613,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -25485,6 +25634,7 @@
                           "type": "string",
                           "enum": [
                             "APPOINTMENT_NOT_CANCELLABLE",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -25500,6 +25650,19 @@
                       "statusCode": 409,
                       "code": "APPOINTMENT_NOT_CANCELLABLE",
                       "message": "Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/appointments/3fa85f64-5717-4562-b3fc-2c963f66afa6/check-in-tokens"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -36801,7 +36964,17 @@
     "/api/v1/kiosk-devices": {
       "post": {
         "operationId": "KioskDevicesController_register_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -37080,7 +37253,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -37100,6 +37273,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -37108,6 +37282,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/kiosk-devices"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -37906,6 +38093,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -38175,7 +38371,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -38195,6 +38391,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -38203,6 +38400,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/kiosk-devices/3fa85f64-5717-4562-b3fc-2c963f66afa6/credential-rotations"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -38586,7 +38796,17 @@
     "/api/v1/patients/me/ai-entitlement/credit-purchase-requests": {
       "post": {
         "operationId": "SelfAiEntitlementsController_createCreditPurchase_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -38818,7 +39038,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_PLAN_UNLIMITED` — Gói hiện tại đã không giới hạn lượt phân tích AI. *(FE: Hiển thị `message` cho người dùng.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_PLAN_UNLIMITED` — Gói hiện tại đã không giới hạn lượt phân tích AI. *(FE: Hiển thị `message` cho người dùng.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -38839,6 +39059,7 @@
                           "type": "string",
                           "enum": [
                             "AI_PLAN_UNLIMITED",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -38854,6 +39075,19 @@
                       "statusCode": 409,
                       "code": "AI_PLAN_UNLIMITED",
                       "message": "Gói hiện tại đã không giới hạn lượt phân tích AI.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/me/ai-entitlement/credit-purchase-requests"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -38983,7 +39217,17 @@
     "/api/v1/patients/me/ai-entitlement/plan-change-requests": {
       "post": {
         "operationId": "SelfAiEntitlementsController_createPlanChange_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -39229,7 +39473,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_PLAN_ALREADY_ACTIVE` — Gói AI này đang được áp dụng. *(FE: Hiển thị `message` cho người dùng.)*\n- `AI_PLAN_CHANGE_PENDING` — Đã có yêu cầu đổi gói đang chờ xử lý. *(FE: Hiển thị `message` cho người dùng.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_PLAN_ALREADY_ACTIVE` — Gói AI này đang được áp dụng. *(FE: Hiển thị `message` cho người dùng.)*\n- `AI_PLAN_CHANGE_PENDING` — Đã có yêu cầu đổi gói đang chờ xử lý. *(FE: Hiển thị `message` cho người dùng.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -39251,6 +39495,7 @@
                           "enum": [
                             "AI_PLAN_ALREADY_ACTIVE",
                             "AI_PLAN_CHANGE_PENDING",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -39279,6 +39524,19 @@
                       "statusCode": 409,
                       "code": "AI_PLAN_CHANGE_PENDING",
                       "message": "Đã có yêu cầu đổi gói đang chờ xử lý.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/me/ai-entitlement/plan-change-requests"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -39413,6 +39671,15 @@
             "name": "requestId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -39711,7 +39978,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_REQUEST_ALREADY_DECIDED` — Yêu cầu này đã được xử lý trước đó. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_REQUEST_ALREADY_DECIDED` — Yêu cầu này đã được xử lý trước đó. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -39732,6 +39999,7 @@
                           "type": "string",
                           "enum": [
                             "AI_REQUEST_ALREADY_DECIDED",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -39747,6 +40015,19 @@
                       "statusCode": 409,
                       "code": "AI_REQUEST_ALREADY_DECIDED",
                       "message": "Yêu cầu này đã được xử lý trước đó.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai-commercial-requests/credit-purchases/3fa85f64-5717-4562-b3fc-2c963f66afa6/decision"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -39881,6 +40162,15 @@
             "name": "requestId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -40179,7 +40469,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_REQUEST_ALREADY_DECIDED` — Yêu cầu này đã được xử lý trước đó. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_REQUEST_ALREADY_DECIDED` — Yêu cầu này đã được xử lý trước đó. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -40200,6 +40490,7 @@
                           "type": "string",
                           "enum": [
                             "AI_REQUEST_ALREADY_DECIDED",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -40215,6 +40506,19 @@
                       "statusCode": 409,
                       "code": "AI_REQUEST_ALREADY_DECIDED",
                       "message": "Yêu cầu này đã được xử lý trước đó.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai-commercial-requests/plan-changes/3fa85f64-5717-4562-b3fc-2c963f66afa6/decision"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -40349,6 +40653,15 @@
             "name": "encounterId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -40649,7 +40962,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Trạng thái hiện tại không cho phép thực hiện thao tác này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OPTIMISTIC_LOCK_FAILED` — Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Trạng thái hiện tại không cho phép thực hiện thao tác này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OPTIMISTIC_LOCK_FAILED` — Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -40669,6 +40982,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "INVALID_STATE_TRANSITION",
                             "OPTIMISTIC_LOCK_FAILED"
@@ -40679,6 +40993,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/intake"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -41151,6 +41478,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -41448,7 +41784,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -41468,6 +41804,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -41476,6 +41813,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/ai-assessments/reassessments"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -41599,6 +41949,15 @@
             "name": "encounterId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -41872,7 +42231,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -41892,6 +42251,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -41900,6 +42260,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/ai-assessments/reassess"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -42525,7 +42898,17 @@
       "post": {
         "description": "Close-up là ảnh bắt buộc. Grad-CAM thể hiện vùng ảnh ảnh hưởng đến prediction, không phải mask tổn thương hoặc bằng chứng chẩn đoán.",
         "operationId": "SkinAnalysisCaseController_analyze_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -42881,7 +43264,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_USAGE_RESERVATION_INVALID` — Lượt dùng AI đã giữ chỗ không còn hiệu lực. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_USAGE_RESERVATION_INVALID` — Lượt dùng AI đã giữ chỗ không còn hiệu lực. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -42902,7 +43285,7 @@
                           "type": "string",
                           "enum": [
                             "AI_USAGE_RESERVATION_INVALID",
-                            "IDEMPOTENCY_KEY_REUSED"
+                            "IDEMPOTENCY_IN_PROGRESS"
                           ]
                         }
                       }
@@ -42923,13 +43306,59 @@
                       "path": "/api/v1/ai/skin-analysis-cases"
                     }
                   },
-                  "IDEMPOTENCY_KEY_REUSED": {
-                    "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                     "value": {
                       "success": false,
                       "statusCode": 409,
-                      "code": "IDEMPOTENCY_KEY_REUSED",
-                      "message": "Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/skin-analysis-cases"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "**Không thể xử lý theo quy tắc nghiệp vụ.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_PAYLOAD_MISMATCH` — Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            422
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "IDEMPOTENCY_PAYLOAD_MISMATCH"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "IDEMPOTENCY_PAYLOAD_MISMATCH": {
+                    "summary": "IDEMPOTENCY_PAYLOAD_MISMATCH — Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "code": "IDEMPOTENCY_PAYLOAD_MISMATCH",
+                      "message": "Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -43893,6 +44322,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -44163,7 +44601,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `ALREADY_REVIEWED` — Ca phân tích da này đã được đánh giá trước đó. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `ALREADY_REVIEWED` — Ca phân tích da này đã được đánh giá trước đó. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -44184,6 +44622,7 @@
                           "type": "string",
                           "enum": [
                             "ALREADY_REVIEWED",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -44199,6 +44638,19 @@
                       "statusCode": 409,
                       "code": "ALREADY_REVIEWED",
                       "message": "Ca phân tích da này đã được đánh giá trước đó.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/skin-analysis-cases/3fa85f64-5717-4562-b3fc-2c963f66afa6/review"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -44330,7 +44782,17 @@
     "/api/v1/ai/self-skin-analyses": {
       "post": {
         "operationId": "SelfSkinAnalysisController_analyze_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -44631,7 +45093,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_USAGE_RESERVATION_INVALID` — Lượt dùng AI đã giữ chỗ không còn hiệu lực. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_USAGE_RESERVATION_INVALID` — Lượt dùng AI đã giữ chỗ không còn hiệu lực. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -44651,7 +45113,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "AI_USAGE_RESERVATION_INVALID"
+                            "AI_USAGE_RESERVATION_INVALID",
+                            "IDEMPOTENCY_IN_PROGRESS"
                           ]
                         }
                       }
@@ -44666,6 +45129,19 @@
                       "statusCode": 409,
                       "code": "AI_USAGE_RESERVATION_INVALID",
                       "message": "Lượt dùng AI đã giữ chỗ không còn hiệu lực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -45483,6 +45959,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -45795,7 +46280,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -45815,6 +46300,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -45823,6 +46309,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/ai-assessments/3fa85f64-5717-4562-b3fc-2c963f66afa6/reviews"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -45954,6 +46453,15 @@
             "name": "aiAssessmentId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -46242,7 +46750,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -46262,6 +46770,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -46270,6 +46779,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/ai-assessments/3fa85f64-5717-4562-b3fc-2c963f66afa6/review"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -46717,6 +47239,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -47014,7 +47545,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -47034,6 +47565,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
@@ -47043,6 +47575,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/diagnoses"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -47500,6 +48045,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -47812,7 +48366,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Cần có chẩn đoán đã xác nhận trước khi lập kế hoạch điều trị. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OPTIMISTIC_LOCK_FAILED` — Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Cần có chẩn đoán đã xác nhận trước khi lập kế hoạch điều trị. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OPTIMISTIC_LOCK_FAILED` — Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -47832,6 +48386,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "INVALID_STATE_TRANSITION",
                             "OPTIMISTIC_LOCK_FAILED"
@@ -47842,6 +48397,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/clinical-plan"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -48321,6 +48889,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -48634,7 +49211,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Kế hoạch điều trị vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Kế hoạch điều trị vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -48654,6 +49231,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
@@ -48663,6 +49241,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/clinical-plan"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -49136,6 +49727,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -49446,7 +50046,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Chẩn đoán này đã được điều chỉnh trước đó. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Chẩn đoán này đã được điều chỉnh trước đó. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -49466,6 +50066,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
@@ -49475,6 +50076,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/diagnoses/3fa85f64-5717-4562-b3fc-2c963f66afa6/revisions"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -49611,6 +50225,15 @@
             "name": "diagnosisId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -49897,7 +50520,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Chẩn đoán này đã được điều chỉnh trước đó. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Chẩn đoán này đã được điều chỉnh trước đó. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -49917,6 +50540,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
@@ -49926,6 +50550,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/diagnoses/3fa85f64-5717-4562-b3fc-2c963f66afa6/revise"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -50063,6 +50700,15 @@
             "name": "encounterId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -50363,7 +51009,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -50383,6 +51029,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -50391,6 +51038,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/clinical-orders"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -51516,6 +52176,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -51829,7 +52498,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CLINICAL_ORDER_INVALID_TRANSITION` — Chỉ định ở trạng thái hiện tại chưa thể nhận kết quả. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Chỉ định vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CLINICAL_ORDER_INVALID_TRANSITION` — Chỉ định ở trạng thái hiện tại chưa thể nhận kết quả. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Chỉ định vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -51850,6 +52519,7 @@
                           "type": "string",
                           "enum": [
                             "CLINICAL_ORDER_INVALID_TRANSITION",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
@@ -51866,6 +52536,19 @@
                       "statusCode": 409,
                       "code": "CLINICAL_ORDER_INVALID_TRANSITION",
                       "message": "Chỉ định ở trạng thái hiện tại chưa thể nhận kết quả.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinical-orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/result"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -52354,6 +53037,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -52678,7 +53370,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Kết quả nguy hiểm vừa được người khác thay đổi hoặc đã được xác nhận. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `RESULT_NOT_CRITICAL` — Kết quả này không được đánh dấu là nguy hiểm. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OPTIMISTIC_LOCK_FAILED` — Kết quả nguy hiểm vừa được người khác thay đổi hoặc đã được xác nhận. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `RESULT_NOT_CRITICAL` — Kết quả này không được đánh dấu là nguy hiểm. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -52698,6 +53390,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OPTIMISTIC_LOCK_FAILED",
                             "RESULT_NOT_CRITICAL"
@@ -52708,6 +53401,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinical-orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/result/acknowledgements"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -53132,7 +53838,17 @@
       },
       "post": {
         "operationId": "WorkflowTemplatesController_create_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -53339,7 +54055,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -53359,6 +54075,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -53367,6 +54084,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/workflow-templates"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -54522,6 +55252,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -54764,7 +55503,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Mẫu quy trình chưa có phiên bản đã xuất bản để tạo nhánh. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Mẫu quy trình chưa có phiên bản đã xuất bản để tạo nhánh. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -54784,6 +55523,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "INVALID_STATE_TRANSITION"
                           ]
@@ -54793,6 +55533,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/workflow-templates/3fa85f64-5717-4562-b3fc-2c963f66afa6/versions"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -60696,6 +61449,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -60979,7 +61741,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CLINICAL_PLAN_REQUIRED_FOR_ACTIVATION` — Lượt khám cần có kế hoạch điều trị đã duyệt trước khi kích hoạt quy trình. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CLINICAL_PLAN_REQUIRED_FOR_ACTIVATION` — Lượt khám cần có kế hoạch điều trị đã duyệt trước khi kích hoạt quy trình. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -61000,6 +61762,7 @@
                           "type": "string",
                           "enum": [
                             "CLINICAL_PLAN_REQUIRED_FOR_ACTIVATION",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -61015,6 +61778,19 @@
                       "statusCode": 409,
                       "code": "CLINICAL_PLAN_REQUIRED_FOR_ACTIVATION",
                       "message": "Lượt khám cần có kế hoạch điều trị đã duyệt trước khi kích hoạt quy trình.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/workflow/activate"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -63706,6 +64482,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -63976,7 +64761,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Chỉ thêm được công việc vào quy trình đang hoạt động. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Chỉ thêm được công việc vào quy trình đang hoạt động. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -63996,6 +64781,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "INVALID_STATE_TRANSITION"
                           ]
@@ -64005,6 +64791,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/workflow-instances/3fa85f64-5717-4562-b3fc-2c963f66afa6/tasks"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -69101,6 +69900,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -69398,7 +70206,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -69418,6 +70226,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -69426,6 +70235,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/medical-record/break-glass-grants"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -69551,6 +70373,15 @@
             "name": "encounterId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -69822,7 +70653,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `MEDICAL_RECORD_ALREADY_SIGNED` — Bệnh án đã ký không thể thay đổi. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `MEDICAL_RECORD_ALREADY_SIGNED` — Bệnh án đã ký không thể thay đổi. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -69842,6 +70673,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "MEDICAL_RECORD_ALREADY_SIGNED"
                           ]
@@ -69851,6 +70683,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/prescriptions"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -70280,6 +71125,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -70592,7 +71446,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONFLICT` — Tệp này đã được gắn vào một tài liệu khác. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `UPLOAD_NOT_CONFIRMED` — Cần xác nhận tệp tải lên trước. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONFLICT` — Tệp này đã được gắn vào một tài liệu khác. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `UPLOAD_NOT_CONFIRMED` — Cần xác nhận tệp tải lên trước. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -70613,6 +71467,7 @@
                           "type": "string",
                           "enum": [
                             "CONFLICT",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "UPLOAD_NOT_CONFIRMED"
                           ]
@@ -70629,6 +71484,19 @@
                       "statusCode": 409,
                       "code": "CONFLICT",
                       "message": "Tệp này đã được gắn vào một tài liệu khác.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/documents"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -74520,6 +75388,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -74716,7 +75593,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -74736,6 +75613,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -74744,6 +75622,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/medical-record/break-glass-grants/3fa85f64-5717-4562-b3fc-2c963f66afa6/end"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -74872,6 +75763,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -75154,7 +76054,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -75174,6 +76074,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -75182,6 +76083,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/medication-orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/dispense"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -75309,6 +76223,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -75591,7 +76514,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -75611,6 +76534,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -75619,6 +76543,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/medication-orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/administer"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -75743,6 +76680,15 @@
             "name": "orderId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -76028,7 +76974,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -76048,6 +76994,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -76056,6 +77003,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/medication-orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/adherence-confirmations"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -76180,6 +77140,15 @@
             "name": "orderId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -76465,7 +77434,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -76485,6 +77454,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -76493,6 +77463,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/medication-orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/adherence-notes"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -76617,6 +77600,15 @@
             "name": "patientId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -76889,7 +77881,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -76909,6 +77901,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -76917,6 +77910,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/alerts"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -77333,6 +78339,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -77603,7 +78618,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -77623,6 +78638,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -77631,6 +78647,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/encounter-requests"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -81945,6 +82974,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -82229,7 +83267,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Yêu cầu này đã được xử lý trước đó. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Yêu cầu này đã được xử lý trước đó. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -82249,6 +83287,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "INVALID_STATE_TRANSITION"
                           ]
@@ -82258,6 +83297,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/encounter-requests/3fa85f64-5717-4562-b3fc-2c963f66afa6/decide"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -84901,7 +85953,17 @@
     "/api/v1/uploads": {
       "post": {
         "operationId": "UploadsController_upload_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -85096,7 +86158,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `UPLOAD_SIGNATURE_MISMATCH` — Nội dung ảnh không khớp với định dạng đã khai báo. *(FE: Hiển thị `message` cho người dùng.)*\n- `UPLOAD_TOO_LARGE` — Tệp tải lên vượt quá dung lượng cho phép. *(FE: Hiển thị `message` cho người dùng.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `UPLOAD_SIGNATURE_MISMATCH` — Nội dung ảnh không khớp với định dạng đã khai báo. *(FE: Hiển thị `message` cho người dùng.)*\n- `UPLOAD_TOO_LARGE` — Tệp tải lên vượt quá dung lượng cho phép. *(FE: Hiển thị `message` cho người dùng.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -85116,7 +86178,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "IDEMPOTENCY_KEY_REUSED",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "UPLOAD_SIGNATURE_MISMATCH",
                             "UPLOAD_TOO_LARGE"
                           ]
@@ -85126,13 +86188,13 @@
                   ]
                 },
                 "examples": {
-                  "IDEMPOTENCY_KEY_REUSED": {
-                    "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                     "value": {
                       "success": false,
                       "statusCode": 409,
-                      "code": "IDEMPOTENCY_KEY_REUSED",
-                      "message": "Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -85159,6 +86221,52 @@
                       "statusCode": 409,
                       "code": "UPLOAD_TOO_LARGE",
                       "message": "Tệp tải lên vượt quá dung lượng cho phép.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/uploads"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "**Không thể xử lý theo quy tắc nghiệp vụ.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_PAYLOAD_MISMATCH` — Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            422
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "IDEMPOTENCY_PAYLOAD_MISMATCH"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "IDEMPOTENCY_PAYLOAD_MISMATCH": {
+                    "summary": "IDEMPOTENCY_PAYLOAD_MISMATCH — Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 422,
+                      "code": "IDEMPOTENCY_PAYLOAD_MISMATCH",
+                      "message": "Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -93304,6 +94412,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -93587,7 +94704,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -93607,6 +94724,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -93615,6 +94733,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/care-automation-runs"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -94895,6 +96026,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -95192,7 +96332,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Chỉ xác nhận được hoạt động đã lên lịch hoặc đến hạn. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Chỉ xác nhận được hoạt động đã lên lịch hoặc đến hạn. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -95212,6 +96352,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "INVALID_STATE_TRANSITION"
                           ]
@@ -95221,6 +96362,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/follow-up-activities/3fa85f64-5717-4562-b3fc-2c963f66afa6/confirmations"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -95357,6 +96511,15 @@
             "name": "activityId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -95639,7 +96802,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONCURRENCY_CONFLICT` — Hoạt động vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONCURRENCY_CONFLICT` — Hoạt động vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -95660,6 +96823,7 @@
                           "type": "string",
                           "enum": [
                             "CONCURRENCY_CONFLICT",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -95675,6 +96839,19 @@
                       "statusCode": 409,
                       "code": "CONCURRENCY_CONFLICT",
                       "message": "Hoạt động vừa được người khác cập nhật. Vui lòng tải lại và thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/follow-up-activities/3fa85f64-5717-4562-b3fc-2c963f66afa6/transitions"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -96226,6 +97403,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -96539,7 +97725,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -96559,6 +97745,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -96567,6 +97754,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/lesions"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -96697,6 +97897,15 @@
             "name": "patientId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -96985,7 +98194,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -97005,6 +98214,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -97013,6 +98223,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/adverse-events"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -97946,6 +99169,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -98292,7 +99524,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `LESION_IMAGE_ALREADY_ATTACHED` — Có ít nhất một ảnh gốc đã được gắn vào lần theo dõi khác. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `UPLOAD_OBJECT_MISSING` — Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `LESION_IMAGE_ALREADY_ATTACHED` — Có ít nhất một ảnh gốc đã được gắn vào lần theo dõi khác. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `UPLOAD_OBJECT_MISSING` — Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -98312,6 +99544,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "LESION_IMAGE_ALREADY_ATTACHED",
                             "UPLOAD_OBJECT_MISSING"
@@ -98322,6 +99555,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/lesions/3fa85f64-5717-4562-b3fc-2c963f66afa6/observations"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -98529,9 +99775,10 @@
             }
           },
           {
-            "name": "idempotency-key",
-            "required": true,
+            "name": "Idempotency-Key",
             "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -98862,7 +100109,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu so sánh khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OBSERVATION_IMAGE_UNUSABLE` — Không thể so sánh lần theo dõi đã bị đánh dấu là không dùng được. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OBSERVATION_NOT_READY` — Cả hai lần theo dõi phải sẵn sàng để đánh giá hoặc đã được xác minh. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu so sánh khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OBSERVATION_IMAGE_UNUSABLE` — Không thể so sánh lần theo dõi đã bị đánh dấu là không dùng được. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OBSERVATION_NOT_READY` — Cả hai lần theo dõi phải sẵn sàng để đánh giá hoặc đã được xác minh. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -98882,6 +100129,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OBSERVATION_IMAGE_UNUSABLE",
                             "OBSERVATION_NOT_READY"
@@ -98892,6 +100140,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/lesions/3fa85f64-5717-4562-b3fc-2c963f66afa6/comparisons"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu so sánh khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -99485,6 +100746,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -99755,7 +101025,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_OBSERVATION_STATE` — Chỉ gửi được lần theo dõi ở trạng thái nháp. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OBSERVATION_CONCURRENTLY_MODIFIED` — Lần theo dõi vừa bị thay đổi trước khi gửi được. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `OBSERVATION_IMAGE_REQUIRED` — Cần có ít nhất một ảnh gốc trước khi gửi lần theo dõi. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_OBSERVATION_STATE` — Chỉ gửi được lần theo dõi ở trạng thái nháp. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OBSERVATION_CONCURRENTLY_MODIFIED` — Lần theo dõi vừa bị thay đổi trước khi gửi được. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `OBSERVATION_IMAGE_REQUIRED` — Cần có ít nhất một ảnh gốc trước khi gửi lần theo dõi. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -99775,6 +101045,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "INVALID_OBSERVATION_STATE",
                             "OBSERVATION_CONCURRENTLY_MODIFIED",
@@ -99786,6 +101057,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/observations/3fa85f64-5717-4562-b3fc-2c963f66afa6/submit"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {
@@ -100329,6 +101613,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -100658,7 +101951,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `COMPARISON_CONCURRENTLY_REVIEWED` — Phép so sánh vừa bị thay đổi trước khi ghi nhận đánh giá. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `COMPARISON_NOT_READY_FOR_REVIEW` — Cần hoàn tất phân tích trước khi bác sĩ đánh giá. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `COMPARISON_CONCURRENTLY_REVIEWED` — Phép so sánh vừa bị thay đổi trước khi ghi nhận đánh giá. Vui lòng tải lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `COMPARISON_NOT_READY_FOR_REVIEW` — Cần hoàn tất phân tích trước khi bác sĩ đánh giá. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -100680,6 +101973,7 @@
                           "enum": [
                             "COMPARISON_CONCURRENTLY_REVIEWED",
                             "COMPARISON_NOT_READY_FOR_REVIEW",
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
                           ]
                         }
@@ -100708,6 +102002,19 @@
                       "statusCode": 409,
                       "code": "COMPARISON_NOT_READY_FOR_REVIEW",
                       "message": "Cần hoàn tất phân tích trước khi bác sĩ đánh giá.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/comparisons/3fa85f64-5717-4562-b3fc-2c963f66afa6/reviews"
+                    }
+                  },
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -100912,6 +102219,15 @@
             "name": "assetId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -101257,7 +102573,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OTHER_SIDE_MASK_MISSING` — Không thể tính lại diện tích vì mốc còn lại chưa có mặt nạ phân đoạn để đối chiếu. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `UPLOAD_OBJECT_MISSING` — Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `OTHER_SIDE_MASK_MISSING` — Không thể tính lại diện tích vì mốc còn lại chưa có mặt nạ phân đoạn để đối chiếu. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `UPLOAD_OBJECT_MISSING` — Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -101277,6 +102593,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED",
                             "OTHER_SIDE_MASK_MISSING",
                             "UPLOAD_OBJECT_MISSING"
@@ -101287,6 +102604,19 @@
                   ]
                 },
                 "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/comparisons/3fa85f64-5717-4562-b3fc-2c963f66afa6/masks/3fa85f64-5717-4562-b3fc-2c963f66afa6/corrections"
+                    }
+                  },
                   "IDEMPOTENCY_KEY_REUSED": {
                     "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
                     "value": {

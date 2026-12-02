@@ -44,6 +44,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân mới được gửi phiếu khai triệu chứng. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -60,6 +61,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân mới được gửi phiếu khai triệu chứng. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -76,6 +78,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân mới được gửi phiếu khai triệu chứng. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -95,6 +98,7 @@ Tổng: 277 endpoint, 20 module.
 | 402 | `AI_QUOTA_EXHAUSTED` | Đã hết lượt phân tích AI. Vui lòng mua thêm lượt hoặc nâng cấp gói. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
 | 409 | `AI_USAGE_RESERVATION_INVALID` | Lượt dùng AI đã giữ chỗ không còn hiệu lực. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 422 | `IDEMPOTENCY_PAYLOAD_MISMATCH` | Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -141,7 +145,8 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 409 | `AI_USAGE_RESERVATION_INVALID` | Lượt dùng AI đã giữ chỗ không còn hiệu lực. | service |
-| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
+| 422 | `IDEMPOTENCY_PAYLOAD_MISMATCH` | Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 | 502 | `AI_INVALID_RESPONSE` | Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại sau. | service |
@@ -191,6 +196,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được đánh giá ca phân tích da. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy ca phân tích da. | service |
 | 409 | `ALREADY_REVIEWED` | Ca phân tích da này đã được đánh giá trước đó. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -220,6 +226,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu một trong các vai trò: super_administrator, system_administrator, medical_administrator. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy yêu cầu mua thêm lượt AI. | service |
 | 409 | `AI_REQUEST_ALREADY_DECIDED` | Yêu cầu này đã được xử lý trước đó. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -237,6 +244,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu một trong các vai trò: super_administrator, system_administrator, medical_administrator. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy yêu cầu đổi gói AI. | service |
 | 409 | `AI_REQUEST_ALREADY_DECIDED` | Yêu cầu này đã được xử lý trước đó. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -252,6 +260,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 409 | `AI_PLAN_UNLIMITED` | Gói hiện tại đã không giới hạn lượt phân tích AI. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -269,6 +278,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy gói AI. | service |
 | 409 | `AI_PLAN_ALREADY_ACTIVE` | Gói AI này đang được áp dụng. | service |
 | 409 | `AI_PLAN_CHANGE_PENDING` | Đã có yêu cầu đổi gói đang chờ xử lý. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -300,6 +310,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy khung giờ hẹn. | service |
 | 409 | `APPOINTMENT_PATIENT_TIME_CONFLICT` | Bạn đã có một lịch hẹn khác trùng thời gian này. | service |
 | 409 | `APPOINTMENT_SLOT_UNAVAILABLE` | Khung giờ này không còn trống. Vui lòng chọn khung giờ khác. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -317,6 +328,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -346,6 +358,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -407,6 +420,7 @@ Tổng: 277 endpoint, 20 module.
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. | service |
 | 409 | `APPOINTMENT_PATIENT_TIME_CONFLICT` | Bạn đã có một lịch hẹn khác trùng thời gian này. | service |
 | 409 | `APPOINTMENT_SLOT_UNAVAILABLE` | Đổi lịch không được thay đổi bác sĩ hoặc cơ sở khám của lịch hẹn. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -517,6 +531,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `CARE_PLAN_NOT_FOUND` | Không tìm thấy kế hoạch chăm sóc. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy hoạt động chăm sóc. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ xác nhận được hoạt động đã lên lịch hoặc đến hạn. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -536,6 +551,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy hoạt động chăm sóc. | service |
 | 409 | `CONCURRENCY_CONFLICT` | Hoạt động vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 422 | `INVALID_ACTIVITY_TRANSITION` | Hoạt động không thể chuyển sang trạng thái được yêu cầu. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -553,6 +569,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `CARE_PLAN_NOT_FOUND` | Không tìm thấy kế hoạch chăm sóc. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -586,6 +603,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `CLINICAL_ORDER_NOT_FOUND` | Không tìm thấy chỉ định cận lâm sàng. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy kết quả cận lâm sàng. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Kết quả nguy hiểm vừa được người khác thay đổi hoặc đã được xác nhận. Vui lòng tải lại. | service |
 | 409 | `RESULT_NOT_CRITICAL` | Kết quả này không được đánh dấu là nguy hiểm. | service |
@@ -647,6 +665,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `CLINICAL_ORDER_NOT_FOUND` | Không tìm thấy chỉ định cận lâm sàng. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `CLINICAL_ORDER_INVALID_TRANSITION` | Chỉ định ở trạng thái hiện tại chưa thể nhận kết quả. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Chỉ định vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -664,6 +683,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được tạo chỉ định cận lâm sàng. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -695,6 +715,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy chẩn đoán. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Chẩn đoán này đã được điều chỉnh trước đó. Vui lòng tải lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -713,6 +734,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy chẩn đoán. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Chẩn đoán này đã được điều chỉnh trước đó. Vui lòng tải lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -731,6 +753,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy chẩn đoán. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `INVALID_STATE_TRANSITION` | Cần có chẩn đoán đã xác nhận trước khi lập kế hoạch điều trị. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -799,6 +822,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -817,6 +841,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy đánh giá sơ bộ của AI. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -834,6 +859,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy đánh giá sơ bộ của AI. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -851,6 +877,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy kế hoạch điều trị của lượt khám này. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Kế hoạch điều trị vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -1119,6 +1146,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `ORGANIZATION_NOT_FOUND` | Không tìm thấy tổ chức. | service |
 | 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
 | 409 | `CONFLICT` | Email này đã được dùng cho một tài khoản khác. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1348,6 +1376,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `LESION_NOT_FOUND` | Không tìm thấy tổn thương. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy kết quả so sánh tổn thương. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OTHER_SIDE_MASK_MISSING` | Không thể tính lại diện tích vì mốc còn lại chưa có mặt nạ phân đoạn để đối chiếu. | service |
 | 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
@@ -1389,6 +1418,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy kết quả so sánh tổn thương. | service |
 | 409 | `COMPARISON_CONCURRENTLY_REVIEWED` | Phép so sánh vừa bị thay đổi trước khi ghi nhận đánh giá. Vui lòng tải lại. | service |
 | 409 | `COMPARISON_NOT_READY_FOR_REVIEW` | Cần hoàn tất phân tích trước khi bác sĩ đánh giá. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1408,6 +1438,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy lần theo dõi tổn thương. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `INVALID_OBSERVATION_STATE` | Chỉ gửi được lần theo dõi ở trạng thái nháp. | service |
 | 409 | `OBSERVATION_CONCURRENTLY_MODIFIED` | Lần theo dõi vừa bị thay đổi trước khi gửi được. Vui lòng tải lại. | service |
@@ -1431,6 +1462,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `LESION_NOT_FOUND` | Không tìm thấy tổn thương. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy kết quả so sánh vừa xử lý. Vui lòng thử lại. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu so sánh khác. Vui lòng tạo khóa mới. | service |
 | 409 | `OBSERVATION_IMAGE_UNUSABLE` | Không thể so sánh lần theo dõi đã bị đánh dấu là không dùng được. | service |
 | 409 | `OBSERVATION_NOT_READY` | Cả hai lần theo dõi phải sẵn sàng để đánh giá hoặc đã được xác minh. | service |
@@ -1455,6 +1487,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `LESION_NOT_FOUND` | Không tìm thấy tổn thương. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy lần theo dõi tổn thương. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `LESION_IMAGE_ALREADY_ATTACHED` | Có ít nhất một ảnh gốc đã được gắn vào lần theo dõi khác. | service |
 | 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
@@ -1525,6 +1558,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy bác sĩ phụ trách. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1542,6 +1576,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
 | 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1602,6 +1637,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy quyền truy cập khẩn cấp. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1653,6 +1689,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `UPLOAD_NOT_FOUND` | Không tìm thấy tệp tải lên. | service |
 | 404 | `WORKFLOW_TASK_NOT_FOUND` | Không tìm thấy công việc quy trình thuộc lượt khám này. | service |
 | 409 | `CONFLICT` | Tệp này đã được gắn vào một tài liệu khác. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `UPLOAD_NOT_CONFIRMED` | Cần xác nhận tệp tải lên trước. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -1694,6 +1731,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `MEDICAL_RECORD_ALREADY_SIGNED` | Bệnh án đã ký không thể thay đổi. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -1725,6 +1763,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `MFA_INVALID_CODE` | Mã xác thực hai bước không đúng hoặc bị thiếu. | service |
 | 403 | `MFA_NOT_ENABLED` | Cần bật xác thực hai bước trước khi thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1742,6 +1781,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy y lệnh thuốc. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1759,6 +1799,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy y lệnh thuốc. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1776,6 +1817,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy y lệnh thuốc. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1793,6 +1835,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy y lệnh thuốc. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2024,6 +2067,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy yêu cầu lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `INVALID_STATE_TRANSITION` | Yêu cầu này đã được xử lý trước đó. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -2150,6 +2194,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2166,6 +2211,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2353,9 +2399,10 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `UPLOAD_SIGNATURE_MISMATCH` | Nội dung ảnh không khớp với định dạng đã khai báo. | service |
 | 409 | `UPLOAD_TOO_LARGE` | Tệp tải lên vượt quá dung lượng cho phép. | service |
+| 422 | `IDEMPOTENCY_PAYLOAD_MISMATCH` | Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 | 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
@@ -2693,6 +2740,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân mới được cấp hoặc rút lại sự đồng ý của mình. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2739,6 +2787,7 @@ Tổng: 277 endpoint, 20 module.
 | 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân mới được cấp hoặc rút lại sự đồng ý của mình. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy bản đồng ý của bệnh nhân. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Bản đồng ý vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -3091,6 +3140,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -3106,6 +3156,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy thiết bị kiosk đang hoạt động. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -3449,6 +3500,7 @@ Tổng: 277 endpoint, 20 module.
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Chưa có mẫu quy trình nào được xuất bản. | service |
 | 409 | `CLINICAL_PLAN_REQUIRED_FOR_ACTIVATION` | Lượt khám cần có kế hoạch điều trị đã duyệt trước khi kích hoạt quy trình. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -3478,6 +3530,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `WORKFLOW_INSTANCE_NOT_FOUND` | Không tìm thấy quy trình đang chạy. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ thêm được công việc vào quy trình đang hoạt động. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -3978,6 +4031,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Vai trò hiện tại không được soạn mẫu quy trình. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -3993,6 +4047,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy mẫu quy trình. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 409 | `INVALID_STATE_TRANSITION` | Mẫu quy trình chưa có phiên bản đã xuất bản để tạo nhánh. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
