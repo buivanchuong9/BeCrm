@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { UserRole } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { AuditService } from '../../core/audit/audit.service';
 import { ConflictAppError } from '../../core/errors/app-error';
-import { AppConfiguration } from '../../core/configuration/configuration';
 import { PrismaService } from '../../core/database/prisma.service';
 import { PasswordService } from './password.service';
+import { PortalLinkService } from '../../core/security/portal-link.service';
 import { PASSWORD_RESET_REQUESTED_EVENT } from '../../core/notifications/secret-events';
 
 @Injectable()
@@ -14,7 +14,7 @@ export class PasswordResetService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
     private readonly audit: AuditService,
-    private readonly config: ConfigService<AppConfiguration, true>,
+    private readonly links: PortalLinkService,
   ) {}
   private hash(token: string) {
     return createHash('sha256').update(token).digest('hex');
@@ -26,6 +26,10 @@ export class PasswordResetService {
     });
     if (user && user.status === 'active') {
       const raw = randomBytes(32).toString('base64url');
+      // An account with no membership can only ever be a patient.
+      const roles = user.memberships.length
+        ? user.memberships.map((membership) => membership.role)
+        : [UserRole.patient];
       await this.prisma.$transaction(async (tx) => {
         await tx.passwordResetToken.updateMany({
           where: { userId: user.id, usedAt: null },
@@ -44,7 +48,7 @@ export class PasswordResetService {
             recipientId: user.id,
             recipientRole: user.memberships[0]?.role ?? 'patient',
             channel: 'email',
-            message: `${this.config.get('appPublicUrl', { infer: true })}/reset-password?token=${encodeURIComponent(raw)}`,
+            message: this.links.forRoles(roles, '/reset-password', raw),
           },
         });
         await this.audit.write(

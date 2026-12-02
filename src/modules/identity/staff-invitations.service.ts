@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ConflictAppError } from '../../core/errors/app-error';
-import { AppConfiguration } from '../../core/configuration/configuration';
+import { PortalLinkService } from '../../core/security/portal-link.service';
 import { PasswordService } from './password.service';
 import { InviteStaffRequest } from './dto/invite-staff.dto';
 import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
@@ -38,17 +37,13 @@ const INVITATION_TTL_MS = 7 * 24 * 60 * 60_000;
  */
 @Injectable()
 export class StaffInvitationsService {
-  private readonly appPublicUrl: string;
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
     private readonly audit: AuditService,
     private readonly policy: PolicyEngineService,
-    config: ConfigService<AppConfiguration, true>,
-  ) {
-    this.appPublicUrl = config.get('appPublicUrl', { infer: true });
-  }
+    private readonly links: PortalLinkService,
+  ) {}
 
   private hash(token: string): string {
     return createHash('sha256').update(token).digest('hex');
@@ -126,7 +121,7 @@ export class StaffInvitationsService {
       displayName: invitation.displayName,
       role: invitation.role,
       expiresAt: invitation.expiresAt.toISOString(),
-      activationUrl: `${this.appPublicUrl}/activate-account?token=${encodeURIComponent(raw)}`,
+      activationUrl: this.links.forRoles([invitation.role], '/activate-account', raw),
     };
   }
 
@@ -174,7 +169,7 @@ export class StaffInvitationsService {
     return {
       invitationId: invitation.id,
       email: invitation.email,
-      activationUrl: `${this.appPublicUrl}/activate-account?token=${encodeURIComponent(raw)}`,
+      activationUrl: this.links.forRoles([invitation.role], '/activate-account', raw),
     };
   }
 

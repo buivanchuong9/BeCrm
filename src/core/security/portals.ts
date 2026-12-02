@@ -47,3 +47,14 @@ export function resolvePortalFromOrigin(
   if (!origin) return null;
   return PORTAL_IDS.find((portal) => origins[portal] === origin) ?? null;
 }
+
+/** Portal an account's links (activation, password reset) must point to, derived from
+ * its roles through the same map as sign-in. Any staff role wins, because staff must
+ * land on the admin host; a patient-only account lands on the user host. Returns null
+ * when no role maps to a portal, so the caller fails closed instead of guessing. */
+export function portalForRoles(roles: readonly UserRole[]): PortalId | null {
+  for (const portal of ['admin', 'user'] as const) {
+    if (roles.some((role) => portalAllowsRole(portal, role))) return portal;
+  }
+  return null;
+}

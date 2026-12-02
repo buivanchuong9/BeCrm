@@ -5,6 +5,7 @@ import {
   filterMembershipsForPortal,
   isPortalId,
   portalAllowsRole,
+  portalForRoles,
   resolvePortalFromOrigin,
 } from './portals';
 
@@ -66,5 +67,25 @@ describe('resolvePortalFromOrigin', () => {
     'https://user.example:8443',
   ])('rejects %p', (origin) => {
     expect(resolvePortalFromOrigin(origin, origins)).toBeNull();
+  });
+});
+
+describe('portalForRoles', () => {
+  it('sends every staff role to the admin portal', () => {
+    for (const role of Object.values(UserRole).filter((r) => r !== UserRole.patient)) {
+      expect(portalForRoles([role])).toBe('admin');
+    }
+  });
+
+  it('sends a patient-only account to the user portal', () => {
+    expect(portalForRoles([UserRole.patient])).toBe('user');
+  });
+
+  it('prefers admin for an account that is both patient and staff', () => {
+    expect(portalForRoles([UserRole.patient, UserRole.doctor])).toBe('admin');
+  });
+
+  it('returns null when there is no role, so callers fail closed', () => {
+    expect(portalForRoles([])).toBeNull();
   });
 });
