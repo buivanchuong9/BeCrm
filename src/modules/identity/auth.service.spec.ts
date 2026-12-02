@@ -89,6 +89,7 @@ describe('AuthService portal isolation', () => {
       tokenService,
       audit,
       loginAudit,
+      { get: () => undefined } as never,
     );
   });
 

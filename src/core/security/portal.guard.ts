@@ -30,7 +30,11 @@ export class PortalGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<Request & { user: AuthenticatedPrincipal }>();
     const allowed = this.reflector.getAllAndOverride<PortalId[] | undefined>(PORTAL_KEY, targets);
-    if (!allowed || allowed.length === 0 || !allowed.includes(request.user.portal)) {
+    // A route with no declared portal stays closed to everyone. The demo account may use
+    // either portal's routes; its writes must still come from its own portal origin.
+    const portalOk =
+      allowed?.includes(request.user.portal) || request.user.demoFullAccess === true;
+    if (!allowed || allowed.length === 0 || !portalOk) {
       throw portalMismatch();
     }
     if (!SAFE_METHODS.has(request.method) && this.origins.fromRequest(request) !== request.user.portal) {

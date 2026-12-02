@@ -1,10 +1,12 @@
+import { ConfigService } from '@nestjs/config';
+import { AppConfiguration } from '../../core/configuration/configuration';
+import { membershipsForSession } from '../../core/security/demo-mode';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { UnauthorizedAppError } from '../../core/errors/app-error';
 import { AuditService } from '../../core/audit/audit.service';
 import {
   PortalId,
-  filterMembershipsForPortal,
   isPortalId,
 } from '../../core/security/portals';
 import { LoginAuditService, LoginFailureCategory } from './login-audit.service';
@@ -60,7 +62,17 @@ export class AuthService {
     private readonly tokenService: TokenService,
     private readonly audit: AuditService,
     private readonly loginAudit: LoginAuditService,
+    private readonly config: ConfigService<AppConfiguration, true>,
   ) {}
+
+  private sessionMemberships(user: UserWithMemberships, portal: PortalId) {
+    return membershipsForSession(
+      this.users.toMembershipScopes(user),
+      portal,
+      user.email,
+      this.config.get('demoMode', { infer: true }),
+    );
+  }
 
   async login(
     email: string,
@@ -97,7 +109,7 @@ export class AuthService {
 
     // Wrong-portal attempts do not touch the failed-login counter: the password
     // was right, so counting them would only let someone lock a real user out.
-    const memberships = filterMembershipsForPortal(this.users.toMembershipScopes(user), portal);
+    const memberships = this.sessionMemberships(user, portal);
     if (memberships.length === 0) {
       await refused('portal_role_mismatch');
       throw invalidCredentials();
@@ -198,7 +210,7 @@ export class AuthService {
       throw sessionExpired();
     }
     // Roles may have changed since sign-in: always re-derive them from the database.
-    const memberships = filterMembershipsForPortal(this.users.toMembershipScopes(user), portal);
+    const memberships = this.sessionMemberships(user, portal);
     if (memberships.length === 0) {
       await this.refreshSessions.revoke(session.id, 'no_roles_for_portal');
       throw sessionExpired();

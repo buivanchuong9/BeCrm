@@ -1,6 +1,6 @@
 import { UserRole } from '@prisma/client';
 import { AuthenticatedPrincipal } from './auth.types';
-import { PORTAL_ALLOWED_ROLES } from './portals';
+import { filterMembershipsForPortal, PORTAL_ALLOWED_ROLES, PortalId } from './portals';
 
 export interface DemoModeSettings {
   superAdminFullAccess: boolean;
@@ -8,29 +8,45 @@ export interface DemoModeSettings {
   superAdminEmail: string;
 }
 
+/** The one configured account, while the mode is on and it holds super_administrator. */
+export function isDemoAccount(
+  email: string,
+  memberships: ReadonlyArray<{ role: UserRole }>,
+  settings: DemoModeSettings | undefined,
+): boolean {
+  return Boolean(
+    settings?.superAdminFullAccess &&
+      settings.superAdminEmail &&
+      email.toLowerCase() === settings.superAdminEmail &&
+      memberships.some((m) => m.role === UserRole.super_administrator),
+  );
+}
+
+/** Memberships a session on `portal` may carry. Everyone is limited to the portal's roles;
+ * the demo account keeps all of its roles on either portal. */
+export function membershipsForSession<T extends { role: UserRole }>(
+  memberships: readonly T[],
+  portal: PortalId,
+  email: string,
+  settings: DemoModeSettings | undefined,
+): T[] {
+  return isDemoAccount(email, memberships, settings)
+    ? [...memberships]
+    : filterMembershipsForPortal(memberships, portal);
+}
+
 /**
- * The only place that decides whether a request gets demo full access. It applies to one
- * configured account, only while it holds super_administrator, only on the admin portal.
- *
- * Access is granted by giving the principal every staff role in the organizations where
- * it already is super_administrator, so the existing role, permission, ownership and
- * visibility checks keep running unchanged. The patient role is never added.
+ * Demo full access, for one account and on both portals: it gets every staff role in the
+ * organizations where it already is super_administrator, so the existing role, permission,
+ * ownership and visibility checks keep running unchanged. The patient role is never added.
  */
 export function applyDemoAccess(
   principal: AuthenticatedPrincipal,
-  settings: DemoModeSettings,
+  settings: DemoModeSettings | undefined,
 ): AuthenticatedPrincipal {
-  if (
-    !settings.superAdminFullAccess ||
-    !settings.superAdminEmail ||
-    principal.portal !== 'admin' ||
-    principal.email.toLowerCase() !== settings.superAdminEmail
-  ) {
-    return principal;
-  }
-  const owned = principal.memberships.filter((m) => m.role === UserRole.super_administrator);
-  if (!owned.length) return principal;
+  if (!isDemoAccount(principal.email, principal.memberships, settings)) return principal;
 
+  const owned = principal.memberships.filter((m) => m.role === UserRole.super_administrator);
   const staffRoles = PORTAL_ALLOWED_ROLES.admin.filter(
     (role) => role !== UserRole.super_administrator,
   );

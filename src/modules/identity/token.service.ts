@@ -62,7 +62,7 @@ export class TokenService {
         algorithms: ['RS256'],
         publicKey: auth.accessTokenPublicKey,
       } as never);
-      return principalFromClaims(claims);
+      return principalFromClaims(claims, this.config.get('demoMode', { infer: true }));
     } catch {
       return null;
     }

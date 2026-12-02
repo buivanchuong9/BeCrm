@@ -539,3 +539,5 @@ Mặc định tắt. Bật thì **chỉ một tài khoản** (`DEMO_SUPER_ADMIN_
 **Nới:** ghi dữ liệu lâm sàng (D5), mọi thao tác nhân viên theo vai trò/quyền, và coi như bác sĩ được phân công đối với tổn thương da.
 **Không bao giờ nới:** cổng người dùng (không thêm vai trò `patient`), super_administrator khác, quy tắc Origin/cổng, `patientId` lấy từ token ở route bệnh nhân, phạm vi `PatientAccessService`, kiểm tra tham chiếu của dị ứng, giới hạn tần suất, lỗi đăng nhập chung, quorum tác vụ nguy hiểm, phạm vi tổ chức.
 Mọi request ghi của tài khoản này được audit `demo_mode.super_admin_write` trước khi chạy (không bị tạm dừng audit); khởi động log một cảnh báo. `GET /me` trả `demoFullAccess`.
+
+**Cập nhật (theo yêu cầu chủ sản phẩm):** khi cờ bật, riêng tài khoản demo đăng nhập được **cả hai cổng** và dùng được route của cả hai cổng. Ghi dữ liệu vẫn phải đến từ đúng Origin của phiên. Các dòng ở trên nói cổng người dùng không đổi chỉ còn đúng với mọi tài khoản khác.

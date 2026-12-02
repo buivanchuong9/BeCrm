@@ -39,7 +39,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   validate(payload: AccessTokenClaims): AuthenticatedPrincipal {
-    const principal = principalFromClaims(payload);
+    const principal = principalFromClaims(payload, this.demoMode);
     if (!principal) {
       throw new UnauthorizedAppError(
         'AUTH_TOKEN_INVALID',

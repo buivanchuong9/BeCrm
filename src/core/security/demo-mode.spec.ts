@@ -4,7 +4,8 @@ import { Reflector } from '@nestjs/core';
 import { of, firstValueFrom } from 'rxjs';
 import { ClinicalWriteGuard } from './clinical-write.guard';
 import { CLINICAL_WRITE_KEY } from './clinical-write.decorator';
-import { applyDemoAccess, hasDemoFullAccess } from './demo-mode';
+import { applyDemoAccess, hasDemoFullAccess, membershipsForSession } from './demo-mode';
+import { principalFromClaims } from './principal';
 import { DemoModeAuditInterceptor } from './demo-mode-audit.interceptor';
 
 const EMAIL = 'owner@example.com';
@@ -52,7 +53,6 @@ describe('demo full access', () => {
 
   it.each([
     ['another super administrator', principal({ email: 'other@example.com' })],
-    ['the user portal', principal({ portal: 'user' })],
     [
       'an account that is not super_administrator',
       principal({
@@ -61,6 +61,31 @@ describe('demo full access', () => {
     ],
   ])('flag on gives nothing to %s', (_name, input) => {
     expect(applyDemoAccess(input, on)).toBe(input);
+  });
+
+  it('flag on: the same account has full access on the user portal too', () => {
+    const result = applyDemoAccess(principal({ portal: 'user' }), on);
+    expect(hasDemoFullAccess(result)).toBe(true);
+  });
+
+  it('keeps all roles of the demo account on either portal, and filters everyone else', () => {
+    const roles = [{ role: 'super_administrator' as const }];
+    expect(membershipsForSession(roles, 'user', EMAIL, on)).toEqual(roles);
+    expect(membershipsForSession(roles, 'user', 'other@example.com', on)).toEqual([]);
+    expect(membershipsForSession(roles, 'user', EMAIL, off)).toEqual([]);
+  });
+
+  it('accepts a user-portal token with staff roles only for the demo account', () => {
+    const claims: any = {
+      sub: 'u1',
+      email: EMAIL,
+      displayName: 'O',
+      portal: 'user',
+      memberships: principal().memberships,
+    };
+    expect(principalFromClaims(claims, on)).not.toBeNull();
+    expect(principalFromClaims(claims, off)).toBeNull();
+    expect(principalFromClaims({ ...claims, email: 'other@example.com' }, on)).toBeNull();
   });
 
   it('audits a demo write before it runs, and not reads or ordinary users', async () => {
