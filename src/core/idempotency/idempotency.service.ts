@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
+import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
+import { AppConfiguration } from '../configuration/configuration';
 import { PrismaService } from '../database/prisma.service';
 import { ConflictAppError } from '../errors/app-error';
 
@@ -25,7 +27,27 @@ const TTL_CLINICAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class IdempotencyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<AppConfiguration, true>,
+  ) {}
+
+  private inProgressError() {
+    return new ConflictAppError(
+      'IDEMPOTENCY_IN_PROGRESS',
+      'Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.',
+    );
+  }
+
+  /** Takes over a failed or abandoned record. The match on status and timestamp makes sure
+   * that of two concurrent retries only one wins. */
+  private async claim(record: { id: string; status: string; updatedAt: Date }) {
+    const { count } = await this.prisma.idempotencyRecord.updateMany({
+      where: { id: record.id, status: record.status as never, updatedAt: record.updatedAt },
+      data: { status: 'in_progress', updatedAt: new Date() },
+    });
+    if (count !== 1) throw this.inProgressError();
+  }
 
   async begin(input: IdempotencyLookupInput, isClinical = false): Promise<IdempotencyOutcome> {
     const fingerprint = input.fingerprint ?? fingerprintOf(input.requestBody);
@@ -60,23 +82,36 @@ export class IdempotencyService {
           body: existing.responseBody,
         };
       }
-      // in_progress or failed with same fingerprint: allow the caller to retry the operation.
+      if (existing.status === 'in_progress') {
+        const ttl = this.config.get('idempotency', { infer: true }).inProgressTtlMs;
+        // Past the TTL the first request is presumed dead, so the key is not locked forever.
+        if (Date.now() - existing.updatedAt.getTime() < ttl) throw this.inProgressError();
+      }
+      await this.claim(existing);
       return { kind: 'proceed', recordId: existing.id };
     }
 
     const ttlMs = isClinical ? TTL_CLINICAL_MS : TTL_DEFAULT_MS;
-    const created = await this.prisma.idempotencyRecord.create({
-      data: {
-        principalId,
-        principalScope: input.principalScope,
-        route: input.route,
-        target,
-        idempotencyKey: input.idempotencyKey,
-        requestFingerprint: fingerprint,
-        status: 'in_progress',
-        expiresAt: new Date(Date.now() + ttlMs),
-      },
-    });
+    const created = await this.prisma.idempotencyRecord
+      .create({
+        data: {
+          principalId,
+          principalScope: input.principalScope,
+          route: input.route,
+          target,
+          idempotencyKey: input.idempotencyKey,
+          requestFingerprint: fingerprint,
+          status: 'in_progress',
+          expiresAt: new Date(Date.now() + ttlMs),
+        },
+      })
+      .catch((error: unknown) => {
+        // A concurrent request created the same key between the lookup and this insert.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw this.inProgressError();
+        }
+        throw error;
+      });
     return { kind: 'proceed', recordId: created.id };
   }
 

@@ -1,4 +1,5 @@
-import { SetMetadata } from '@nestjs/common';
+import { applyDecorators, SetMetadata } from '@nestjs/common';
+import { ApiHeader } from '@nestjs/swagger';
 
 export const REQUIRE_IDEMPOTENCY_KEY = 'requireIdempotencyKey';
 
@@ -10,7 +11,14 @@ export const REQUIRE_IDEMPOTENCY_KEY = 'requireIdempotencyKey';
  * before the upload is read: the route MUST then add its own interceptor after the file
  * interceptor. */
 export const RequireIdempotencyKey = (options: { clinical?: boolean; multipart?: boolean } = {}) =>
-  SetMetadata(REQUIRE_IDEMPOTENCY_KEY, {
-    clinical: options.clinical ?? false,
-    multipart: options.multipart ?? false,
-  });
+  applyDecorators(
+    SetMetadata(REQUIRE_IDEMPOTENCY_KEY, {
+      clinical: options.clinical ?? false,
+      multipart: options.multipart ?? false,
+    }),
+    ApiHeader({
+      name: 'Idempotency-Key',
+      required: true,
+      description: 'Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.',
+    }),
+  );

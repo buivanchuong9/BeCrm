@@ -1,3 +1,4 @@
+import { UploadIdempotencyInterceptor } from './upload-idempotency.interceptor';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../../core/audit/audit.module';
 import { EncountersModule } from '../encounters/encounters.module';
@@ -32,7 +33,7 @@ import { OperationsService } from './operations.service';
     MedicationRemindersController,
     UserOperationsController,
   ],
-  providers: [OperationsService],
+  providers: [OperationsService, UploadIdempotencyInterceptor],
   exports: [OperationsService],
 })
 export class OperationsModule {}

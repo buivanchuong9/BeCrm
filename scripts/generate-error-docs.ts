@@ -392,6 +392,7 @@ function analyseController(cls: ts.ClassDeclaration) {
     const idempotency = decs.find((d) => decName(d) === 'RequireIdempotencyKey');
     if (idempotency) {
       errors.push({ status: 400, code: 'IDEMPOTENCY_KEY_REQUIRED', source: 'guard' });
+      errors.push({ status: 409, code: 'IDEMPOTENCY_IN_PROGRESS', source: 'guard' });
       // Multipart routes bind the key to the uploaded content and answer 422.
       errors.push(
         /multipart:\s*true/.test(idempotency.getText())

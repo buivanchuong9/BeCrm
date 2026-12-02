@@ -12,6 +12,7 @@ import { PatientsModule } from '../patients/patients.module';
 import { SkinAnalysisCaseController } from './skin-analysis-case.controller';
 import { SkinAnalysisCaseService } from './skin-analysis-case.service';
 import { SelfSkinAnalysisController } from './self-skin-analysis.controller';
+import { SkinCaseIdempotencyInterceptor } from './skin-case-idempotency.interceptor';
 import { SelfSkinIdempotencyInterceptor } from './self-skin-idempotency.interceptor';
 import { SelfSkinAnalysisService } from './self-skin-analysis.service';
 import { AiEntitlementsModule } from '../ai-entitlements/ai-entitlements.module';
@@ -32,6 +33,7 @@ import { AiEntitlementsModule } from '../ai-entitlements/ai-entitlements.module'
     SkinAnalysisCaseService,
     SelfSkinAnalysisService,
     SelfSkinIdempotencyInterceptor,
+    SkinCaseIdempotencyInterceptor,
   ],
   exports: [AiAssessmentRepository, SkinAnalysisCaseService],
 })

@@ -145,6 +145,15 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     for (const operation of Object.values(path ?? {})) {
       if (!operation || typeof operation !== 'object' || !('responses' in operation)) continue;
       const responses = operation.responses as Record<string, unknown>;
+      // A handler that also reads the header with @Headers() would list it twice
+      // (header names are case-insensitive); keep the declared `Idempotency-Key`.
+      const parameters = (operation as { parameters?: Array<{ name?: string; in?: string }> })
+        .parameters;
+      if (parameters?.some((p) => p.in === 'header' && p.name === 'Idempotency-Key')) {
+        (operation as { parameters: typeof parameters }).parameters = parameters.filter(
+          (p) => !(p.in === 'header' && p.name === 'idempotency-key'),
+        );
+      }
       const isPublic = (operation as { security?: unknown[] }).security?.length === 0;
       const errorResponses = buildErrorResponses(
         (operation as { operationId?: string }).operationId,

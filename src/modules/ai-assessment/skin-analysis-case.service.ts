@@ -552,6 +552,30 @@ export class SkinAnalysisCaseService {
     };
   }
 
+  /** The analysis response rebuilt from the case record for an idempotent replay. Access is
+   * checked again by detail(). `device` is not stored, so a replay omits it. */
+  async replayResult(principal: AuthenticatedPrincipal, caseId: string) {
+    const { data: detail } = await this.detail(principal, caseId);
+    const row = await this.prisma.aISkinAnalysisCase.findUniqueOrThrow({ where: { id: caseId } });
+    return {
+      data: {
+        caseId,
+        status: detail.status,
+        model: row.model,
+        modelVersion: row.modelVersion,
+        labelsVersion: row.labelsVersion,
+        calibrationVersion: null,
+        preprocessingVersion: row.preprocessingVersion,
+        labelsConfigured: row.labelsConfigured,
+        generatedAt: detail.generatedAt,
+        images: detail.images,
+        aggregate: detail.aggregate,
+        triage: detail.triage,
+        disclaimer: 'Kết quả AI chỉ hỗ trợ tham khảo và cần bác sĩ đánh giá, không phải chẩn đoán.',
+      },
+    };
+  }
+
   async review(
     principal: AuthenticatedPrincipal,
     caseId: string,

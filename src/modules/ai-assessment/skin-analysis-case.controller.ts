@@ -26,6 +26,7 @@ import { SkinAnalysisCaseResponseDto } from './dto/responses/skin-analysis-case-
 import { ReviewSkinCaseRequest } from './dto/review-skin-case.dto';
 import { SkinAnalysisCaseService, SkinCaseFiles } from './skin-analysis-case.service';
 import { IsOptional, IsUUID } from 'class-validator';
+import { SkinCaseIdempotencyInterceptor } from './skin-case-idempotency.interceptor';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 
@@ -45,7 +46,7 @@ export class SkinAnalysisCaseController {
   constructor(private readonly cases: SkinAnalysisCaseService) {}
 
   @Post()
-  @RequireIdempotencyKey({ clinical: true })
+  @RequireIdempotencyKey({ clinical: true, multipart: true })
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({
@@ -88,6 +89,8 @@ export class SkinAnalysisCaseController {
       ],
       { limits: { files: 3, fileSize: MAX_IMAGE_BYTES, fields: 6, parts: 9 } },
     ),
+    // Order matters: the upload must be parsed before its content can be hashed.
+    SkinCaseIdempotencyInterceptor,
   )
   analyze(
     @CurrentUser() principal: AuthenticatedPrincipal,

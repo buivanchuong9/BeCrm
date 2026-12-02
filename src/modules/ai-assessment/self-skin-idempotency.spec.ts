@@ -22,7 +22,7 @@ function build() {
   };
   const rebuilt = { data: { caseId: 'case-1', rebuilt: true } };
   const analyses: any = { detail: jest.fn(async () => rebuilt) };
-  const interceptor = new SelfSkinIdempotencyInterceptor(new IdempotencyService(prisma), analyses);
+  const interceptor = new SelfSkinIdempotencyInterceptor(new IdempotencyService(prisma, {} as never), analyses);
   const handler = {
     handle: jest.fn(() =>
       of({
@@ -59,7 +59,7 @@ describe('self-analysis idempotency', () => {
   it('stores only the case id: no image bytes, symptoms or other health content', async () => {
     const { send, stored } = build();
     await send('x');
-    expect(stored().responseBody).toEqual({ caseId: 'case-1' });
+    expect(stored().responseBody).toEqual({ resourceId: 'case-1' });
     expect(stored().responseStatus).toBe(200);
     expect(JSON.stringify(stored())).not.toMatch(/base64|itch|arm/);
   });

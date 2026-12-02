@@ -37,6 +37,7 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { CurrentUser } from '../../core/security/current-user.decorator';
 import { RequireIdempotencyKey } from '../../core/idempotency/idempotency-key.decorator';
 import { Public } from '../../core/security/public.decorator';
+import { UploadIdempotencyInterceptor } from './upload-idempotency.interceptor';
 import { OperationsService } from './operations.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
@@ -407,7 +408,7 @@ export class DashboardController {
 export class UploadsController {
   constructor(private readonly service: OperationsService) {}
 
-  @RequireIdempotencyKey({ clinical: true })
+  @RequireIdempotencyKey({ clinical: true, multipart: true })
   @Post()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -423,7 +424,11 @@ export class UploadsController {
       },
     },
   })
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }),
+    // Order matters: the upload must be parsed before its content can be hashed.
+    UploadIdempotencyInterceptor,
+  )
   upload(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Body() d: DirectUploadRequest,

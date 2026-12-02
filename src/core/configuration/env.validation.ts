@@ -61,6 +61,8 @@ export const envSchema = z.object({
   AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().max(120_000).default(30_000),
   SELF_SKIN_IMAGE_RETENTION_DAYS: z.coerce.number().int().positive().max(3650).default(30),
+  // How long an unfinished request holds its Idempotency-Key before it is presumed dead.
+  IDEMPOTENCY_IN_PROGRESS_TTL_MS: z.coerce.number().int().positive().default(180_000),
   AI_MAX_RESPONSE_BYTES: z.coerce.number().int().positive().max(20_000_000).default(5_000_000),
 
   /** Selects which ImageAnalysisAdapter backs lesion-comparison image analysis.
@@ -131,6 +133,11 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
     assertValidOrigin('FRONTEND_ORIGINS', origin, isProduction);
   }
   assertValidPortalOrigins(parsed.data, origins, isProduction);
+  if (parsed.data.IDEMPOTENCY_IN_PROGRESS_TTL_MS <= parsed.data.AI_TIMEOUT_MS) {
+    throw new Error(
+      'Invalid environment configuration: IDEMPOTENCY_IN_PROGRESS_TTL_MS must be greater than AI_TIMEOUT_MS',
+    );
+  }
   if (parsed.data.COOKIE_DOMAIN) {
     throw new Error(
       'Invalid environment configuration: COOKIE_DOMAIN must not be set — refresh cookies are host-only so the two portals can never share a session.',

@@ -648,6 +648,25 @@ export class OperationsService {
     };
   }
 
+  /** The direct-upload response rebuilt from the stored file, for an idempotent replay. */
+  async uploadResult(p: AuthenticatedPrincipal, fileId: string) {
+    const row = await this.prisma.uploadObject.findFirst({
+      where: { id: fileId, ownerId: p.userId },
+    });
+    if (!row) throw new NotFoundAppError('Không tìm thấy tệp tải lên.', 'UPLOAD_NOT_FOUND');
+    const stored = await this.storage.inspectObject(row.storageKey);
+    return {
+      data: {
+        fileId: row.id,
+        fileName: row.fileName,
+        contentType: row.contentType,
+        size: stored.contentLength,
+        status: row.status,
+        confirmedAt: row.confirmedAt,
+      },
+    };
+  }
+
   async openLocalUpload(id: string, expires: number, signature: string) {
     const row = await this.prisma.uploadObject.findFirst({
       where: { id, status: 'confirmed' },

@@ -44,6 +44,7 @@ export function buildConfiguration(env: EnvConfig) {
     rateLimit: { ttlMs: env.RATE_LIMIT_TTL_MS, max: env.RATE_LIMIT_MAX },
     database: { url: env.DATABASE_URL },
     redis: { url: env.REDIS_URL },
+    idempotency: { inProgressTtlMs: env.IDEMPOTENCY_IN_PROGRESS_TTL_MS },
     auth: {
       accessTokenPrivateKey: env.ACCESS_TOKEN_PRIVATE_KEY.replace(/\\n/g, '\n'),
       accessTokenPublicKey: env.ACCESS_TOKEN_PUBLIC_KEY.replace(/\\n/g, '\n'),
