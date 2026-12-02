@@ -125,7 +125,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ người đã đăng nhập và có quyền mới được chọn vai trò. Tự đăng ký luôn là tài khoản bệnh nhân. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*\n- `CLINIC_SCOPE_DENIED` — Bạn không thuộc tổ chức này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ người đã đăng nhập và có quyền mới được chọn vai trò. Tự đăng ký luôn là tài khoản bệnh nhân. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*\n- `PORTAL_MISMATCH` — Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -146,7 +146,7 @@
                           "type": "string",
                           "enum": [
                             "AUTH_FORBIDDEN",
-                            "CLINIC_SCOPE_DENIED"
+                            "PORTAL_MISMATCH"
                           ]
                         }
                       }
@@ -167,13 +167,13 @@
                       "path": "/api/v1/auth/registrations"
                     }
                   },
-                  "CLINIC_SCOPE_DENIED": {
-                    "summary": "CLINIC_SCOPE_DENIED — Bạn không thuộc tổ chức này.",
+                  "PORTAL_MISMATCH": {
+                    "summary": "PORTAL_MISMATCH — Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
-                      "code": "CLINIC_SCOPE_DENIED",
-                      "message": "Bạn không thuộc tổ chức này.",
+                      "code": "PORTAL_MISMATCH",
+                      "message": "Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -730,7 +730,7 @@
             }
           },
           "401": {
-            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_ACCOUNT_LOCKED` — Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AUTH_INVALID_CREDENTIALS` — Email hoặc mật khẩu không đúng. *(FE: Hiển thị `message` cho người dùng.)*",
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_INVALID_CREDENTIALS` — Email hoặc mật khẩu không đúng. *(FE: Hiển thị `message` cho người dùng.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -750,7 +750,6 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "AUTH_ACCOUNT_LOCKED",
                             "AUTH_INVALID_CREDENTIALS"
                           ]
                         }
@@ -759,19 +758,6 @@
                   ]
                 },
                 "examples": {
-                  "AUTH_ACCOUNT_LOCKED": {
-                    "summary": "AUTH_ACCOUNT_LOCKED — Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.",
-                    "value": {
-                      "success": false,
-                      "statusCode": 401,
-                      "code": "AUTH_ACCOUNT_LOCKED",
-                      "message": "Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.",
-                      "errors": {},
-                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                      "timestamp": "2026-12-01T15:00:00.000Z",
-                      "path": "/api/v1/auth/sessions"
-                    }
-                  },
                   "AUTH_INVALID_CREDENTIALS": {
                     "summary": "AUTH_INVALID_CREDENTIALS — Email hoặc mật khẩu không đúng.",
                     "value": {
@@ -4122,7 +4108,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Thao tác này yêu cầu quyền \"user.invite\". *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*\n- `CLINIC_SCOPE_DENIED` — Bạn không thuộc tổ chức này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền thực hiện thao tác này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -4142,8 +4128,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "AUTH_FORBIDDEN",
-                            "CLINIC_SCOPE_DENIED"
+                            "AUTH_FORBIDDEN"
                           ]
                         }
                       }
@@ -4152,25 +4137,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Thao tác này yêu cầu quyền \"user.invite\".",
+                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền thực hiện thao tác này.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Thao tác này yêu cầu quyền \"user.invite\".",
-                      "errors": {},
-                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                      "timestamp": "2026-12-01T15:00:00.000Z",
-                      "path": "/api/v1/users/invitations"
-                    }
-                  },
-                  "CLINIC_SCOPE_DENIED": {
-                    "summary": "CLINIC_SCOPE_DENIED — Bạn không thuộc tổ chức này.",
-                    "value": {
-                      "success": false,
-                      "statusCode": 403,
-                      "code": "CLINIC_SCOPE_DENIED",
-                      "message": "Bạn không thuộc tổ chức này.",
+                      "message": "Bạn không có quyền thực hiện thao tác này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -4455,7 +4427,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Thao tác này yêu cầu quyền \"user.role.assign\". *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*\n- `CLINIC_SCOPE_DENIED` — Bạn không thuộc tổ chức này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền thực hiện thao tác này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -4475,8 +4447,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "AUTH_FORBIDDEN",
-                            "CLINIC_SCOPE_DENIED"
+                            "AUTH_FORBIDDEN"
                           ]
                         }
                       }
@@ -4485,25 +4456,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Thao tác này yêu cầu quyền \"user.role.assign\".",
+                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền thực hiện thao tác này.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Thao tác này yêu cầu quyền \"user.role.assign\".",
-                      "errors": {},
-                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                      "timestamp": "2026-12-01T15:00:00.000Z",
-                      "path": "/api/v1/users/3fa85f64-5717-4562-b3fc-2c963f66afa6/memberships"
-                    }
-                  },
-                  "CLINIC_SCOPE_DENIED": {
-                    "summary": "CLINIC_SCOPE_DENIED — Bạn không thuộc tổ chức này.",
-                    "value": {
-                      "success": false,
-                      "statusCode": 403,
-                      "code": "CLINIC_SCOPE_DENIED",
-                      "message": "Bạn không thuộc tổ chức này.",
+                      "message": "Bạn không có quyền thực hiện thao tác này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -4859,7 +4817,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Thao tác này yêu cầu quyền \"user.invite\". *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*\n- `CLINIC_SCOPE_DENIED` — Bạn không thuộc tổ chức này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền thực hiện thao tác này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -4879,8 +4837,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "AUTH_FORBIDDEN",
-                            "CLINIC_SCOPE_DENIED"
+                            "AUTH_FORBIDDEN"
                           ]
                         }
                       }
@@ -4889,25 +4846,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Thao tác này yêu cầu quyền \"user.invite\".",
+                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền thực hiện thao tác này.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Thao tác này yêu cầu quyền \"user.invite\".",
-                      "errors": {},
-                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                      "timestamp": "2026-12-01T15:00:00.000Z",
-                      "path": "/api/v1/users/invitations/3fa85f64-5717-4562-b3fc-2c963f66afa6"
-                    }
-                  },
-                  "CLINIC_SCOPE_DENIED": {
-                    "summary": "CLINIC_SCOPE_DENIED — Bạn không thuộc tổ chức này.",
-                    "value": {
-                      "success": false,
-                      "statusCode": 403,
-                      "code": "CLINIC_SCOPE_DENIED",
-                      "message": "Bạn không thuộc tổ chức này.",
+                      "message": "Bạn không có quyền thực hiện thao tác này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -5232,7 +5176,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Thao tác này yêu cầu một trong các vai trò: medical_administrator, system_administrator. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền truy cập người dùng này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -5261,12 +5205,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Thao tác này yêu cầu một trong các vai trò: medical_administrator, system_administrator.",
+                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền truy cập người dùng này.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Thao tác này yêu cầu một trong các vai trò: medical_administrator, system_administrator.",
+                      "message": "Bạn không có quyền truy cập người dùng này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -5549,7 +5493,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền truy cập người dùng này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -5578,12 +5522,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền truy cập người dùng này.",
+                    "summary": "AUTH_FORBIDDEN — Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Bạn không có quyền truy cập người dùng này.",
+                      "message": "Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -5938,7 +5882,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền truy cập người dùng này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -5967,12 +5911,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền truy cập người dùng này.",
+                    "summary": "AUTH_FORBIDDEN — Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Bạn không có quyền truy cập người dùng này.",
+                      "message": "Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -6030,7 +5974,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `OPTIMISTIC_LOCK_FAILED` — Tài khoản vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_AVATAR_UPLOAD` — Ảnh đại diện phải là ảnh đã xác nhận do chính bạn tải lên. *(FE: Hiển thị `message` cho người dùng.)*\n- `OPTIMISTIC_LOCK_FAILED` — Tài khoản vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -6050,6 +5994,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "INVALID_AVATAR_UPLOAD",
                             "OPTIMISTIC_LOCK_FAILED"
                           ]
                         }
@@ -6058,6 +6003,19 @@
                   ]
                 },
                 "examples": {
+                  "INVALID_AVATAR_UPLOAD": {
+                    "summary": "INVALID_AVATAR_UPLOAD — Ảnh đại diện phải là ảnh đã xác nhận do chính bạn tải lên.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "INVALID_AVATAR_UPLOAD",
+                      "message": "Ảnh đại diện phải là ảnh đã xác nhận do chính bạn tải lên.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/users/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
                   "OPTIMISTIC_LOCK_FAILED": {
                     "summary": "OPTIMISTIC_LOCK_FAILED — Tài khoản vừa được người khác cập nhật. Vui lòng tải lại và thử lại.",
                     "value": {
@@ -6320,7 +6278,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền truy cập người dùng này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -6349,12 +6307,58 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền truy cập người dùng này.",
+                    "summary": "AUTH_FORBIDDEN — Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Bạn không có quyền truy cập người dùng này.",
+                      "message": "Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/users/3fa85f64-5717-4562-b3fc-2c963f66afa6/preferences"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `USER_NOT_FOUND` — Không tìm thấy người dùng. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "USER_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "USER_NOT_FOUND": {
+                    "summary": "USER_NOT_FOUND — Không tìm thấy người dùng.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "USER_NOT_FOUND",
+                      "message": "Không tìm thấy người dùng.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -6637,7 +6641,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền truy cập người dùng này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -6666,12 +6670,58 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền truy cập người dùng này.",
+                    "summary": "AUTH_FORBIDDEN — Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Bạn không có quyền truy cập người dùng này.",
+                      "message": "Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/users/3fa85f64-5717-4562-b3fc-2c963f66afa6/preferences"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `USER_NOT_FOUND` — Không tìm thấy người dùng. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "USER_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "USER_NOT_FOUND": {
+                    "summary": "USER_NOT_FOUND — Không tìm thấy người dùng.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "USER_NOT_FOUND",
+                      "message": "Không tìm thấy người dùng.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -7829,7 +7879,7 @@
             }
           },
           "400": {
-            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `VALIDATION_ERROR` — Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -7858,13 +7908,14 @@
                 },
                 "examples": {
                   "VALIDATION_ERROR": {
-                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1.",
+                    "summary": "VALIDATION_ERROR — Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân.",
                     "value": {
                       "success": false,
                       "statusCode": 400,
                       "code": "VALIDATION_ERROR",
-                      "message": "Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1.",
+                      "message": "Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân.",
                       "errors": {
+                        "primaryDoctorId": "Bác sĩ phải đang làm việc tại tổ chức của bệnh nhân.",
                         "version": "Giá trị phải lớn hơn hoặc bằng 1.",
                         "heightCm": "Giá trị phải lớn hơn hoặc bằng 50.",
                         "weightKg": "Giá trị phải lớn hơn hoặc bằng 2."
@@ -8565,7 +8616,7 @@
             }
           },
           "400": {
-            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -8610,13 +8661,14 @@
                     }
                   },
                   "VALIDATION_ERROR": {
-                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1.",
+                    "summary": "VALIDATION_ERROR — Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân.",
                     "value": {
                       "success": false,
                       "statusCode": 400,
                       "code": "VALIDATION_ERROR",
-                      "message": "Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1.",
+                      "message": "Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân.",
                       "errors": {
+                        "primaryDoctorId": "Bác sĩ phải đang làm việc tại tổ chức của bệnh nhân.",
                         "version": "Giá trị phải lớn hơn hoặc bằng 1.",
                         "heightCm": "Giá trị phải lớn hơn hoặc bằng 50.",
                         "weightKg": "Giá trị phải lớn hơn hoặc bằng 2."
@@ -10805,6 +10857,52 @@
                       "statusCode": 401,
                       "code": "AUTH_UNAUTHORIZED",
                       "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/narrative"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `RECORD_ACCESS_DENIED` — Bạn không có quyền xem bệnh án trọn đời của bệnh nhân này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RECORD_ACCESS_DENIED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RECORD_ACCESS_DENIED": {
+                    "summary": "RECORD_ACCESS_DENIED — Bạn không có quyền xem bệnh án trọn đời của bệnh nhân này.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "RECORD_ACCESS_DENIED",
+                      "message": "Bạn không có quyền xem bệnh án trọn đời của bệnh nhân này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -13248,7 +13346,7 @@
             }
           },
           "400": {
-            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: category — Giá trị không nằm trong danh sách cho phép. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu tham chiếu không thuộc bệnh nhân này. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -13293,12 +13391,12 @@
                     }
                   },
                   "VALIDATION_ERROR": {
-                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: category — Giá trị không nằm trong danh sách cho phép.",
+                    "summary": "VALIDATION_ERROR — Dữ liệu tham chiếu không thuộc bệnh nhân này.",
                     "value": {
                       "success": false,
                       "statusCode": 400,
                       "code": "VALIDATION_ERROR",
-                      "message": "Dữ liệu gửi lên không hợp lệ: category — Giá trị không nằm trong danh sách cho phép.",
+                      "message": "Dữ liệu tham chiếu không thuộc bệnh nhân này.",
                       "errors": {
                         "category": "Giá trị không nằm trong danh sách cho phép.",
                         "substance": "Phải là chuỗi ký tự.",
@@ -13377,6 +13475,52 @@
                       "statusCode": 401,
                       "code": "AUTH_UNAUTHORIZED",
                       "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/allergies"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -14035,7 +14179,7 @@
             }
           },
           "400": {
-            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: reason — Phải là chuỗi ký tự. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu tham chiếu không thuộc bệnh nhân này. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -14081,12 +14225,12 @@
                     }
                   },
                   "VALIDATION_ERROR": {
-                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: reason — Phải là chuỗi ký tự.",
+                    "summary": "VALIDATION_ERROR — Dữ liệu tham chiếu không thuộc bệnh nhân này.",
                     "value": {
                       "success": false,
                       "statusCode": 400,
                       "code": "VALIDATION_ERROR",
-                      "message": "Dữ liệu gửi lên không hợp lệ: reason — Phải là chuỗi ký tự.",
+                      "message": "Dữ liệu tham chiếu không thuộc bệnh nhân này.",
                       "errors": {
                         "reason": "Phải là chuỗi ký tự.",
                         "category": "Giá trị không nằm trong danh sách cho phép.",
@@ -14920,7 +15064,7 @@
             }
           },
           "400": {
-            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: knowledgeState — Giá trị không nằm trong danh sách cho phép. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu tham chiếu không thuộc bệnh nhân này. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -14965,12 +15109,12 @@
                     }
                   },
                   "VALIDATION_ERROR": {
-                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: knowledgeState — Giá trị không nằm trong danh sách cho phép.",
+                    "summary": "VALIDATION_ERROR — Dữ liệu tham chiếu không thuộc bệnh nhân này.",
                     "value": {
                       "success": false,
                       "statusCode": 400,
                       "code": "VALIDATION_ERROR",
-                      "message": "Dữ liệu gửi lên không hợp lệ: knowledgeState — Giá trị không nằm trong danh sách cho phép.",
+                      "message": "Dữ liệu tham chiếu không thuộc bệnh nhân này.",
                       "errors": {
                         "knowledgeState": "Giá trị không nằm trong danh sách cho phép.",
                         "clinicLocationId": "Phải là mã định danh (UUID) hợp lệ.",
@@ -15060,7 +15204,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `CLINICIAN_REQUIRED` — Chỉ nhân viên y tế mới được đánh giá tình trạng hiểu biết về dị ứng. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*\n- `CLINICIAN_REQUIRED` — Chỉ nhân viên y tế mới được đánh giá tình trạng hiểu biết về dị ứng. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -15080,6 +15224,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "AUTH_FORBIDDEN",
                             "CLINICIAN_REQUIRED"
                           ]
                         }
@@ -15088,6 +15233,19 @@
                   ]
                 },
                 "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/patients/3fa85f64-5717-4562-b3fc-2c963f66afa6/allergy-knowledge-assessments"
+                    }
+                  },
                   "CLINICIAN_REQUIRED": {
                     "summary": "CLINICIAN_REQUIRED — Chỉ nhân viên y tế mới được đánh giá tình trạng hiểu biết về dị ứng.",
                     "value": {
@@ -43885,7 +44043,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Thao tác này yêu cầu một trong các vai trò: doctor. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ bác sĩ mới được đánh giá ca phân tích da. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -43914,12 +44072,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Thao tác này yêu cầu một trong các vai trò: doctor.",
+                    "summary": "AUTH_FORBIDDEN — Chỉ bác sĩ mới được đánh giá ca phân tích da.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Thao tác này yêu cầu một trong các vai trò: doctor.",
+                      "message": "Chỉ bác sĩ mới được đánh giá ca phân tích da.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -81952,7 +82110,7 @@
             }
           },
           "400": {
-            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: severity — Giá trị phải là một trong: info, warning, critical. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `VALIDATION_ERROR` — Tên hành động của sự kiện từ máy khách không hợp lệ. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -81981,15 +82139,15 @@
                 },
                 "examples": {
                   "VALIDATION_ERROR": {
-                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: severity — Giá trị phải là một trong: info, warning, critical.",
+                    "summary": "VALIDATION_ERROR — Tên hành động của sự kiện từ máy khách không hợp lệ.",
                     "value": {
                       "success": false,
                       "statusCode": 400,
                       "code": "VALIDATION_ERROR",
-                      "message": "Dữ liệu gửi lên không hợp lệ: severity — Giá trị phải là một trong: info, warning, critical.",
+                      "message": "Tên hành động của sự kiện từ máy khách không hợp lệ.",
                       "errors": {
-                        "severity": "Giá trị phải là một trong: info, warning, critical.",
                         "action": "Phải là chuỗi ký tự.",
+                        "severity": "Giá trị phải là một trong: info, warning, critical.",
                         "reason": "Phải là chuỗi ký tự."
                       },
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -82065,6 +82223,66 @@
                       "statusCode": 401,
                       "code": "AUTH_UNAUTHORIZED",
                       "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/audit/client-events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `ENCOUNTER_NOT_FOUND` — Không tìm thấy lượt khám. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `PATIENT_NOT_FOUND` — Không tìm thấy bệnh nhân. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "ENCOUNTER_NOT_FOUND",
+                            "PATIENT_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "ENCOUNTER_NOT_FOUND": {
+                    "summary": "ENCOUNTER_NOT_FOUND — Không tìm thấy lượt khám.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "ENCOUNTER_NOT_FOUND",
+                      "message": "Không tìm thấy lượt khám.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/audit/client-events"
+                    }
+                  },
+                  "PATIENT_NOT_FOUND": {
+                    "summary": "PATIENT_NOT_FOUND — Không tìm thấy bệnh nhân.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "PATIENT_NOT_FOUND",
+                      "message": "Không tìm thấy bệnh nhân.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -86417,7 +86635,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Thao tác này yêu cầu quyền \"feature_flag.toggle\". *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền thực hiện thao tác này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -86446,12 +86664,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Thao tác này yêu cầu quyền \"feature_flag.toggle\".",
+                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền thực hiện thao tác này.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Thao tác này yêu cầu quyền \"feature_flag.toggle\".",
+                      "message": "Bạn không có quyền thực hiện thao tác này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -86753,7 +86971,7 @@
             }
           },
           "403": {
-            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Thao tác này yêu cầu quyền \"feature_flag.toggle\". *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không có quyền thực hiện thao tác này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -86782,12 +87000,12 @@
                 },
                 "examples": {
                   "AUTH_FORBIDDEN": {
-                    "summary": "AUTH_FORBIDDEN — Thao tác này yêu cầu quyền \"feature_flag.toggle\".",
+                    "summary": "AUTH_FORBIDDEN — Bạn không có quyền thực hiện thao tác này.",
                     "value": {
                       "success": false,
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
-                      "message": "Thao tác này yêu cầu quyền \"feature_flag.toggle\".",
+                      "message": "Bạn không có quyền thực hiện thao tác này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -90394,6 +90612,52 @@
               }
             }
           },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy thông báo. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy thông báo.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy thông báo.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/notifications"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "429": {
             "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
             "content": {
@@ -90653,6 +90917,52 @@
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
                       "message": "Bạn không có quyền thực hiện thao tác này.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/notifications/unread-count"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy thông báo. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy thông báo.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy thông báo.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -91333,6 +91643,52 @@
                       "statusCode": 403,
                       "code": "AUTH_FORBIDDEN",
                       "message": "Bạn không có quyền thực hiện thao tác này.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/notifications/3fa85f64-5717-4562-b3fc-2c963f66afa6/retry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy thông báo. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy thông báo.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy thông báo.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",

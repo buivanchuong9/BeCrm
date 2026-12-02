@@ -74,6 +74,7 @@
 | `MFA_INVALID_CODE` | Mã xác thực hai bước không đúng hoặc đã hết hạn. | `MFA_PROMPT` |
 | `MFA_NOT_ENABLED` | Tài khoản chưa bật xác thực hai bước. | `MFA_PROMPT` |
 | `PATIENT_SCOPE_DENIED` | Bạn không có quyền truy cập dữ liệu của bệnh nhân này. | `FORBIDDEN_NOTICE` |
+| `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | `FORBIDDEN_NOTICE` |
 | `RECORD_ACCESS_DENIED` | Bạn không có quyền xem hồ sơ bệnh án này. | `FORBIDDEN_NOTICE` |
 | `RELATIONSHIP_REQUIRED` | Bạn chưa có quan hệ điều trị với bệnh nhân này. | `FORBIDDEN_NOTICE` |
 | `UPLOAD_URL_EXPIRED` | Liên kết tệp đã hết hạn. Vui lòng tải lại trang để lấy liên kết mới. | `RELOAD_RETRY` |

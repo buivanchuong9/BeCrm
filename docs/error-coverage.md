@@ -141,7 +141,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu một trong các vai trò: doctor. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được đánh giá ca phân tích da. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy ca phân tích da. | service |
 | 409 | `ALREADY_REVIEWED` | Ca phân tích da này đã được đánh giá trước đó. | service |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
@@ -1024,7 +1024,6 @@ Tổng: 274 endpoint, 20 module.
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
 | 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: email — Email không đúng định dạng. — `email`: Email không đúng định dạng.; `password`: Độ dài tối thiểu là 1 ký tự.; `rememberMe`: Phải là true hoặc false. | dto |
-| 401 | `AUTH_ACCOUNT_LOCKED` | Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau. | service |
 | 401 | `AUTH_INVALID_CREDENTIALS` | Email hoặc mật khẩu không đúng. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1069,7 +1068,7 @@ Tổng: 274 endpoint, 20 module.
 | 400 | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này. | guard |
 | 400 | `VALIDATION_ERROR` | Cần chọn vai trò khi tạo tài khoản nhân viên. — `role`: ; `organizationId`: ; `password`: Mật khẩu này quá phổ biến và dễ đoán. Vui lòng chọn mật khẩu khác.; `organizationCode`: ; `email`: Email không đúng định dạng.; `displayName`: Độ dài tối thiểu là 2 ký tự.; `name`: Độ dài tối thiểu là 2 ký tự. | service |
 | 403 | `AUTH_FORBIDDEN` | Chỉ người đã đăng nhập và có quyền mới được chọn vai trò. Tự đăng ký luôn là tài khoản bệnh nhân. | service |
-| 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
 | 404 | `ORGANIZATION_NOT_FOUND` | Không tìm thấy tổ chức. | service |
 | 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
 | 409 | `CONFLICT` | Email này đã được dùng cho một tài khoản khác. | service |
@@ -1183,8 +1182,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "user.role.assign". | guard |
-| 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `ORGANIZATION_NOT_FOUND` | Không tìm thấy tổ chức. | service |
 | 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
 | 409 | `CONFLICT` | Vai trò này đã được cấp và đang hoạt động. | service |
@@ -1199,7 +1197,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền truy cập người dùng này. | service |
+| 403 | `AUTH_FORBIDDEN` | Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn. | service |
 | 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1212,7 +1210,8 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền truy cập người dùng này. | service |
+| 403 | `AUTH_FORBIDDEN` | Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn. | service |
+| 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1224,7 +1223,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu một trong các vai trò: medical_administrator, system_administrator. | guard |
+| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền truy cập người dùng này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1235,8 +1234,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "user.invite". | guard |
-| 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1249,7 +1247,8 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền truy cập người dùng này. | service |
+| 403 | `AUTH_FORBIDDEN` | Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn. | service |
+| 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Tùy chọn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1262,8 +1261,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "user.invite". | guard |
-| 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 409 | `CONFLICT` | Lời mời này không còn ở trạng thái chờ xác nhận. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1277,8 +1275,9 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền truy cập người dùng này. | service |
+| 403 | `AUTH_FORBIDDEN` | Bạn không được chỉnh sửa tài khoản có vai trò cao hơn vai trò của bạn. | service |
 | 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
+| 409 | `INVALID_AVATAR_UPLOAD` | Ảnh đại diện phải là ảnh đã xác nhận do chính bạn tải lên. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Tài khoản vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1836,6 +1835,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy thông báo. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1861,6 +1861,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy thông báo. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1872,6 +1873,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy thông báo. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1906,10 +1908,12 @@ Tổng: 274 endpoint, 20 module.
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: severity — Giá trị phải là một trong: info, warning, critical. — `severity`: Giá trị phải là một trong: info, warning, critical.; `action`: Phải là chuỗi ký tự.; `reason`: Phải là chuỗi ký tự. | dto |
+| 400 | `VALIDATION_ERROR` | Tên hành động của sự kiện từ máy khách không hợp lệ. — `action`: Phải là chuỗi ký tự.; `severity`: Giá trị phải là một trong: info, warning, critical.; `reason`: Phải là chuỗi ký tự. | service |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2463,7 +2467,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "feature_flag.toggle". | guard |
+| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2487,7 +2491,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "feature_flag.toggle". | guard |
+| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2546,7 +2550,7 @@ Tổng: 274 endpoint, 20 module.
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
 | 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `patientId`: Phải là mã định danh (UUID) hợp lệ.; `allergyId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: reason — Phải là chuỗi ký tự. — `reason`: Phải là chuỗi ký tự.; `category`: Giá trị không nằm trong danh sách cho phép.; `severity`: Giá trị không nằm trong danh sách cho phép. | dto |
+| 400 | `VALIDATION_ERROR` | Dữ liệu tham chiếu không thuộc bệnh nhân này. — `reason`: Phải là chuỗi ký tự.; `category`: Giá trị không nằm trong danh sách cho phép.; `severity`: Giá trị không nằm trong danh sách cho phép. | service |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
@@ -2562,10 +2566,11 @@ Tổng: 274 endpoint, 20 module.
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
 | 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `patientId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: category — Giá trị không nằm trong danh sách cho phép. — `category`: Giá trị không nằm trong danh sách cho phép.; `substance`: Phải là chuỗi ký tự.; `severity`: Giá trị không nằm trong danh sách cho phép. | dto |
+| 400 | `VALIDATION_ERROR` | Dữ liệu tham chiếu không thuộc bệnh nhân này. — `category`: Giá trị không nằm trong danh sách cho phép.; `substance`: Phải là chuỗi ký tự.; `severity`: Giá trị không nằm trong danh sách cho phép. | service |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2618,10 +2623,11 @@ Tổng: 274 endpoint, 20 module.
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
 | 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `patientId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: knowledgeState — Giá trị không nằm trong danh sách cho phép. — `knowledgeState`: Giá trị không nằm trong danh sách cho phép.; `clinicLocationId`: Phải là mã định danh (UUID) hợp lệ.; `encounterId`: Phải là mã định danh (UUID) hợp lệ. | dto |
+| 400 | `VALIDATION_ERROR` | Dữ liệu tham chiếu không thuộc bệnh nhân này. — `knowledgeState`: Giá trị không nằm trong danh sách cho phép.; `clinicLocationId`: Phải là mã định danh (UUID) hợp lệ.; `encounterId`: Phải là mã định danh (UUID) hợp lệ. | service |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng. | service |
 | 403 | `CLINICIAN_REQUIRED` | Chỉ nhân viên y tế mới được đánh giá tình trạng hiểu biết về dị ứng. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 409 | `NKA_CONFLICT` | Không thể ghi nhận "không có dị ứng" vì bệnh nhân còn dị ứng đã được nhân viên y tế xác minh. | service |
@@ -2773,6 +2779,7 @@ Tổng: 274 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `RECORD_ACCESS_DENIED` | Bạn không có quyền xem bệnh án trọn đời của bệnh nhân này. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2831,7 +2838,7 @@ Tổng: 274 endpoint, 20 module.
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
 | 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `patientId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1. — `version`: Giá trị phải lớn hơn hoặc bằng 1.; `heightCm`: Giá trị phải lớn hơn hoặc bằng 50.; `weightKg`: Giá trị phải lớn hơn hoặc bằng 2. | dto |
+| 400 | `VALIDATION_ERROR` | Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân. — `primaryDoctorId`: Bác sĩ phải đang làm việc tại tổ chức của bệnh nhân.; `version`: Giá trị phải lớn hơn hoặc bằng 1.; `heightCm`: Giá trị phải lớn hơn hoặc bằng 50.; `weightKg`: Giá trị phải lớn hơn hoặc bằng 2. | service |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
@@ -2845,7 +2852,7 @@ Tổng: 274 endpoint, 20 module.
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1. — `version`: Giá trị phải lớn hơn hoặc bằng 1.; `heightCm`: Giá trị phải lớn hơn hoặc bằng 50.; `weightKg`: Giá trị phải lớn hơn hoặc bằng 2. | dto |
+| 400 | `VALIDATION_ERROR` | Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân. — `primaryDoctorId`: Bác sĩ phải đang làm việc tại tổ chức của bệnh nhân.; `version`: Giá trị phải lớn hơn hoặc bằng 1.; `heightCm`: Giá trị phải lớn hơn hoặc bằng 50.; `weightKg`: Giá trị phải lớn hơn hoặc bằng 2. | service |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
