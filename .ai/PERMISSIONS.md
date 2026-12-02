@@ -523,3 +523,5 @@ Quyết định sản phẩm: mọi tài khoản đã đăng nhập, ở cả ha
 - Ảnh minh họa bị xóa sau `SELF_SKIN_IMAGE_RETENTION_DAYS` ngày (mặc định 30); kết quả chữ vẫn giữ.
 - Kết quả luôn kèm `notADiagnosis: true` và dòng cảnh báo không phải chẩn đoán.
 - Nhân viên muốn phân tích cho bệnh nhân vẫn dùng luồng lượt khám hiện có.
+- Idempotency của `POST /ai/self-skin-analyses`: khóa gắn với hash của các trường và byte ảnh. Cùng khóa, khác nội dung: 422 `IDEMPOTENCY_PAYLOAD_MISMATCH`. Bản ghi idempotency chỉ lưu mã trạng thái và `caseId`; replay dựng lại kết quả từ hồ sơ ca, nên ảnh chỉ nằm ở bảng artifact và chịu thời hạn lưu giữ.
+- Bị từ chối vì hết lượt được audit `ai.skin_analysis_case.quota_denied` (người, thời điểm, kết quả; không có ảnh hay thông tin sức khỏe). Áp dụng cho cả luồng lượt khám.

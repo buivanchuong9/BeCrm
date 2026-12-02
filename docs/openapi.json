@@ -44584,8 +44584,54 @@
               }
             }
           },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy dữ liệu được yêu cầu. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy dữ liệu được yêu cầu.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy dữ liệu được yêu cầu.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_USAGE_RESERVATION_INVALID` — Lượt dùng AI đã giữ chỗ không còn hiệu lực. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_USAGE_RESERVATION_INVALID` — Lượt dùng AI đã giữ chỗ không còn hiệu lực. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -44605,8 +44651,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "AI_USAGE_RESERVATION_INVALID",
-                            "IDEMPOTENCY_KEY_REUSED"
+                            "AI_USAGE_RESERVATION_INVALID"
                           ]
                         }
                       }
@@ -44626,14 +44671,47 @@
                       "timestamp": "2026-12-01T15:00:00.000Z",
                       "path": "/api/v1/ai/self-skin-analyses"
                     }
-                  },
-                  "IDEMPOTENCY_KEY_REUSED": {
-                    "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "**Không thể xử lý theo quy tắc nghiệp vụ.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_PAYLOAD_MISMATCH` — Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            422
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "IDEMPOTENCY_PAYLOAD_MISMATCH"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "IDEMPOTENCY_PAYLOAD_MISMATCH": {
+                    "summary": "IDEMPOTENCY_PAYLOAD_MISMATCH — Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới.",
                     "value": {
                       "success": false,
-                      "statusCode": 409,
-                      "code": "IDEMPOTENCY_KEY_REUSED",
-                      "message": "Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                      "statusCode": 422,
+                      "code": "IDEMPOTENCY_PAYLOAD_MISMATCH",
+                      "message": "Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",

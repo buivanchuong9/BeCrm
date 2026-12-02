@@ -186,6 +186,7 @@
 
 | Mã lỗi | Thông điệp mặc định | Cách FE xử lý |
 |---|---|---|
+| `IDEMPOTENCY_PAYLOAD_MISMATCH` | Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. | `FIX_REQUEST` |
 | `INVALID_ACTIVITY_TRANSITION` | Hoạt động không thể chuyển sang trạng thái được yêu cầu. | `STATE_NOTICE` |
 | `QR_EXPIRED` | Mã check-in đã hết hạn. | `SHOW_MESSAGE` |
 | `QR_INVALID` | Mã check-in không hợp lệ hoặc đã được sử dụng. | `SHOW_MESSAGE` |

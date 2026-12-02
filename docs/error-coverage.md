@@ -93,8 +93,9 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 402 | `AI_QUOTA_EXHAUSTED` | Đã hết lượt phân tích AI. Vui lòng mua thêm lượt hoặc nâng cấp gói. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
 | 409 | `AI_USAGE_RESERVATION_INVALID` | Lượt dùng AI đã giữ chỗ không còn hiệu lực. | service |
-| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
+| 422 | `IDEMPOTENCY_PAYLOAD_MISMATCH` | Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 | 502 | `AI_INVALID_RESPONSE` | Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại sau. | service |
