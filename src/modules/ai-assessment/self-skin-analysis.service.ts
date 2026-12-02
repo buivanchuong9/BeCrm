@@ -54,7 +54,8 @@ export class SelfSkinAnalysisService {
       note: dto.note,
       context,
     });
-    return { data: { ...data, disclaimer: SELF_ANALYSIS_NOTICE, notADiagnosis: true } };
+    // Same record-built shape as a replay and as GET, so the three never differ.
+    return this.detail(principal, data.caseId);
   }
 
   async list(principal: AuthenticatedPrincipal) {
@@ -81,6 +82,20 @@ export class SelfSkinAnalysisService {
       include: { artifacts: true },
     });
     if (!row) throw new NotFoundAppError(NOT_FOUND);
+    const metadata = Array.isArray(row.imageMetadata)
+      ? (row.imageMetadata as Array<Record<string, unknown>>)
+      : [];
+    const artifact = (role: unknown, kind: string) => {
+      const found = row.artifacts.find((item) => item.role === role && item.kind === kind);
+      return found
+        ? {
+            width: found.width,
+            height: found.height,
+            mimeType: found.mimeType,
+            dataUrl: this.cases.toDataUrl(found.mimeType, found.content),
+          }
+        : null;
+    };
     return {
       data: {
         caseId: row.id,
@@ -89,17 +104,22 @@ export class SelfSkinAnalysisService {
         durationDays: row.durationDays,
         symptoms: row.symptomSnapshot,
         generatedAt: row.generatedAt.toISOString(),
+        model: row.model,
+        modelVersion: row.modelVersion,
+        labelsVersion: row.labelsVersion,
+        preprocessingVersion: row.preprocessingVersion,
+        labelsConfigured: row.labelsConfigured,
+        // `original` and `heatmap` images are null once the retention period removed them.
+        images: metadata.map((image) => {
+          const heatmap = artifact(image.role, 'heatmap');
+          return {
+            ...image,
+            original: artifact(image.role, 'review_original'),
+            heatmap: heatmap ? { ...(image.heatmap as object), ...heatmap } : null,
+          };
+        }),
         aggregate: row.aggregateOutput,
         triage: row.triageOutput,
-        // Empty once the retention period has removed the images.
-        images: row.artifacts.map((artifact) => ({
-          role: artifact.role,
-          kind: artifact.kind,
-          width: artifact.width,
-          height: artifact.height,
-          mimeType: artifact.mimeType,
-          dataUrl: this.cases.toDataUrl(artifact.mimeType, artifact.content),
-        })),
         disclaimer: SELF_ANALYSIS_NOTICE,
         notADiagnosis: true,
       },

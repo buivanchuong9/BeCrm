@@ -4,6 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { Prisma, UserRole } from '@prisma/client';
 import { ClinicalWriteGuard } from '../../core/security/clinical-write.guard';
 import { ROLES_KEY } from '../../common/authorization/roles.decorator';
+import { AppError } from '../../core/errors/app-error';
 import { withWriteConflictRetry } from '../../core/database/write-conflict-retry';
 import { SelfSkinAnalysisController } from './self-skin-analysis.controller';
 import { SelfSkinAnalysisService } from './self-skin-analysis.service';
@@ -151,6 +152,23 @@ describe('self-service skin analysis', () => {
       switchToHttp: () => ({ getRequest: () => ({ user: { memberships: [{ role }] } }) }),
     } as unknown as ExecutionContext;
     expect(new ClinicalWriteGuard(new Reflector()).canActivate(context)).toBe(true);
+  });
+
+  it('audits a quota rejection with no image or health detail', async () => {
+    const { service, entitlements, audit } = build();
+    entitlements.reserveForAccount.mockRejectedValue(
+      new AppError('AI_QUOTA_EXHAUSTED', 'hết lượt', 402),
+    );
+    await expect(run(service)).rejects.toMatchObject({ status: 402 });
+    expect(global.fetch).not.toHaveBeenCalled();
+    const entry = audit.write.mock.calls[0][0];
+    expect(entry).toMatchObject({
+      actorId: 'owner',
+      action: 'ai.skin_analysis_case.quota_denied',
+      result: 'denied',
+      afterRedacted: { selfService: true, reason: 'quota_exhausted' },
+    });
+    expect(JSON.stringify(entry)).not.toContain('arm');
   });
 
   it('releases the usage and reports 503 when the AI service is unreachable, fabricating nothing', async () => {

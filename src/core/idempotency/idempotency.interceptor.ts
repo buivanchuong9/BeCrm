@@ -18,11 +18,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const options = this.reflector.getAllAndOverride<{ clinical: boolean } | undefined>(
+    const options = this.reflector.getAllAndOverride<
+      { clinical: boolean; multipart?: boolean } | undefined
+    >(
       REQUIRE_IDEMPOTENCY_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (!options) {
+    if (!options || options.multipart) {
       return next.handle();
     }
 

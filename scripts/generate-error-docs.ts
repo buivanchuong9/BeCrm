@@ -389,9 +389,15 @@ function analyseController(cls: ts.ClassDeclaration) {
     void classRoles;
 
     // --- Idempotency
-    if (decs.some((d) => decName(d) === 'RequireIdempotencyKey')) {
+    const idempotency = decs.find((d) => decName(d) === 'RequireIdempotencyKey');
+    if (idempotency) {
       errors.push({ status: 400, code: 'IDEMPOTENCY_KEY_REQUIRED', source: 'guard' });
-      errors.push({ status: 409, code: 'IDEMPOTENCY_KEY_REUSED', source: 'guard' });
+      // Multipart routes bind the key to the uploaded content and answer 422.
+      errors.push(
+        /multipart:\s*true/.test(idempotency.getText())
+          ? { status: 422, code: 'IDEMPOTENCY_PAYLOAD_MISMATCH', source: 'guard' }
+          : { status: 409, code: 'IDEMPOTENCY_KEY_REUSED', source: 'guard' },
+      );
     }
 
     // --- Tham số: Body/Query DTO, Param + pipe

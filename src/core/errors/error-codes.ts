@@ -50,6 +50,7 @@ export const ERROR_CODES = {
   INVALID_FILTER: 'INVALID_FILTER',
   IDEMPOTENCY_KEY_REQUIRED: 'IDEMPOTENCY_KEY_REQUIRED',
   IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+  IDEMPOTENCY_PAYLOAD_MISMATCH: 'IDEMPOTENCY_PAYLOAD_MISMATCH',
   RESOURCE_NOT_FOUND: 'RESOURCE_NOT_FOUND',
   ROUTE_NOT_FOUND: 'ROUTE_NOT_FOUND',
   METHOD_NOT_ALLOWED: 'METHOD_NOT_ALLOWED',
@@ -203,6 +204,11 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCodeMeta> = {
   IDEMPOTENCY_KEY_REQUIRED: {
     status: 400,
     message: 'Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này.',
+    frontend: 'FIX_REQUEST',
+  },
+  IDEMPOTENCY_PAYLOAD_MISMATCH: {
+    status: 422,
+    message: 'Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới.',
     frontend: 'FIX_REQUEST',
   },
   IDEMPOTENCY_KEY_REUSED: {

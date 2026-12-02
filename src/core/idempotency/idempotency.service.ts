@@ -11,6 +11,10 @@ export interface IdempotencyLookupInput {
   target?: string;
   idempotencyKey: string;
   requestBody: unknown;
+  /** Precomputed content hash, for requests whose content is not a JSON body. */
+  fingerprint?: string;
+  /** Error for "same key, different content"; defaults to IDEMPOTENCY_KEY_REUSED. */
+  mismatch?: () => Error;
 }
 
 export type IdempotencyOutcome =
@@ -24,7 +28,7 @@ export class IdempotencyService {
   constructor(private readonly prisma: PrismaService) {}
 
   async begin(input: IdempotencyLookupInput, isClinical = false): Promise<IdempotencyOutcome> {
-    const fingerprint = fingerprintOf(input.requestBody);
+    const fingerprint = input.fingerprint ?? fingerprintOf(input.requestBody);
     const target = input.target ?? '';
 
     const principalId = input.principalId ?? PLACEHOLDER_NULL_UUID;
@@ -43,6 +47,7 @@ export class IdempotencyService {
 
     if (existing) {
       if (existing.requestFingerprint !== fingerprint) {
+        if (input.mismatch) throw input.mismatch();
         throw new ConflictAppError(
           'IDEMPOTENCY_KEY_REUSED',
           'Idempotency-Key này đã được dùng với nội dung yêu cầu khác. Vui lòng tạo khóa mới.',

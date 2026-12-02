@@ -177,9 +177,31 @@ export class SkinAnalysisCaseService {
       form.append('note', note.trim());
     }
 
-    const reservation = quotaPatientId
-      ? await this.entitlements.reserve(quotaPatientId, actorId, context.requestId)
-      : await this.entitlements.reserveForAccount(actorId, context.requestId);
+    const reservation = await (quotaPatientId
+      ? this.entitlements.reserve(quotaPatientId, actorId, context.requestId)
+      : this.entitlements.reserveForAccount(actorId, context.requestId)
+    ).catch(async (error: unknown) => {
+      if (error instanceof AppError && error.code === 'AI_QUOTA_EXHAUSTED') {
+        // Who, when and the outcome only: nothing about the images or the complaint.
+        await this.audit
+          .write({
+            actorId,
+            action: 'ai.skin_analysis_case.quota_denied',
+            resourceType: 'user',
+            resourceId: actorId,
+            patientId,
+            organizationId,
+            requestId: context.requestId ?? null,
+            ip: context.ip ?? null,
+            userAgent: context.userAgent ?? null,
+            result: 'denied',
+            sourceModule: 'ai-assessment',
+            afterRedacted: { selfService: Boolean(ownerUserId), reason: 'quota_exhausted' },
+          })
+          .catch(() => undefined);
+      }
+      throw error;
+    });
     const releaseUsage = (reason: string) =>
       this.entitlements.release(reservation.id, reason).catch(() => undefined);
     // Set once the AI service has answered correctly, so that a later failure is

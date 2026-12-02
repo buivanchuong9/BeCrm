@@ -23,6 +23,7 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { CurrentUser } from '../../core/security/current-user.decorator';
 import { Portal } from '../../core/security/portal.decorator';
 import { SelfSkinAnalysisRequest } from './dto/self-skin-analysis.dto';
+import { SelfSkinIdempotencyInterceptor } from './self-skin-idempotency.interceptor';
 import { SelfSkinAnalysisService } from './self-skin-analysis.service';
 import { SkinCaseFiles } from './skin-analysis-case.service';
 
@@ -50,7 +51,7 @@ export class SelfSkinAnalysisController {
 
   @Post()
   @HttpCode(HttpStatus.OK)
-  @RequireIdempotencyKey()
+  @RequireIdempotencyKey({ multipart: true })
   @UseGuards(AccountThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
@@ -81,6 +82,8 @@ export class SelfSkinAnalysisController {
       ],
       { limits: { files: 3, fileSize: MAX_IMAGE_BYTES, fields: 4, parts: 7 } },
     ),
+    // Order matters: the upload must be parsed before its content can be hashed.
+    SelfSkinIdempotencyInterceptor,
   )
   analyze(
     @CurrentUser() principal: AuthenticatedPrincipal,
