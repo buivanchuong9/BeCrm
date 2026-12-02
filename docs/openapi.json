@@ -104364,6 +104364,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "demoFullAccess": {
+            "type": "boolean",
+            "description": "True when this session has demo full access; the UI must show a demo banner."
+          },
           "displayName": {
             "type": "string"
           },
@@ -104410,6 +104414,7 @@
         },
         "required": [
           "id",
+          "demoFullAccess",
           "displayName",
           "name",
           "email",

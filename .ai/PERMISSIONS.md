@@ -531,3 +531,11 @@ Quyết định sản phẩm: mọi tài khoản đã đăng nhập, ở cả ha
 - Ba route upload (`POST /ai/self-skin-analyses`, `POST /ai/skin-analysis-cases`, `POST /uploads`) băm trường và byte tệp sau khi đọc upload. Cùng khóa, khác nội dung: 422 `IDEMPOTENCY_PAYLOAD_MISMATCH`. Chỉ lưu mã trạng thái và id tài nguyên; replay dựng lại phản hồi từ tài nguyên và kiểm quyền lại. Replay của `/ai/skin-analysis-cases` không có `device`.
 - Bản ghi `in_progress` còn hạn: 409 `IDEMPOTENCY_IN_PROGRESS`. Hết hạn sau `IDEMPOTENCY_IN_PROGRESS_TTL_MS` (mặc định 180000, phải lớn hơn `AI_TIMEOUT_MS`); chỉ một request được nhận lại. Request lỗi giải phóng khóa.
 - Header `Idempotency-Key` được khai báo bắt buộc trong OpenAPI (từ chính decorator `RequireIdempotencyKey`).
+
+## 15. Chế độ demo (`DEMO_SUPER_ADMIN_FULL_ACCESS`)
+
+Mặc định tắt. Bật thì **chỉ một tài khoản** (`DEMO_SUPER_ADMIN_EMAIL`), khi đang là `super_administrator`, trên **cổng admin**, được thêm mọi vai trò nhân viên trong tổ chức của nó (hàm duy nhất `applyDemoAccess`).
+
+**Nới:** ghi dữ liệu lâm sàng (D5), mọi thao tác nhân viên theo vai trò/quyền, và coi như bác sĩ được phân công đối với tổn thương da.
+**Không bao giờ nới:** cổng người dùng (không thêm vai trò `patient`), super_administrator khác, quy tắc Origin/cổng, `patientId` lấy từ token ở route bệnh nhân, phạm vi `PatientAccessService`, kiểm tra tham chiếu của dị ứng, giới hạn tần suất, lỗi đăng nhập chung, quorum tác vụ nguy hiểm, phạm vi tổ chức.
+Mọi request ghi của tài khoản này được audit `demo_mode.super_admin_write` trước khi chạy (không bị tạm dừng audit); khởi động log một cảnh báo. `GET /me` trả `demoFullAccess`.
