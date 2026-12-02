@@ -5,7 +5,7 @@ import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ConflictAppError } from '../../core/errors/app-error';
-import { PortalLinkService } from '../../core/security/portal-link.service';
+import { PORTAL_LINK_PATHS, PortalLinkService } from '../../core/security/portal-link.service';
 import { PasswordService } from './password.service';
 import { InviteStaffRequest } from './dto/invite-staff.dto';
 import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
@@ -121,7 +121,7 @@ export class StaffInvitationsService {
       displayName: invitation.displayName,
       role: invitation.role,
       expiresAt: invitation.expiresAt.toISOString(),
-      activationUrl: this.links.forRoles([invitation.role], '/activate-account', raw),
+      activationUrl: this.links.forRoles([invitation.role], PORTAL_LINK_PATHS.staffActivation, raw),
     };
   }
 
@@ -169,7 +169,7 @@ export class StaffInvitationsService {
     return {
       invitationId: invitation.id,
       email: invitation.email,
-      activationUrl: this.links.forRoles([invitation.role], '/activate-account', raw),
+      activationUrl: this.links.forRoles([invitation.role], PORTAL_LINK_PATHS.staffActivation, raw),
     };
   }
 

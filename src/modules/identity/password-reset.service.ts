@@ -5,7 +5,7 @@ import { AuditService } from '../../core/audit/audit.service';
 import { ConflictAppError } from '../../core/errors/app-error';
 import { PrismaService } from '../../core/database/prisma.service';
 import { PasswordService } from './password.service';
-import { PortalLinkService } from '../../core/security/portal-link.service';
+import { PORTAL_LINK_PATHS, PortalLinkService } from '../../core/security/portal-link.service';
 import { PASSWORD_RESET_REQUESTED_EVENT } from '../../core/notifications/secret-events';
 
 @Injectable()
@@ -48,7 +48,7 @@ export class PasswordResetService {
             recipientId: user.id,
             recipientRole: user.memberships[0]?.role ?? 'patient',
             channel: 'email',
-            message: this.links.forRoles(roles, '/reset-password', raw),
+            message: this.links.forRoles(roles, PORTAL_LINK_PATHS.passwordReset, raw),
           },
         });
         await this.audit.write(

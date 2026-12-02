@@ -4,6 +4,12 @@ import { UserRole } from '@prisma/client';
 import { AppConfiguration } from '../configuration/configuration';
 import { portalForRoles } from './portals';
 
+/** Frontend routes that carry a one-time token. Also read by the leak-audit scripts. */
+export const PORTAL_LINK_PATHS = {
+  passwordReset: '/reset-password',
+  staffActivation: '/activate-account',
+} as const;
+
 /** Builds absolute links into a portal's frontend. The host comes from the configured
  * portal origins and the portal from the account's roles; nothing is hardcoded. */
 @Injectable()
