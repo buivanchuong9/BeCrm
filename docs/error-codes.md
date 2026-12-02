@@ -217,8 +217,10 @@
 
 | Mã lỗi | Thông điệp mặc định | Cách FE xử lý |
 |---|---|---|
+| `AI_RESULT_SAVE_FAILED` | Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại. | `RETRY_LATER` |
 | `AI_SERVICE_TIMEOUT` | Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau. | `RETRY_LATER` |
 | `AI_SERVICE_UNAVAILABLE` | Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau. | `RETRY_LATER` |
+| `AI_USAGE_BUSY` | Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút. | `RETRY_LATER` |
 | `DEPENDENCY_UNAVAILABLE` | Một dịch vụ phụ trợ tạm thời không khả dụng. Vui lòng thử lại sau. | `RETRY_LATER` |
 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | `CONTACT_SUPPORT` |
 

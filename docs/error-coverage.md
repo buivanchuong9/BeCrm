@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 274 endpoint, 20 module.
+Tổng: 277 endpoint, 20 module.
 
 ## Module `ai-assessment`
 
@@ -82,6 +82,50 @@ Tổng: 274 endpoint, 20 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
+### `POST /ai/self-skin-analyses` _(SelfSkinAnalysisController_analyze)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `AI_IMAGE_REJECTED` | Ảnh không đạt yêu cầu để AI phân tích. Vui lòng chụp lại ảnh rõ hơn. | service |
+| 400 | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này. | guard |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `closeup`: Cần có ảnh chụp cận cảnh.; `symptoms`: Triệu chứng chỉ được có tối đa 30 mục không rỗng. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 402 | `AI_QUOTA_EXHAUSTED` | Đã hết lượt phân tích AI. Vui lòng mua thêm lượt hoặc nâng cấp gói. | service |
+| 409 | `AI_USAGE_RESERVATION_INVALID` | Lượt dùng AI đã giữ chỗ không còn hiệu lực. | service |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 502 | `AI_INVALID_RESPONSE` | Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại sau. | service |
+| 502 | `AI_RESPONSE_TOO_LARGE` | Kết quả từ dịch vụ AI vượt quá giới hạn cho phép. | service |
+| 503 | `AI_RESULT_SAVE_FAILED` | Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại. | service |
+| 503 | `AI_SERVICE_TIMEOUT` | Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau. | service |
+| 503 | `AI_SERVICE_UNAVAILABLE` | Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau. | service |
+| 503 | `AI_USAGE_BUSY` | Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút. | service |
+
+### `GET /ai/self-skin-analyses/:caseId` _(SelfSkinAnalysisController_detail)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `caseId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /ai/self-skin-analyses` _(SelfSkinAnalysisController_list)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
 ### `POST /ai/skin-analysis-cases` _(SkinAnalysisCaseController_analyze)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
@@ -101,8 +145,10 @@ Tổng: 274 endpoint, 20 module.
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 | 502 | `AI_INVALID_RESPONSE` | Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại sau. | service |
 | 502 | `AI_RESPONSE_TOO_LARGE` | Kết quả từ dịch vụ AI vượt quá giới hạn cho phép. | service |
+| 503 | `AI_RESULT_SAVE_FAILED` | Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại. | service |
 | 503 | `AI_SERVICE_TIMEOUT` | Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau. | service |
 | 503 | `AI_SERVICE_UNAVAILABLE` | Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau. | service |
+| 503 | `AI_USAGE_BUSY` | Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút. | service |
 
 ### `GET /ai/skin-analysis-cases/:caseId` _(SkinAnalysisCaseController_detail)_
 

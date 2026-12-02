@@ -505,3 +505,21 @@ Chỉ là danh sách việc cho FE (`dermahealth`); backend không sửa FE. Tic
 - [ ] Nhật ký audit và thông báo: chỉ của tổ chức chung; thông báo "đặt lại mật khẩu" hiện nội dung ẩn, không có link.
 - [ ] `PATCH /patients/{id}` với `primaryDoctorId`: chỉ cho chọn bác sĩ đang hoạt động trong cùng tổ chức bệnh nhân (lỗi 400 nếu khác).
 - [ ] Nhóm route chỉ-admin (users, owner, workflow, queue, doctor-decision, clinical-orders, audit, integrations, dashboard) không được gọi từ bản build người dùng; bản người dùng chỉ dùng route có `@Portal('user')`.
+
+## 13. Tự phân tích da bằng AI (self-service)
+
+Quyết định sản phẩm: mọi tài khoản đã đăng nhập, ở cả hai cổng, mọi vai trò (kể cả `super_administrator`) được phân tích da cho **chính mình**.
+
+| Endpoint | Ai | Quy tắc |
+|---|---|---|
+| `POST /api/v1/ai/self-skin-analyses` | mọi tài khoản | multipart, bắt buộc `Idempotency-Key`, 5 lần/phút/tài khoản |
+| `GET /api/v1/ai/self-skin-analyses` | chủ sở hữu | chỉ ca của mình |
+| `GET /api/v1/ai/self-skin-analyses/{caseId}` | chủ sở hữu | ca người khác: 404 |
+
+- Chủ sở hữu lấy từ token (`ownerUserId`); body không có `patientId`/`encounterId`/chủ sở hữu.
+- Không tạo lượt khám, không gắn bệnh nhân, không phát sự kiện tạo tổn thương, không ghi hồ sơ lâm sàng. Vì vậy không đánh dấu `@ClinicalWrite` (D5 không bị nới: super_administrator vẫn không ghi dữ liệu lâm sàng).
+- Ca self-service không xuất hiện trong danh sách/chi tiết/đánh giá của bác sĩ (`/ai/skin-analysis-cases`).
+- Hạn mức: tài khoản có hồ sơ bệnh nhân dùng hạn mức bệnh nhân đó; không có hồ sơ dùng hạn mức tháng của gói `free`, tính theo tài khoản (không có lượt mua thêm).
+- Ảnh minh họa bị xóa sau `SELF_SKIN_IMAGE_RETENTION_DAYS` ngày (mặc định 30); kết quả chữ vẫn giữ.
+- Kết quả luôn kèm `notADiagnosis: true` và dòng cảnh báo không phải chẩn đoán.
+- Nhân viên muốn phân tích cho bệnh nhân vẫn dùng luồng lượt khám hiện có.

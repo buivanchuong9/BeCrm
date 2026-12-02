@@ -43093,7 +43093,7 @@
             }
           },
           "503": {
-            "description": "**Dịch vụ phụ trợ tạm thời không khả dụng.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_SERVICE_TIMEOUT` — Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AI_SERVICE_UNAVAILABLE` — Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "description": "**Dịch vụ phụ trợ tạm thời không khả dụng.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_RESULT_SAVE_FAILED` — Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AI_SERVICE_TIMEOUT` — Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AI_SERVICE_UNAVAILABLE` — Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AI_USAGE_BUSY` — Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút. *(FE: Chờ rồi thử lại (có backoff).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -43113,8 +43113,10 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "AI_RESULT_SAVE_FAILED",
                             "AI_SERVICE_TIMEOUT",
-                            "AI_SERVICE_UNAVAILABLE"
+                            "AI_SERVICE_UNAVAILABLE",
+                            "AI_USAGE_BUSY"
                           ]
                         }
                       }
@@ -43122,6 +43124,19 @@
                   ]
                 },
                 "examples": {
+                  "AI_RESULT_SAVE_FAILED": {
+                    "summary": "AI_RESULT_SAVE_FAILED — Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "code": "AI_RESULT_SAVE_FAILED",
+                      "message": "Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/skin-analysis-cases"
+                    }
+                  },
                   "AI_SERVICE_TIMEOUT": {
                     "summary": "AI_SERVICE_TIMEOUT — Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau.",
                     "value": {
@@ -43142,6 +43157,19 @@
                       "statusCode": 503,
                       "code": "AI_SERVICE_UNAVAILABLE",
                       "message": "Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/skin-analysis-cases"
+                    }
+                  },
+                  "AI_USAGE_BUSY": {
+                    "summary": "AI_USAGE_BUSY — Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "code": "AI_USAGE_BUSY",
+                      "message": "Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -44293,6 +44321,1065 @@
           }
         ],
         "summary": "[v2.8.1 NEW] Bác sĩ xác nhận hoặc bác bỏ kết quả phân tích ảnh da",
+        "tags": [
+          "ai-assessment"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/ai/self-skin-analyses": {
+      "post": {
+        "operationId": "SelfSkinAnalysisController_analyze_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "closeup",
+                  "bodyRegion"
+                ],
+                "properties": {
+                  "overview": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "closeup": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "alternate": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "bodyRegion": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "durationDays": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 36500
+                  },
+                  "symptoms": {
+                    "type": "string",
+                    "description": "JSON string array"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_IMAGE_REJECTED` — Ảnh không đạt yêu cầu để AI phân tích. Vui lòng chụp lại ảnh rõ hơn. *(FE: Hiển thị `message` cho người dùng.)*\n- `IDEMPOTENCY_KEY_REQUIRED` — Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AI_IMAGE_REJECTED",
+                            "IDEMPOTENCY_KEY_REQUIRED",
+                            "VALIDATION_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AI_IMAGE_REJECTED": {
+                    "summary": "AI_IMAGE_REJECTED — Ảnh không đạt yêu cầu để AI phân tích. Vui lòng chụp lại ảnh rõ hơn.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "AI_IMAGE_REJECTED",
+                      "message": "Ảnh không đạt yêu cầu để AI phân tích. Vui lòng chụp lại ảnh rõ hơn.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "IDEMPOTENCY_KEY_REQUIRED": {
+                    "summary": "IDEMPOTENCY_KEY_REQUIRED — Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "IDEMPOTENCY_KEY_REQUIRED",
+                      "message": "Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi.",
+                      "errors": {
+                        "closeup": "Cần có ảnh chụp cận cảnh.",
+                        "symptoms": "Triệu chứng chỉ được có tối đa 30 mục không rỗng."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "**Cần thanh toán / hết hạn mức.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_QUOTA_EXHAUSTED` — Đã hết lượt phân tích AI. Vui lòng mua thêm lượt hoặc nâng cấp gói. *(FE: Hiển thị `message` cho người dùng.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            402
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AI_QUOTA_EXHAUSTED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AI_QUOTA_EXHAUSTED": {
+                    "summary": "AI_QUOTA_EXHAUSTED — Đã hết lượt phân tích AI. Vui lòng mua thêm lượt hoặc nâng cấp gói.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 402,
+                      "code": "AI_QUOTA_EXHAUSTED",
+                      "message": "Đã hết lượt phân tích AI. Vui lòng mua thêm lượt hoặc nâng cấp gói.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_USAGE_RESERVATION_INVALID` — Lượt dùng AI đã giữ chỗ không còn hiệu lực. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            409
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AI_USAGE_RESERVATION_INVALID",
+                            "IDEMPOTENCY_KEY_REUSED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AI_USAGE_RESERVATION_INVALID": {
+                    "summary": "AI_USAGE_RESERVATION_INVALID — Lượt dùng AI đã giữ chỗ không còn hiệu lực.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "AI_USAGE_RESERVATION_INVALID",
+                      "message": "Lượt dùng AI đã giữ chỗ không còn hiệu lực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "IDEMPOTENCY_KEY_REUSED": {
+                    "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_KEY_REUSED",
+                      "message": "Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "**Dịch vụ AI trả về kết quả không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_INVALID_RESPONSE` — Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại sau. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AI_RESPONSE_TOO_LARGE` — Kết quả từ dịch vụ AI vượt quá giới hạn cho phép. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            502
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AI_INVALID_RESPONSE",
+                            "AI_RESPONSE_TOO_LARGE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AI_INVALID_RESPONSE": {
+                    "summary": "AI_INVALID_RESPONSE — Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại sau.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 502,
+                      "code": "AI_INVALID_RESPONSE",
+                      "message": "Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại sau.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "AI_RESPONSE_TOO_LARGE": {
+                    "summary": "AI_RESPONSE_TOO_LARGE — Kết quả từ dịch vụ AI vượt quá giới hạn cho phép.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 502,
+                      "code": "AI_RESPONSE_TOO_LARGE",
+                      "message": "Kết quả từ dịch vụ AI vượt quá giới hạn cho phép.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "**Dịch vụ phụ trợ tạm thời không khả dụng.** Các mã lỗi endpoint này có thể trả:\n\n- `AI_RESULT_SAVE_FAILED` — Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AI_SERVICE_TIMEOUT` — Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AI_SERVICE_UNAVAILABLE` — Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau. *(FE: Chờ rồi thử lại (có backoff).)*\n- `AI_USAGE_BUSY` — Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            503
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AI_RESULT_SAVE_FAILED",
+                            "AI_SERVICE_TIMEOUT",
+                            "AI_SERVICE_UNAVAILABLE",
+                            "AI_USAGE_BUSY"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AI_RESULT_SAVE_FAILED": {
+                    "summary": "AI_RESULT_SAVE_FAILED — Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "code": "AI_RESULT_SAVE_FAILED",
+                      "message": "Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "AI_SERVICE_TIMEOUT": {
+                    "summary": "AI_SERVICE_TIMEOUT — Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "code": "AI_SERVICE_TIMEOUT",
+                      "message": "Dịch vụ phân tích AI phản hồi quá chậm. Vui lòng thử lại sau.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "AI_SERVICE_UNAVAILABLE": {
+                    "summary": "AI_SERVICE_UNAVAILABLE — Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "code": "AI_SERVICE_UNAVAILABLE",
+                      "message": "Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "AI_USAGE_BUSY": {
+                    "summary": "AI_USAGE_BUSY — Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "code": "AI_USAGE_BUSY",
+                      "message": "Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tự phân tích da bằng AI cho chính tài khoản (không phải chẩn đoán)",
+        "tags": [
+          "ai-assessment"
+        ],
+        "x-success-schema": "generic-fallback"
+      },
+      "get": {
+        "operationId": "SelfSkinAnalysisController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Danh sách ca tự phân tích của tài khoản đang đăng nhập",
+        "tags": [
+          "ai-assessment"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/ai/self-skin-analyses/{caseId}": {
+      "get": {
+        "operationId": "SelfSkinAnalysisController_detail_v1",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_REQUEST_PARAMETER"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "caseId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy dữ liệu được yêu cầu. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy dữ liệu được yêu cầu.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy dữ liệu được yêu cầu.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/ai/self-skin-analyses/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chi tiết một ca tự phân tích của chính tài khoản",
         "tags": [
           "ai-assessment"
         ],
