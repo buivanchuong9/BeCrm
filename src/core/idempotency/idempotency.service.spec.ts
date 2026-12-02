@@ -27,7 +27,7 @@ function build() {
       }),
       update: jest.fn(async ({ data }: any) => Object.assign(record, data, { updatedAt: new Date() })),
       updateMany: jest.fn(async ({ where, data }: any) => {
-        if (record.status !== where.status || +record.updatedAt !== +where.updatedAt) {
+        if ((where.status && record.status !== where.status) || +record.updatedAt !== +where.updatedAt) {
           return { count: 0 };
         }
         Object.assign(record, data);
@@ -36,9 +36,16 @@ function build() {
     },
   };
   const service = new IdempotencyService(prisma, {
-    get: () => ({ inProgressTtlMs: TTL }),
+    get: () => ({ inProgressTtlMs: TTL, ttlMs: 10 * TTL, clinicalTtlMs: 100 * TTL }),
   } as never);
-  return { service, prisma, age: (ms: number) => (record.updatedAt = new Date(Date.now() - ms)) };
+  prisma.idempotencyRecord.deleteMany = jest.fn(async () => ({ count: 3 }));
+  return {
+    service,
+    prisma,
+    age: (ms: number) => (record.updatedAt = new Date(Date.now() - ms)),
+    expire: () => (record.expiresAt = new Date(Date.now() - 1)),
+    stored: () => record,
+  };
 }
 
 const inProgress = { status: 409, response: { code: 'IDEMPOTENCY_IN_PROGRESS' } };
@@ -74,5 +81,46 @@ describe('IdempotencyService concurrency', () => {
     await service.fail('r1');
     await expect(service.begin(input)).resolves.toEqual({ kind: 'proceed', recordId: 'r1' });
     await expect(service.begin(input)).rejects.toMatchObject(inProgress);
+  });
+});
+
+describe('IdempotencyService expiry', () => {
+  it('replays a completed record until it expires', async () => {
+    const { service } = build();
+    await service.begin(input);
+    await service.complete('r1', 200, { resourceId: 'x' });
+    await expect(service.begin(input)).resolves.toMatchObject({ kind: 'replay' });
+  });
+
+  it.each([
+    ['the same content', { a: 1 }],
+    ['other content', { a: 2 }],
+  ])('treats an expired completed record as a new key for %s', async (_n, requestBody) => {
+    const { service, expire, stored } = build();
+    await service.begin(input);
+    await service.complete('r1', 200, { resourceId: 'x' });
+    expire();
+    await expect(service.begin({ ...input, requestBody })).resolves.toEqual({
+      kind: 'proceed',
+      recordId: 'r1',
+    });
+    expect(stored().status).toBe('in_progress');
+    expect(stored().responseBody).toBe(Prisma.DbNull);
+    expect(stored().expiresAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('gives clinical records the clinical lifetime', async () => {
+    const { service, stored } = build();
+    await service.begin(input, true);
+    expect(stored().expiresAt.getTime() - Date.now()).toBeGreaterThan(90 * TTL);
+  });
+
+  it('deletes only expired records', async () => {
+    const { service, prisma } = build();
+    const now = new Date('2026-01-01T00:00:00Z');
+    await expect(service.purgeExpired(now)).resolves.toBe(3);
+    expect(prisma.idempotencyRecord.deleteMany).toHaveBeenCalledWith({
+      where: { expiresAt: { lte: now } },
+    });
   });
 });

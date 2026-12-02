@@ -22,7 +22,7 @@ function build() {
   };
   const rebuilt = { data: { caseId: 'case-1', rebuilt: true } };
   const analyses: any = { detail: jest.fn(async () => rebuilt) };
-  const interceptor = new SelfSkinIdempotencyInterceptor(new IdempotencyService(prisma, {} as never), analyses);
+  const interceptor = new SelfSkinIdempotencyInterceptor(new IdempotencyService(prisma, { get: () => ({ inProgressTtlMs: 60_000, ttlMs: 600_000, clinicalTtlMs: 600_000 }) } as never), analyses);
   const handler = {
     handle: jest.fn(() =>
       of({

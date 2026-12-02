@@ -63,6 +63,9 @@ export const envSchema = z.object({
   SELF_SKIN_IMAGE_RETENTION_DAYS: z.coerce.number().int().positive().max(3650).default(30),
   // How long an unfinished request holds its Idempotency-Key before it is presumed dead.
   IDEMPOTENCY_IN_PROGRESS_TTL_MS: z.coerce.number().int().positive().default(180_000),
+  // How long a record (and a replayable response) lives: ordinary and clinical routes.
+  IDEMPOTENCY_TTL_MS: z.coerce.number().int().positive().default(86_400_000),
+  IDEMPOTENCY_CLINICAL_TTL_MS: z.coerce.number().int().positive().default(604_800_000),
   AI_MAX_RESPONSE_BYTES: z.coerce.number().int().positive().max(20_000_000).default(5_000_000),
 
   /** Selects which ImageAnalysisAdapter backs lesion-comparison image analysis.
@@ -168,6 +171,13 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
     throw new Error(
       'Invalid environment configuration: DERMA_TIMELINE_ANALYSIS_ADAPTER=demo must never be forced in production — simulated analysis must stay confined to the seeded demo lesion.',
     );
+  }
+  for (const name of ['IDEMPOTENCY_TTL_MS', 'IDEMPOTENCY_CLINICAL_TTL_MS'] as const) {
+    if (parsed.data[name] <= parsed.data.IDEMPOTENCY_IN_PROGRESS_TTL_MS) {
+      throw new Error(
+        `Invalid environment configuration: ${name} must be greater than IDEMPOTENCY_IN_PROGRESS_TTL_MS`,
+      );
+    }
   }
   return parsed.data;
 }

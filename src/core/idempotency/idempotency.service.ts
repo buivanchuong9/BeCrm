@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { createHash } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
@@ -21,9 +22,6 @@ export interface IdempotencyLookupInput {
 
 export type IdempotencyOutcome =
   { kind: 'replay'; status: number; body: unknown } | { kind: 'proceed'; recordId: string };
-
-const TTL_DEFAULT_MS = 24 * 60 * 60 * 1000;
-const TTL_CLINICAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class IdempotencyService {
@@ -67,6 +65,27 @@ export class IdempotencyService {
       },
     });
 
+    const settings = this.config.get('idempotency', { infer: true });
+    const ttlMs = isClinical ? settings.clinicalTtlMs : settings.ttlMs;
+
+    // An expired record no longer holds its key: the request is treated as new, whatever
+    // content it carries, and the old response is never served again.
+    if (existing && existing.expiresAt.getTime() <= Date.now()) {
+      const { count } = await this.prisma.idempotencyRecord.updateMany({
+        where: { id: existing.id, updatedAt: existing.updatedAt },
+        data: {
+          requestFingerprint: fingerprint,
+          status: 'in_progress',
+          responseStatus: null,
+          responseBody: Prisma.DbNull,
+          expiresAt: new Date(Date.now() + ttlMs),
+          updatedAt: new Date(),
+        },
+      });
+      if (count !== 1) throw this.inProgressError();
+      return { kind: 'proceed', recordId: existing.id };
+    }
+
     if (existing) {
       if (existing.requestFingerprint !== fingerprint) {
         if (input.mismatch) throw input.mismatch();
@@ -83,7 +102,7 @@ export class IdempotencyService {
         };
       }
       if (existing.status === 'in_progress') {
-        const ttl = this.config.get('idempotency', { infer: true }).inProgressTtlMs;
+        const ttl = settings.inProgressTtlMs;
         // Past the TTL the first request is presumed dead, so the key is not locked forever.
         if (Date.now() - existing.updatedAt.getTime() < ttl) throw this.inProgressError();
       }
@@ -91,7 +110,6 @@ export class IdempotencyService {
       return { kind: 'proceed', recordId: existing.id };
     }
 
-    const ttlMs = isClinical ? TTL_CLINICAL_MS : TTL_DEFAULT_MS;
     const created = await this.prisma.idempotencyRecord
       .create({
         data: {
@@ -113,6 +131,15 @@ export class IdempotencyService {
         throw error;
       });
     return { kind: 'proceed', recordId: created.id };
+  }
+
+  /** Removes records past their expiry, together with whatever response they stored. */
+  @Cron(CronExpression.EVERY_HOUR)
+  async purgeExpired(now: Date = new Date()): Promise<number> {
+    const { count } = await this.prisma.idempotencyRecord.deleteMany({
+      where: { expiresAt: { lte: now } },
+    });
+    return count;
   }
 
   async complete(recordId: string, status: number, body: unknown): Promise<void> {
