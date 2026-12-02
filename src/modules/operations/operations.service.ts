@@ -65,6 +65,8 @@ const ALERT_RULES = {
   medication_non_adherence: ['low', 'care_coordinator', 48, false],
 } as const;
 
+const CLIENT_EVENT_ACTION = /^[A-Z][A-Z0-9_]{0,99}$/;
+
 @Injectable()
 export class OperationsService {
   constructor(
@@ -374,6 +376,20 @@ export class OperationsService {
     },
     c: RequestContext,
   ) {
+    // Server-written events use lowercase dotted names ('auth.login.success'); client-reported
+    // events are UPPER_SNAKE_CASE. Keeping the namespaces disjoint stops a client from
+    // forging trusted server events in the audit trail.
+    if (!CLIENT_EVENT_ACTION.test(dto.action)) {
+      throw new ValidationAppError(
+        [{ field: 'action', code: 'INVALID_FORMAT', message: 'Tên hành động phải viết HOA, dùng dấu gạch dưới (vd. CLIENT_RUNTIME_ERROR).' }],
+        'Tên hành động của sự kiện từ máy khách không hợp lệ.',
+      );
+    }
+    // An id in the event must be one the caller may actually see.
+    if (dto.patientId) await this.patient(p, dto.patientId);
+    if (dto.encounterId && !(await this.encounters.findVisibleById(p, dto.encounterId))) {
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
+    }
     const row = await this.audit.write({
       actorId: p.userId,
       action: dto.action,

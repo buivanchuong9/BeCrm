@@ -65,6 +65,20 @@ export class PolicyEngineService {
     return false;
   }
 
+  /** Organizations in which the caller's own roles grant the permission, or null
+   * when it is unlimited (super_administrator). */
+  async organizationIdsGranting(
+    principal: AuthenticatedPrincipal,
+    permissionCode: string,
+  ): Promise<string[] | null> {
+    if (principal.memberships.some((m) => m.role === 'super_administrator')) return null;
+    const organizationIds = [...new Set(principal.memberships.map((m) => m.organizationId))];
+    const granted = await Promise.all(
+      organizationIds.map(async (id) => ((await this.can(principal, permissionCode, id)) ? id : null)),
+    );
+    return granted.filter((id): id is string => id !== null);
+  }
+
   /** The permission must come from a role held in `organizationId` itself, so a
    * role in organization A never authorizes an action in organization B.
    * super_administrator is not tied to one organization. */

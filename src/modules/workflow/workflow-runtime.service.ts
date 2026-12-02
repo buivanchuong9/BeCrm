@@ -88,7 +88,12 @@ export class WorkflowRuntimeService {
     }
 
     const template = await this.templates.findById(templateId);
-    if (!template || !template.latestPublishedVersionId) {
+    // A template belongs to one organization; another organization's is reported as missing.
+    if (
+      !template ||
+      template.organizationId !== encounter.organizationId ||
+      !template.latestPublishedVersionId
+    ) {
       throw new NotFoundAppError('Chưa có mẫu quy trình nào được xuất bản.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     const templateVersion = await this.templates.findVersionById(template.latestPublishedVersionId);

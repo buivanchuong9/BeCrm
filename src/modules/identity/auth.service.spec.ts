@@ -66,6 +66,7 @@ describe('AuthService portal isolation', () => {
       markRotated: jest.fn(async () => ({ count: 1 })),
       revoke: jest.fn(async () => undefined),
       revokeFamily: jest.fn(async () => undefined),
+      revokeAllForUser: jest.fn(async () => undefined),
     };
     passwordService = {
       verify: jest.fn(async () => true),
@@ -278,6 +279,29 @@ describe('AuthService portal isolation', () => {
 
       expect(error.getResponse()).toMatchObject({ code: 'AUTH_SESSION_EXPIRED' });
       expect(refreshSessions.revoke).toHaveBeenCalledWith('session-1', 'no_roles_for_portal');
+    });
+  });
+
+  describe('logout of all sessions', () => {
+    it("ends every session of the account on that portal, not only the presented login's family", async () => {
+      refreshSessions.findByTokenHash.mockResolvedValue({
+        id: 'session-1',
+        userId: 'user-1',
+        familyId: 'family-1',
+        portal: 'user',
+        revokedAt: null,
+      });
+
+      await service.logout(REFRESH_TOKEN, true, 'user');
+
+      expect(refreshSessions.revokeAllForUser).toHaveBeenCalledWith('user-1', 'user', 'logout_all');
+      expect(refreshSessions.revokeFamily).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the cookie belongs to the other portal', async () => {
+      refreshSessions.findByTokenHash.mockResolvedValue({ id: 's', userId: 'user-1', familyId: 'f', portal: 'admin', revokedAt: null });
+      await service.logout(REFRESH_TOKEN, true, 'user');
+      expect(refreshSessions.revokeAllForUser).not.toHaveBeenCalled();
     });
   });
 

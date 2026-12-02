@@ -18,6 +18,7 @@ import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 import { BreakGlassService } from './break-glass.service';
 import { RequestBreakGlassRequest } from './dto/owner-governance.dto';
 import { Portal } from '../../core/security/portal.decorator';
+import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
 
 /** Permission model box 5: choose a patient record → reason → MFA →
  * time-limited, CRITICAL-audited grant. See BreakGlassService for why this
@@ -26,7 +27,10 @@ import { Portal } from '../../core/security/portal.decorator';
 @Portal('admin')
 @Controller({ path: 'owner/break-glass', version: '1' })
 export class BreakGlassController {
-  constructor(private readonly breakGlass: BreakGlassService) {}
+  constructor(
+    private readonly breakGlass: BreakGlassService,
+    private readonly policy: PolicyEngineService,
+  ) {}
 
   @RequirePermission(PERMISSIONS.BREAK_GLASS_REQUEST)
   @Post()
@@ -68,7 +72,8 @@ export class BreakGlassController {
 
   @RequirePermission(PERMISSIONS.AUDIT_VIEW)
   @Get()
-  async listAll() {
-    return { data: await this.breakGlass.listAll() };
+  async listAll(@CurrentUser() principal: AuthenticatedPrincipal) {
+    const organizationIds = await this.policy.organizationIdsGranting(principal, PERMISSIONS.AUDIT_VIEW);
+    return { data: await this.breakGlass.listAll(organizationIds) };
   }
 }

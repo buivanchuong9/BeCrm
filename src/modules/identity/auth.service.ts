@@ -274,7 +274,7 @@ export class AuthService {
       return;
     }
     if (allDevices) {
-      await this.refreshSessions.revokeFamily(session.familyId, 'logout_all');
+      await this.refreshSessions.revokeAllForUser(session.userId, portal, 'logout_all');
     } else if (!session.revokedAt) {
       await this.refreshSessions.revoke(session.id, 'logout');
     }

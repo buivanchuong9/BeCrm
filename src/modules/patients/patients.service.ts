@@ -3,7 +3,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
-import { ConflictAppError, NotFoundAppError } from '../../core/errors/app-error';
+import {
+  ConflictAppError,
+  NotFoundAppError,
+  ValidationAppError,
+} from '../../core/errors/app-error';
 import { toOffsetPage } from '../../core/pagination/pagination.util';
 import { PatientsRepository } from './patients.repository';
 import { ConsentsRepository } from './consents.repository';
@@ -274,6 +278,9 @@ export class PatientsService {
     };
     const changedFields = Object.keys(data);
     const primaryDoctorChanged = dto.primaryDoctorId !== undefined;
+    if (dto.primaryDoctorId) {
+      await this.assertActiveDoctorOfOrganization(dto.primaryDoctorId, patient.organizationId);
+    }
 
     const updated = await this.prisma.$transaction(async (tx) => {
       let result = patient;
@@ -328,5 +335,20 @@ export class PatientsService {
     });
 
     return { data: toPatientResponse(updated) };
+  }
+
+  /** The primary doctor grants standing access to the patient, so it must be a
+   * doctor who currently works in the patient's own organization. */
+  private async assertActiveDoctorOfOrganization(doctorId: string, organizationId: string) {
+    const membership = await this.prisma.userMembership.findFirst({
+      where: { userId: doctorId, organizationId, role: 'doctor', status: 'active' },
+      select: { id: true },
+    });
+    if (!membership) {
+      throw new ValidationAppError(
+        [{ field: 'primaryDoctorId', code: 'INVALID_DOCTOR', message: 'Bác sĩ phải đang làm việc tại tổ chức của bệnh nhân.' }],
+        'Bác sĩ phụ trách phải đang làm việc tại tổ chức của bệnh nhân.',
+      );
+    }
   }
 }

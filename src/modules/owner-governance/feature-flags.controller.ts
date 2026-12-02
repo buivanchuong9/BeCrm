@@ -19,6 +19,7 @@ import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 import { FeatureFlagsService } from '../../common/authorization/feature-flags.service';
 import { SetFeatureFlagOverrideRequest } from './dto/owner-governance.dto';
 import { Portal } from '../../core/security/portal.decorator';
+import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
 
 /** Owner surface for the "Feature Flag" box of the authorization decision.
  * Global defaults are initialized (see feature-flags.catalog.ts); an Owner only
@@ -27,7 +28,10 @@ import { Portal } from '../../core/security/portal.decorator';
 @Portal('admin')
 @Controller({ path: 'owner/feature-flags', version: '1' })
 export class FeatureFlagsController {
-  constructor(private readonly featureFlags: FeatureFlagsService) {}
+  constructor(
+    private readonly featureFlags: FeatureFlagsService,
+    private readonly policy: PolicyEngineService,
+  ) {}
 
   @RequirePermission(PERMISSIONS.FEATURE_FLAG_TOGGLE)
   @Get()
@@ -44,6 +48,7 @@ export class FeatureFlagsController {
     @Body() dto: SetFeatureFlagOverrideRequest,
     @Req() req: Request,
   ) {
+    await this.policy.assertInOrganization(principal, PERMISSIONS.FEATURE_FLAG_TOGGLE, organizationId);
     const override = await this.featureFlags.setOverride(
       key,
       organizationId,
@@ -67,6 +72,7 @@ export class FeatureFlagsController {
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Req() req: Request,
   ): Promise<void> {
+    await this.policy.assertInOrganization(principal, PERMISSIONS.FEATURE_FLAG_TOGGLE, organizationId);
     await this.featureFlags.clearOverride(key, organizationId, principal.userId, {
       requestId: req.requestId,
       ip: req.ip,

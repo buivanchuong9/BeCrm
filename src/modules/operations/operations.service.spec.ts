@@ -148,3 +148,55 @@ describe('OperationsService audit trail scope', () => {
     expect(whereOf()).not.toHaveProperty('organizationId');
   });
 });
+
+describe('OperationsService client audit events', () => {
+  const caller = {
+    userId: 'staff-1',
+    email: 's@example.com',
+    displayName: 'S',
+    portal: 'admin',
+    memberships: [{ organizationId: 'org-a', clinicLocationId: null, departmentId: null, role: 'receptionist' }],
+  } as any;
+  let audit: any;
+  let access: any;
+  let encounters: any;
+  let service: OperationsService;
+  const event = (overrides: Record<string, unknown> = {}) => ({
+    action: 'CLIENT_RUNTIME_ERROR',
+    reason: 'boom',
+    severity: 'info' as const,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    audit = { write: jest.fn(async () => ({ id: 'e1' })) };
+    access = { loadVisible: jest.fn(async () => ({ id: 'p1' })) };
+    encounters = { findVisibleById: jest.fn(async () => ({ id: 'enc1' })) };
+    service = new OperationsService({} as any, access, encounters, audit, {} as any);
+  });
+
+  it('records a client event with an UPPER_SNAKE_CASE action', async () => {
+    await service.clientEvent(caller, event(), {});
+    expect(audit.write).toHaveBeenCalledWith(expect.objectContaining({ action: 'CLIENT_RUNTIME_ERROR' }));
+  });
+
+  it.each(['auth.login.success', 'patient.read', 'auth.logout', 'lowercase', 'WITH.DOT'])(
+    'refuses %s so a client cannot forge a trusted server event',
+    async (action) => {
+      await expect(service.clientEvent(caller, event({ action }), {})).rejects.toMatchObject({ status: 400 });
+      expect(audit.write).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a patientId the caller cannot see', async () => {
+    access.loadVisible.mockRejectedValue({ status: 404 });
+    await expect(service.clientEvent(caller, event({ patientId: 'other' }), {})).rejects.toBeDefined();
+    expect(audit.write).not.toHaveBeenCalled();
+  });
+
+  it('refuses an encounterId the caller cannot see', async () => {
+    encounters.findVisibleById.mockResolvedValue(null);
+    await expect(service.clientEvent(caller, event({ encounterId: 'other' }), {})).rejects.toMatchObject({ status: 404 });
+    expect(audit.write).not.toHaveBeenCalled();
+  });
+});

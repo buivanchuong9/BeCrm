@@ -6,6 +6,7 @@ import { ConflictAppError } from '../../core/errors/app-error';
 import { AppConfiguration } from '../../core/configuration/configuration';
 import { PrismaService } from '../../core/database/prisma.service';
 import { PasswordService } from './password.service';
+import { PASSWORD_RESET_REQUESTED_EVENT } from '../../core/notifications/secret-events';
 
 @Injectable()
 export class PasswordResetService {
@@ -39,7 +40,7 @@ export class PasswordResetService {
         });
         await tx.notification.create({
           data: {
-            event: 'password_reset_requested',
+            event: PASSWORD_RESET_REQUESTED_EVENT,
             recipientId: user.id,
             recipientRole: user.memberships[0]?.role ?? 'patient',
             channel: 'email',

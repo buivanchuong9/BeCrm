@@ -333,6 +333,7 @@ export class DoctorDecisionService {
           id: dto.protocolRef.templateVersionId,
           templateId: dto.protocolRef.templateId,
           status: 'published',
+          template: { organizationId: encounter.organizationId },
         },
       });
       if (!protocolVersion) {

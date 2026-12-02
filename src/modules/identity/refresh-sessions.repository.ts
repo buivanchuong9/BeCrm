@@ -89,6 +89,14 @@ export class RefreshSessionsRepository {
     });
   }
 
+  /** Ends every live session of the account on one portal, whatever login created it. */
+  revokeAllForUser(userId: string, portal: PortalId, reason: string) {
+    return this.prisma.refreshSession.updateMany({
+      where: { userId, portal, revokedAt: null },
+      data: { revokedAt: new Date(), revokedReason: reason },
+    });
+  }
+
   revokeFamily(familyId: string, reason: string) {
     return this.prisma.refreshSession.updateMany({
       where: { familyId, revokedAt: null },

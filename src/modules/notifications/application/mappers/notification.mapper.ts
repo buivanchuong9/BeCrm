@@ -1,4 +1,8 @@
 import { Notification } from '@prisma/client';
+import {
+  REDACTED_NOTIFICATION_MESSAGE,
+  SECRET_BEARING_NOTIFICATION_EVENTS,
+} from '../../../../core/notifications/secret-events';
 import { NotificationResponseDto } from '../../presentation/responses/notification-response.dto';
 
 export function toNotificationResponse(notification: Notification): NotificationResponseDto {
@@ -9,7 +13,9 @@ export function toNotificationResponse(notification: Notification): Notification
     recipientRole: notification.recipientRole,
     channel: notification.channel,
     status: notification.status,
-    message: notification.message,
+    message: SECRET_BEARING_NOTIFICATION_EVENTS.includes(notification.event)
+      ? REDACTED_NOTIFICATION_MESSAGE
+      : notification.message,
     relatedPatientId: notification.relatedPatientId,
     relatedEncounterId: notification.relatedEncounterId,
     relatedWorkflowTaskId: notification.relatedWorkflowTaskId,

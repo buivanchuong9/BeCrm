@@ -113,8 +113,22 @@ export class BreakGlassService {
     });
   }
 
-  listAll() {
-    return this.prisma.breakGlassGrant.findMany({ orderBy: { grantedAt: 'desc' }, take: 200 });
+  /** Grants carry no organization of their own; they belong to their patient's.
+   * `organizationIds` null means every organization. */
+  async listAll(organizationIds: string[] | null) {
+    const patientIds = organizationIds
+      ? (
+          await this.prisma.patient.findMany({
+            where: { organizationId: { in: organizationIds } },
+            select: { id: true },
+          })
+        ).map((patient) => patient.id)
+      : null;
+    return this.prisma.breakGlassGrant.findMany({
+      where: patientIds ? { patientId: { in: patientIds } } : {},
+      orderBy: { grantedAt: 'desc' },
+      take: 200,
+    });
   }
 
   /** Read-path check used by clinical modules that want to let an Owner
