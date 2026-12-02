@@ -489,7 +489,7 @@ Chỉ là danh sách việc cho FE (`dermahealth`); backend không sửa FE. Tic
 - [ ] Trang đăng nhập bệnh nhân chỉ ở host người dùng; trang đăng nhập nhân viên chỉ ở host admin. Đăng nhập sai cổng trả `AUTH_INVALID_CREDENTIALS` (cùng thông điệp với sai mật khẩu): đừng gợi ý "đúng tài khoản nhưng sai cổng".
 - [ ] `AUTH_ACCOUNT_LOCKED` không còn trả cho đăng nhập; không dựa vào mã này để hiện giao diện khóa tài khoản.
 - [ ] "Đăng xuất mọi nơi" chỉ kết thúc phiên của cổng hiện tại; ghi rõ điều này trong giao diện nếu có nút đó.
-- [ ] Đổi/đặt lại mật khẩu kết thúc phiên ở **cả hai** cổng: sau khi đặt lại, chuyển về trang đăng nhập.
+- [ ] Đặt lại mật khẩu kết thúc phiên ở **cả hai** cổng: sau khi đặt lại, chuyển về trang đăng nhập.
 - [ ] Link kích hoạt nhân viên và link đặt lại mật khẩu của nhân viên trỏ tới host admin (backend đã dựng đúng host); route `/activate-account` và `/reset-password` phải tồn tại ở **cả hai** bản build.
 - [ ] Ứng dụng mobile/native không còn đăng nhập được (không có `Origin` hợp lệ, quyết định D2).
 
