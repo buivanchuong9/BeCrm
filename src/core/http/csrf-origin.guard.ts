@@ -3,30 +3,31 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { ForbiddenAppError } from '../errors/app-error';
 import { AppConfiguration } from '../configuration/configuration';
-import { isAllowedOrigin } from '../../bootstrap';
+import { PORTAL_IDS } from '../security/portals';
+import { refreshCookieName } from '../security/portal-cookies';
+import { PortalOriginService } from '../security/portal-origin.service';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const REFRESH_COOKIE_NAME = 'refresh_token';
 
 /**
- * Cookie-authenticated unsafe requests must originate from a trusted frontend.
- * CORS alone does not prevent a browser from sending a cross-site request, so
- * this guard supplies the CSRF boundary for refresh/logout endpoints.
+ * Cookie-authenticated unsafe requests must originate from one of the two
+ * portals. CORS alone does not prevent a browser from sending a cross-site
+ * request, so this guard supplies the CSRF boundary for refresh/logout.
+ * Which portal's cookie is read is decided from the same exact Origin.
  */
 @Injectable()
 export class CsrfOriginGuard implements CanActivate {
-  constructor(private readonly config: ConfigService<AppConfiguration, true>) {}
+  constructor(
+    private readonly config: ConfigService<AppConfiguration, true>,
+    private readonly portals: PortalOriginService,
+  ) {}
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
-    if (SAFE_METHODS.has(request.method) || !request.cookies?.[REFRESH_COOKIE_NAME]) {
+    if (SAFE_METHODS.has(request.method) || !this.carriesRefreshCookie(request)) {
       return true;
     }
-
-    const origin = request.header('origin');
-    const origins = this.config.get('frontendOrigins', { infer: true });
-    const allowDevelopmentLocalhost = !this.config.get('isProduction', { infer: true });
-    if (origin && isAllowedOrigin(origin, origins, allowDevelopmentLocalhost)) {
+    if (this.portals.fromRequest(request) !== null) {
       return true;
     }
 
@@ -34,5 +35,10 @@ export class CsrfOriginGuard implements CanActivate {
       'AUTH_FORBIDDEN',
       'Yêu cầu từ nguồn không được tin cậy đã bị từ chối.',
     );
+  }
+
+  private carriesRefreshCookie(request: Request): boolean {
+    const policy = this.config.get('auth', { infer: true });
+    return PORTAL_IDS.some((portal) => Boolean(request.cookies?.[refreshCookieName(portal, policy)]));
   }
 }

@@ -30,6 +30,7 @@ import { CreateEncounterRequest } from './dto/create-encounter.dto';
 import { TransitionEncounterRequest } from './dto/transition-encounter.dto';
 import { CloseEncounterRequest } from './dto/close-encounter.dto';
 import { EncountersService } from './encounters.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 const STATUS_VALUES = [
   'registered',
@@ -68,6 +69,7 @@ class ListEncounterEventsQuery {
 }
 
 @ApiTags('encounters')
+@Portal('user', 'admin')
 @Controller({ path: 'encounters', version: '1' })
 export class EncountersController {
   constructor(private readonly encountersService: EncountersService) {}

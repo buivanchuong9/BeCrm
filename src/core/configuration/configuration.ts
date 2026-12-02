@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { PortalOrigins } from '../security/portals';
 import { EnvConfig } from './env.validation';
 
 function packageVersion(): string {
@@ -33,6 +34,10 @@ export function buildConfiguration(env: EnvConfig) {
     apiBasePath: env.API_BASE_PATH,
     documentation: { version: packageVersion() },
     frontendOrigins: env.FRONTEND_ORIGINS.split(',').map((origin) => origin.trim()),
+    portalOrigins: {
+      user: env.PORTAL_USER_ORIGIN,
+      admin: env.PORTAL_ADMIN_ORIGIN,
+    } satisfies PortalOrigins,
     appPublicUrl: env.APP_PUBLIC_URL,
     requestBodyLimit: env.REQUEST_BODY_LIMIT,
     trustProxyHops: env.TRUST_PROXY_HOPS,
@@ -45,7 +50,6 @@ export function buildConfiguration(env: EnvConfig) {
       accessTokenTtl: env.ACCESS_TOKEN_TTL,
       refreshTokenTtl: env.REFRESH_TOKEN_TTL,
       refreshTokenTtlNotRemembered: env.REFRESH_TOKEN_TTL_NOT_REMEMBERED,
-      cookieDomain: env.COOKIE_DOMAIN || undefined,
       cookieSecure: env.COOKIE_SECURE,
       cookieSameSite: env.COOKIE_SAME_SITE,
       passwordPepper: env.PASSWORD_PEPPER,

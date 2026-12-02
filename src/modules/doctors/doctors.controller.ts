@@ -18,6 +18,7 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { RequirePermission } from '../../common/authorization/require-permission.decorator';
 import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 import { DoctorsService } from './doctors.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -54,6 +55,7 @@ function requestContext(req: Request) {
 }
 
 @ApiTags('doctors')
+@Portal('admin')
 @Controller({ path: 'doctors/me', version: '1' })
 export class DoctorsController {
   constructor(private readonly doctors: DoctorsService) {}
@@ -91,6 +93,7 @@ export class DoctorsController {
 }
 
 @ApiTags('doctors')
+@Portal('admin')
 @Controller({ path: 'patients', version: '1' })
 export class PatientClinicalSummaryController {
   constructor(private readonly doctors: DoctorsService) {}

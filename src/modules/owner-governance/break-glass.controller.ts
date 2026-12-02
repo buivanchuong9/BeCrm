@@ -17,11 +17,13 @@ import { RequirePermission } from '../../common/authorization/require-permission
 import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 import { BreakGlassService } from './break-glass.service';
 import { RequestBreakGlassRequest } from './dto/owner-governance.dto';
+import { Portal } from '../../core/security/portal.decorator';
 
 /** Permission model box 5: choose a patient record → reason → MFA →
  * time-limited, CRITICAL-audited grant. See BreakGlassService for why this
  * is the only legitimate path an Owner has into clinical content. */
 @ApiTags('owner-break-glass')
+@Portal('admin')
 @Controller({ path: 'owner/break-glass', version: '1' })
 export class BreakGlassController {
   constructor(private readonly breakGlass: BreakGlassService) {}

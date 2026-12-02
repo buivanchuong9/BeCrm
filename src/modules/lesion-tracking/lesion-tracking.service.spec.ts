@@ -29,6 +29,7 @@ function principal(
     userId,
     email: `${role}@example.test`,
     displayName: role,
+    portal: role === 'patient' ? 'user' : 'admin',
     memberships: [
       {
         organizationId: ORGANIZATION_ID,

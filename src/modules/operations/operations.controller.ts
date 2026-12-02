@@ -38,6 +38,7 @@ import { CurrentUser } from '../../core/security/current-user.decorator';
 import { RequireIdempotencyKey } from '../../core/idempotency/idempotency-key.decorator';
 import { Public } from '../../core/security/public.decorator';
 import { OperationsService } from './operations.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 const context = (req: Request) => ({
   requestId: req.requestId,
@@ -182,6 +183,7 @@ class RefillRequest {
   @IsOptional() @IsString() reason?: string;
 }
 
+@Portal('user', 'admin')
 @Controller({ path: 'patients', version: '1' })
 export class PatientOperationsController {
   constructor(private readonly service: OperationsService) {}
@@ -283,6 +285,7 @@ export class PatientOperationsController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'alerts', version: '1' })
 export class AlertsController {
   constructor(private readonly service: OperationsService) {}
@@ -298,6 +301,7 @@ export class AlertsController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'encounter-requests', version: '1' })
 export class EncounterRequestsController {
   constructor(private readonly service: OperationsService) {}
@@ -316,6 +320,7 @@ export class EncounterRequestsController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'audit', version: '1' })
 export class AuditController {
   constructor(private readonly service: OperationsService) {}
@@ -355,6 +360,7 @@ export class AuditController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'integrations', version: '1' })
 export class IntegrationsController {
   constructor(private readonly service: OperationsService) {}
@@ -383,6 +389,7 @@ export class IntegrationsController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'dashboard', version: '1' })
 export class DashboardController {
   constructor(private readonly service: OperationsService) {}
@@ -391,6 +398,7 @@ export class DashboardController {
   }
 }
 
+@Portal('user', 'admin')
 @Controller({ path: 'uploads', version: '1' })
 export class UploadsController {
   constructor(private readonly service: OperationsService) {}
@@ -466,6 +474,7 @@ export class UploadsController {
   }
 }
 
+@Portal('user', 'admin')
 @Controller({ path: 'support', version: '1' })
 export class SupportController {
   constructor(private readonly service: OperationsService) {}
@@ -478,6 +487,7 @@ export class SupportController {
   }
 }
 
+@Portal('user', 'admin')
 @Controller({ path: 'medication-reminders', version: '1' })
 export class MedicationRemindersController {
   constructor(private readonly service: OperationsService) {}
@@ -490,6 +500,7 @@ export class MedicationRemindersController {
   }
 }
 
+@Portal('user', 'admin')
 @Controller({ path: 'prescriptions', version: '1' })
 export class PrescriptionOperationsController {
   constructor(private readonly service: OperationsService) {}
@@ -503,6 +514,7 @@ export class PrescriptionOperationsController {
   }
 }
 
+@Portal('user', 'admin')
 @Controller({ path: 'users', version: '1' })
 export class UserOperationsController {
   constructor(private readonly service: OperationsService) {}

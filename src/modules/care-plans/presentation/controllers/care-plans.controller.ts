@@ -34,6 +34,7 @@ import {
   RunCarePlanAutomationResultDto,
 } from '../responses/care-plan-response.dto';
 import { FollowUpActivityResponseDto } from '../responses/follow-up-activity-response.dto';
+import { Portal } from '../../../../core/security/portal.decorator';
 
 const requestContext = (req: Request) => ({
   requestId: req.requestId,
@@ -48,6 +49,7 @@ const requestContext = (req: Request) => ({
  * preserved verbatim, documented accurately rather than "corrected".
  */
 @ApiTags('care-plans')
+@Portal('user', 'admin')
 @Controller({ path: 'patients', version: '1' })
 export class PatientCarePlanController {
   constructor(
@@ -77,6 +79,7 @@ export class PatientCarePlanController {
 }
 
 @ApiTags('care-plans')
+@Portal('user', 'admin')
 @Controller({ path: 'care-plans', version: '1' })
 export class CarePlansController {
   constructor(
@@ -106,6 +109,7 @@ export class CarePlansController {
 }
 
 @ApiTags('care-plans')
+@Portal('user', 'admin')
 @Controller({ path: 'activities', version: '1' })
 export class ActivitiesController {
   constructor(private readonly advanceActivity: AdvanceFollowUpActivityUseCase) {}
@@ -123,6 +127,7 @@ export class ActivitiesController {
 }
 
 @ApiTags('care-plans')
+@Portal('user', 'admin')
 @Controller({ path: 'follow-up-activities', version: '1' })
 export class FollowUpActivityConfirmationsController {
   constructor(private readonly confirmActivity: ConfirmFollowUpActivityUseCase) {}
@@ -140,6 +145,7 @@ export class FollowUpActivityConfirmationsController {
 }
 
 @ApiTags('care-plans')
+@Portal('user', 'admin')
 @Controller({ path: 'follow-up-activities', version: '1' })
 export class FollowUpActivityTransitionsController {
   constructor(private readonly transitionActivity: TransitionFollowUpActivityUseCase) {}

@@ -30,6 +30,7 @@ import { Public } from '../../core/security/public.decorator';
 import { CreateWalkInTicketRequest } from './dto/create-walk-in.dto';
 import { QueueTicketsService } from './queue-tickets.service';
 import { from, interval, map, Observable, startWith, switchMap } from 'rxjs';
+import { Portal } from '../../core/security/portal.decorator';
 
 const STATUS_VALUES = [
   'waiting',
@@ -56,6 +57,7 @@ function requestContext(req: Request) {
 }
 
 @ApiTags('queue')
+@Portal('admin')
 @Controller({ path: 'queue-tickets', version: '1' })
 export class QueueTicketsController {
   constructor(private readonly queueTicketsService: QueueTicketsService) {}
@@ -174,6 +176,7 @@ export class QueueTicketsController {
 }
 
 @ApiTags('queue')
+@Portal('admin')
 @Controller({ path: 'queue-stations', version: '1' })
 export class QueueStationsController {
   constructor(private readonly queueTicketsService: QueueTicketsService) {}
@@ -189,6 +192,7 @@ export class QueueStationsController {
 }
 
 @ApiTags('reception')
+@Portal('admin')
 @Controller({ path: 'reception', version: '1' })
 export class ReceptionController {
   constructor(private readonly queueTicketsService: QueueTicketsService) {}
@@ -204,6 +208,7 @@ export class ReceptionController {
 }
 
 @ApiTags('queue')
+@Portal('admin')
 @Controller({ path: 'queue', version: '1' })
 export class QueueContractController {
   constructor(private readonly service: QueueTicketsService) {}

@@ -23,12 +23,14 @@ import {
   DoctorReviewResponseDto,
 } from './dto/responses/doctor-decision-response.dto';
 import { DoctorDecisionService } from './doctor-decision.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 function requestContext(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
 }
 
 @ApiTags('doctor-decision')
+@Portal('admin')
 @Controller({ path: 'encounters', version: '1' })
 export class EncounterDoctorDecisionController {
   constructor(private readonly doctorDecisionService: DoctorDecisionService) {}
@@ -159,6 +161,7 @@ export class EncounterDoctorDecisionController {
 }
 
 @ApiTags('doctor-decision')
+@Portal('admin')
 @Controller({ path: 'diagnoses', version: '1' })
 export class DiagnosesController {
   constructor(private readonly doctorDecisionService: DoctorDecisionService) {}

@@ -21,6 +21,7 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { RequireIdempotencyKey } from '../../core/idempotency/idempotency-key.decorator';
 import { MedicalRecordsService } from './medical-records.service';
 import { MedicalRecordBreakGlassService } from './medical-record-break-glass.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 function ctx(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
@@ -83,6 +84,7 @@ class RequiredMedicationEventNoteDto {
   notes!: string;
 }
 
+@Portal('user', 'admin')
 @Controller({ path: 'encounters', version: '1' })
 export class MedicalRecordsController {
   constructor(
@@ -159,6 +161,7 @@ export class MedicalRecordsController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'medical-records', version: '1' })
 export class RecordActionsController {
   constructor(private readonly service: MedicalRecordsService) {}
@@ -201,6 +204,7 @@ export class RecordActionsController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'medication-orders', version: '1' })
 export class MedicationOrdersController {
   constructor(private readonly service: MedicalRecordsService) {}
@@ -250,6 +254,7 @@ export class MedicationOrdersController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'medical-record/break-glass-grants', version: '1' })
 export class MedicalRecordBreakGlassController {
   constructor(private readonly breakGlass: MedicalRecordBreakGlassService) {}
@@ -265,6 +270,7 @@ export class MedicalRecordBreakGlassController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'documents', version: '1' })
 export class DocumentsController {
   constructor(private readonly service: MedicalRecordsService) {}

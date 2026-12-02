@@ -28,6 +28,7 @@ import { UpsertUserPreferenceRequest } from './dto/upsert-preferences.dto';
 import { MfaService } from './mfa/mfa.service';
 import { PrismaService } from '../../core/database/prisma.service';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 class MfaCodeRequest {
   @ApiProperty({
@@ -42,6 +43,7 @@ class MfaCodeRequest {
 }
 
 @ApiTags('me')
+@Portal('user', 'admin')
 @Controller({ path: 'me', version: '1' })
 export class MeController {
   constructor(

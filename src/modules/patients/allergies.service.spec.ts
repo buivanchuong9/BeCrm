@@ -12,6 +12,7 @@ function principal(userId: string, role: string): AuthenticatedPrincipal {
     userId,
     email: `${userId}@example.com`,
     displayName: userId,
+    portal: role === 'patient' ? 'user' : 'admin',
     memberships: [
       { organizationId: ORG, clinicLocationId: null, departmentId: null, role: role as never },
     ],

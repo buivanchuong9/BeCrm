@@ -12,6 +12,7 @@ import { TokenService } from './token.service';
 import { UsersRepository } from './users.repository';
 import { UserPreferencesRepository } from './user-preferences.repository';
 import { RefreshSessionsRepository } from './refresh-sessions.repository';
+import { LoginAuditService } from './login-audit.service';
 import { JwtStrategy } from '../../core/security/jwt.strategy';
 import { PasswordResetService } from './password-reset.service';
 import { AuditModule } from '../../core/audit/audit.module';
@@ -31,6 +32,7 @@ import { UserMembershipsService } from './user-memberships.service';
     UsersRepository,
     UserPreferencesRepository,
     RefreshSessionsRepository,
+    LoginAuditService,
     JwtStrategy,
     MfaService,
     StaffInvitationsService,

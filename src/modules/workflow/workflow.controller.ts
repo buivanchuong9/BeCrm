@@ -34,6 +34,7 @@ import {
 } from './dto/workflow-ad-hoc-task.dto';
 import { WorkflowTemplatesService } from './workflow-templates.service';
 import { WorkflowRuntimeService } from './workflow-runtime.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 function context(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
@@ -66,6 +67,7 @@ class EdgeRequest {
   @IsInt() @Min(1) rowVersion!: number;
 }
 
+@Portal('admin')
 @Controller({ path: 'workflow-templates', version: '1' })
 export class WorkflowTemplatesController {
   constructor(private readonly service: WorkflowTemplatesService) {}
@@ -119,6 +121,7 @@ export class WorkflowTemplatesController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'workflow-template-versions', version: '1' })
 export class WorkflowTemplateVersionsController {
   constructor(private readonly service: WorkflowTemplatesService) {}
@@ -233,6 +236,7 @@ export class WorkflowTemplateVersionsController {
   }
 }
 
+@Portal('admin')
 @Controller({ path: 'encounters', version: '1' })
 export class EncounterWorkflowController {
   constructor(private readonly runtime: WorkflowRuntimeService) {}
@@ -261,6 +265,7 @@ class InstanceQuery {
   @IsUUID() patientId!: string;
 }
 
+@Portal('admin')
 @Controller({ path: 'workflow-instances', version: '1' })
 export class WorkflowInstancesController {
   constructor(private readonly runtime: WorkflowRuntimeService) {}
@@ -368,6 +373,7 @@ class TaskQuery {
   @IsOptional() @IsString() urgency?: string;
 }
 
+@Portal('admin')
 @Controller({ path: 'workflow-tasks', version: '1' })
 export class WorkflowTasksController {
   constructor(private readonly runtime: WorkflowRuntimeService) {}

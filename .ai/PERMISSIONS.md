@@ -438,3 +438,15 @@ D1 lưu `portal` phía server trên `RefreshSession` (cột nullable mới), ref
 - Dùng lại `PatientsRepository.findVisibleById` (cùng module), không thêm quy tắc mới.
 - Phát hiện thêm, chưa sửa vì ngoài phạm vi hotfix: `CLINICIAN_ROLES` vẫn chứa `'admin'`, `'staff'` (không có trong enum, vô hại). Sẽ dọn khi hợp nhất `PatientAccessService` ở Phase 2.
 - Tài liệu Swagger sinh tự động (`endpoint-errors.generated.ts`, `docs/error-coverage.md`, `docs/openapi.json`) chưa được sinh lại; các endpoint allergies giờ có thêm 404/403/400 mà docs chưa phản ánh.
+
+### Phase 1 — cổng, token, đăng nhập, refresh, cookie, guard, audit (xong)
+Sai khác so với kế hoạch gốc (đã áp dụng, lý do ngắn):
+- Bản đồ cổng–vai trò đặt ở `src/core/security/portals.ts` (không phải `common/authorization`): `core/security/auth.types` và `jwt.strategy` cần nó, và `core` không được import `common`. Kiểu tên `PortalId` (decorator mới là `@Portal`).
+- `PortalOriginService` là nơi duy nhất đọc `Origin`; `PortalGuard` đứng ngay sau `JwtAuthGuard`; `PortalModule` là global.
+- Tiền tố audit: mã gốc **đã có** `auth.login`; nay thay `auth.mfa_`, `auth.login`, `auth.password_reset` bằng `auth.` để bao cả refresh/logout (mục 1.2 ghi "chưa có" là chưa chính xác).
+- Tên cookie dựng bởi `core/security/portal-cookies.ts` (một hàm). Có `__Secure-` khi `COOKIE_SECURE=true`.
+- CSRF guard bỏ ngoại lệ `localhost` ở dev: portal luôn so khớp chính xác theo `PORTAL_*_ORIGIN`. CORS vẫn dùng `FRONTEND_ORIGINS`.
+- `POST /auth/registrations` (tự đăng ký) chỉ chấp nhận Origin của cổng `user`, nếu không trả `PORTAL_MISMATCH`.
+- Phân loại `@Portal` hiện tại (gõ rõ trên từng controller): admin-only cho nhóm nhân viên thuần (users, owner/*, workflow, queue, doctor-decision, clinical-orders, medical-records ghi, audit/integrations/dashboard...), user-only cho `SelfAiEntitlementsController`, còn lại `user`+`admin` (policy theo vai trò/sở hữu quyết định tiếp). Phase 2 sẽ siết thêm nếu phát hiện lệch.
+- Phát hiện mới: email mời nhân viên và đặt lại mật khẩu dựng link từ `APP_PUBLIC_URL` (cổng user). Link kích hoạt nhân viên nên trỏ tới origin admin; chưa đổi vì thuộc cấu hình/triển khai.
+- Phát hiện mới: bản build FE dùng chung `VITE_API_BASE_URL=https://dermahealth.fitdnu.id.vn` cho cả hai host, nên cookie refresh của cổng admin nằm trên host API; vẫn tách theo tên và host-only nhưng FE admin nên gọi API cùng origin (qua nginx) nếu có thể.

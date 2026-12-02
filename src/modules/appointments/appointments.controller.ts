@@ -36,6 +36,7 @@ import { RescheduleAppointmentRequest } from './dto/reschedule-appointment.dto';
 import { MarkMissedRequest } from './dto/mark-missed.dto';
 import { RevokeCheckInTokenRequest } from './dto/revoke-check-in-token.dto';
 import { AppointmentsService } from './appointments.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 const STATUS_VALUES = ['upcoming', 'done', 'cancelled', 'missed'] as const;
 
@@ -59,6 +60,7 @@ function requestContext(req: Request) {
 }
 
 @ApiTags('appointments')
+@Portal('user', 'admin')
 @Controller({ path: 'appointments', version: '1' })
 export class AppointmentsController {
   constructor(private readonly appointmentsService: AppointmentsService) {}

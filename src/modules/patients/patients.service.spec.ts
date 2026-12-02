@@ -7,6 +7,7 @@ function principal(overrides: Partial<AuthenticatedPrincipal> = {}): Authenticat
     userId: 'user-a',
     email: 'a@example.com',
     displayName: 'User A',
+    portal: 'user',
     memberships: [
       {
         organizationId: 'org-1',

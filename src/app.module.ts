@@ -19,6 +19,8 @@ import { IdempotencyInterceptor } from './core/idempotency/idempotency.intercept
 import { createRequestId } from './core/http/request-id.middleware';
 import { CsrfOriginGuard } from './core/http/csrf-origin.guard';
 import { JwtAuthGuard } from './core/security/jwt-auth.guard';
+import { PortalGuard } from './core/security/portal.guard';
+import { PortalModule } from './core/security/portal.module';
 import { RolesGuard } from './common/authorization/roles.guard';
 import { AuthorizationModule } from './common/authorization/authorization.module';
 import { PermissionsGuard } from './common/authorization/permissions.guard';
@@ -110,6 +112,7 @@ import { DoctorsModule } from './modules/doctors/doctors.module';
     OutboxModule,
     IdempotencyModule,
     AuthorizationModule,
+    PortalModule,
 
     IdentityModule,
     OrganizationsModule,
@@ -134,6 +137,7 @@ import { DoctorsModule } from './modules/doctors/doctors.module';
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PortalGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
     { provide: APP_GUARD, useClass: CsrfOriginGuard },

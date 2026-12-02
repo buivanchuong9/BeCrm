@@ -15,12 +15,14 @@ import {
   SubmitIntakeResponseDto,
 } from './dto/responses/ai-assessment-response.dto';
 import { AiAssessmentService } from './ai-assessment.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 function requestContext(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
 }
 
 @ApiTags('ai-assessment')
+@Portal('user', 'admin')
 @Controller({ path: 'encounters', version: '1' })
 export class EncounterAiAssessmentController {
   constructor(private readonly aiAssessmentService: AiAssessmentService) {}
@@ -76,6 +78,7 @@ export class EncounterAiAssessmentController {
 }
 
 @ApiTags('ai-assessment')
+@Portal('user', 'admin')
 @Controller({ path: 'ai-assessments', version: '1' })
 export class AiAssessmentDetailController {
   constructor(private readonly aiAssessmentService: AiAssessmentService) {}

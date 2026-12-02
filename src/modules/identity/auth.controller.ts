@@ -36,11 +36,11 @@ import {
   PatientRegistrationResponseDto,
   StaffInvitationRegistrationResponseDto,
 } from './dto/responses/registration-response.dto';
-import {
-  REFRESH_COOKIE_NAME,
-  refreshCookieSecurityOptions,
-  refreshCookieSetOptions,
-} from './refresh-cookie.options';
+import { refreshCookieSecurityOptions, refreshCookieSetOptions } from './refresh-cookie.options';
+import { refreshCookieName } from '../../core/security/portal-cookies';
+import { PATIENT_PORTAL, PortalId } from '../../core/security/portals';
+import { PortalOriginService } from '../../core/security/portal-origin.service';
+import { defaultMessageFor } from '../../core/errors/error-codes';
 
 class ForgotPasswordRequest {
   @ApiProperty({ example: 'user@dermahealth.vn', format: 'email' })
@@ -75,6 +75,7 @@ export class AuthController {
     private readonly staffInvitations: StaffInvitationsService,
     private readonly tokenService: TokenService,
     private readonly policyEngine: PolicyEngineService,
+    private readonly portals: PortalOriginService,
   ) {}
 
   /**
@@ -149,6 +150,9 @@ export class AuthController {
       return { data: { mode: 'invited', ...invitation } };
     }
 
+    if (this.portals.fromRequest(req) !== PATIENT_PORTAL) {
+      throw new ForbiddenAppError('PORTAL_MISMATCH', defaultMessageFor('PORTAL_MISMATCH'));
+    }
     if (dto.role) {
       throw new ForbiddenAppError(
         'AUTH_FORBIDDEN',
@@ -180,7 +184,7 @@ export class AuthController {
       },
       context,
     );
-    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
+    this.setRefreshCookie(res, result.portal, result.refreshToken, result.refreshTokenExpiresAt);
     return { data: { mode: 'registered', ...this.toSessionResponse(result) } };
   }
 
@@ -219,11 +223,12 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.login(dto.email, dto.password, dto.rememberMe, {
+      portal: this.portals.fromRequest(req),
       ip: req.ip,
       userAgent: req.header('user-agent'),
       requestId: req.requestId,
     });
-    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
+    this.setRefreshCookie(res, result.portal, result.refreshToken, result.refreshTokenExpiresAt);
     return { data: this.toSessionResponse(result) };
   }
 
@@ -233,16 +238,18 @@ export class AuthController {
   @Post('session-refreshes')
   @HttpCode(HttpStatus.OK)
   async createSessionRefresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const rawToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    const portal = this.portals.fromRequest(req);
+    const rawToken = portal ? this.readRefreshCookie(req, portal) : undefined;
     if (!rawToken) {
       throw new UnauthorizedAppError('AUTH_SESSION_EXPIRED', 'Không có phiên đăng nhập nào đang hoạt động.');
     }
     const result = await this.authService.refresh(rawToken, true, {
+      portal,
       ip: req.ip,
       userAgent: req.header('user-agent'),
       requestId: req.requestId,
     });
-    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
+    this.setRefreshCookie(res, result.portal, result.refreshToken, result.refreshTokenExpiresAt);
     return { data: this.toSessionResponse(result) };
   }
 
@@ -255,11 +262,13 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const rawToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    const portal = this.portals.fromRequest(req);
+    if (!portal) return;
+    const rawToken = this.readRefreshCookie(req, portal);
     if (rawToken) {
-      await this.authService.logout(rawToken, false, req.requestId);
+      await this.authService.logout(rawToken, false, portal, req.requestId);
     }
-    this.clearRefreshCookie(res);
+    this.clearRefreshCookie(res, portal);
   }
 
   @Public()
@@ -288,19 +297,21 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const rawToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    const portal = this.portals.fromRequest(req);
+    if (!portal) return;
+    const rawToken = this.readRefreshCookie(req, portal);
     if (!rawToken) {
-      this.clearRefreshCookie(res);
+      this.clearRefreshCookie(res, portal);
       return;
     }
     if (dto.password !== undefined) {
-      const owner = await this.authService.findSessionOwnerPasswordHash(rawToken);
+      const owner = await this.authService.findSessionOwnerPasswordHash(rawToken, portal);
       if (!owner || !(await this.passwordService.verify(owner, dto.password))) {
         throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Mật khẩu không đúng.');
       }
     }
-    await this.authService.logout(rawToken, true, req.requestId);
-    this.clearRefreshCookie(res);
+    await this.authService.logout(rawToken, true, portal, req.requestId);
+    this.clearRefreshCookie(res, portal);
   }
 
   private toSessionResponse(result: LoginResult) {
@@ -313,13 +324,18 @@ export class AuthController {
     };
   }
 
-  private setRefreshCookie(res: Response, rawToken: string, expiresAt: Date) {
+  private readRefreshCookie(req: Request, portal: PortalId): string | undefined {
     const auth = this.config.get('auth', { infer: true });
-    res.cookie(REFRESH_COOKIE_NAME, rawToken, refreshCookieSetOptions(auth, expiresAt));
+    return req.cookies?.[refreshCookieName(portal, auth)];
   }
 
-  private clearRefreshCookie(res: Response) {
+  private setRefreshCookie(res: Response, portal: PortalId, rawToken: string, expiresAt: Date) {
     const auth = this.config.get('auth', { infer: true });
-    res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieSecurityOptions(auth));
+    res.cookie(refreshCookieName(portal, auth), rawToken, refreshCookieSetOptions(auth, expiresAt));
+  }
+
+  private clearRefreshCookie(res: Response, portal: PortalId) {
+    const auth = this.config.get('auth', { infer: true });
+    res.clearCookie(refreshCookieName(portal, auth), refreshCookieSecurityOptions(auth));
   }
 }

@@ -24,6 +24,7 @@ import { PatientResponseDto, PatientDetailResponseDto } from './dto/responses/pa
 import { UpdatePatientRequest } from './dto/update-patient.dto';
 import { CreateSelfPatientRequest } from './dto/create-self-patient.dto';
 import { PatientsService } from './patients.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 class ListPatientsQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
@@ -40,6 +41,7 @@ class ListPatientsQuery {
 }
 
 @ApiTags('patients')
+@Portal('user', 'admin')
 @Controller({ path: 'patients', version: '1' })
 export class PatientsController {
   constructor(private readonly patientsService: PatientsService) {}

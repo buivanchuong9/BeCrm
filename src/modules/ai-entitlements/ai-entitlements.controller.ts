@@ -15,6 +15,7 @@ import {
   DecideAiCommercialRequest,
 } from './dto/ai-entitlement.dto';
 import { AiEntitlementsService } from './ai-entitlements.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 const requestContext = (request: Request) => ({
   requestId: request.requestId,
@@ -24,6 +25,7 @@ const requestContext = (request: Request) => ({
 
 @ApiTags('ai-entitlements')
 @ApiBearerAuth()
+@Portal('user')
 @Controller({ path: 'patients/me/ai-entitlement', version: '1' })
 export class SelfAiEntitlementsController {
   constructor(private readonly entitlements: AiEntitlementsService) {}
@@ -60,6 +62,7 @@ export class SelfAiEntitlementsController {
 @ApiTags('ai-entitlements')
 @ApiBearerAuth()
 @Roles('super_administrator', 'system_administrator', 'medical_administrator')
+@Portal('admin')
 @Controller({ path: 'ai-commercial-requests', version: '1' })
 export class AiCommercialRequestsController {
   constructor(private readonly entitlements: AiEntitlementsService) {}

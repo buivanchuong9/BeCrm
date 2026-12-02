@@ -20,11 +20,13 @@ import {
   DecideDangerousActionRequest,
   ProposeDangerousActionRequest,
 } from './dto/owner-governance.dto';
+import { Portal } from '../../core/security/portal.decorator';
 
 /** Permission model box 2, "Tác vụ cực nguy hiểm: cần 2/4" — see
  * DangerousActionsService for the quorum mechanics and each action's
  * executor. */
 @ApiTags('owner-dangerous-actions')
+@Portal('admin')
 @Controller({ path: 'owner/dangerous-actions', version: '1' })
 export class DangerousActionsController {
   constructor(private readonly dangerousActions: DangerousActionsService) {}

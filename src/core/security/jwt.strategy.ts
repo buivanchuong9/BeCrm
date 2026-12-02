@@ -5,6 +5,8 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Request } from 'express';
 import { AccessTokenClaims, AuthenticatedPrincipal } from './auth.types';
 import { AppConfiguration } from '../configuration/configuration';
+import { UnauthorizedAppError } from '../errors/app-error';
+import { principalFromClaims } from './principal';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -33,11 +35,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   validate(payload: AccessTokenClaims): AuthenticatedPrincipal {
-    return {
-      userId: payload.sub,
-      email: payload.email,
-      displayName: payload.displayName,
-      memberships: payload.memberships,
-    };
+    const principal = principalFromClaims(payload);
+    if (!principal) {
+      throw new UnauthorizedAppError(
+        'AUTH_TOKEN_INVALID',
+        'Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
+      );
+    }
+    return principal;
   }
 }

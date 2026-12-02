@@ -30,6 +30,7 @@ import {
   LesionTimelineQuery,
 } from './dto/lesion-tracking.dto';
 import { LesionTrackingService } from './lesion-tracking.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 const context = (request: Request) => ({
   requestId: request.requestId,
@@ -39,6 +40,7 @@ const context = (request: Request) => ({
 
 @ApiTags('derma-timeline')
 @ApiBearerAuth()
+@Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId', version: '1' })
 export class PatientLesionsController {
   constructor(private readonly service: LesionTrackingService) {}
@@ -83,6 +85,7 @@ export class PatientLesionsController {
 
 @ApiTags('derma-timeline')
 @ApiBearerAuth()
+@Portal('user', 'admin')
 @Controller({ path: 'lesions', version: '1' })
 export class LesionsController {
   constructor(private readonly service: LesionTrackingService) {}
@@ -153,6 +156,7 @@ export class LesionsController {
 
 @ApiTags('derma-timeline')
 @ApiBearerAuth()
+@Portal('user', 'admin')
 @Controller({ path: 'observations', version: '1' })
 export class LesionObservationsController {
   constructor(private readonly service: LesionTrackingService) {}
@@ -172,6 +176,7 @@ export class LesionObservationsController {
 
 @ApiTags('derma-timeline')
 @ApiBearerAuth()
+@Portal('user', 'admin')
 @Controller({ path: 'comparisons', version: '1' })
 export class LesionComparisonsController {
   constructor(private readonly service: LesionTrackingService) {}

@@ -37,6 +37,7 @@ import {
   ScheduleExceptionDeletedResponseDto,
   ScheduleExceptionResponseDto,
 } from './dto/responses/practitioner-schedule-response.dto';
+import { Portal } from '../../core/security/portal.decorator';
 
 class ClinicLocationScopedQuery {
   @IsUUID() clinicLocationId!: string;
@@ -47,6 +48,7 @@ function requestContext(req: Request) {
 }
 
 @ApiTags('practitioners')
+@Portal('user', 'admin')
 @Controller({ path: 'practitioners', version: '1' })
 export class PractitionersController {
   constructor(private readonly practitioners: PractitionersService) {}
@@ -165,6 +167,7 @@ export class PractitionersController {
 }
 
 @ApiTags('doctors')
+@Portal('user', 'admin')
 @Controller({ path: 'doctors', version: '1' })
 export class DoctorsController {
   constructor(private readonly practitioners: PractitionersService) {}

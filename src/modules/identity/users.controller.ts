@@ -36,6 +36,7 @@ import { UserPreferencesRepository } from './user-preferences.repository';
 import { StaffInvitationsService } from './staff-invitations.service';
 import { AssignUserRoleRequest } from './dto/assign-user-role.dto';
 import { UserMembershipsService } from './user-memberships.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 class ListUsersQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
@@ -54,6 +55,7 @@ class ListUsersQuery {
  * account-creation endpoint — not here, so there is exactly one place a
  * new account (of any kind) comes into existence. */
 @ApiTags('users')
+@Portal('admin')
 @Controller({ path: 'users', version: '1' })
 export class UsersController {
   constructor(

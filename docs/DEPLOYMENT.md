@@ -110,7 +110,9 @@ NODE_ENV=production
 PORT=3000
 API_BASE_PATH=/api/v1
 
-FRONTEND_ORIGINS=https://dermahealth.fitdnu.id.vn
+FRONTEND_ORIGINS=https://dermahealth.fitdnu.id.vn,https://admin-dermahealth.fitdnu.id.vn
+PORTAL_USER_ORIGIN=https://dermahealth.fitdnu.id.vn
+PORTAL_ADMIN_ORIGIN=https://admin-dermahealth.fitdnu.id.vn
 APP_PUBLIC_URL=https://dermahealth.fitdnu.id.vn
 REQUEST_BODY_LIMIT=1mb
 TRUST_PROXY_HOPS=1
@@ -130,7 +132,7 @@ ACCESS_TOKEN_TTL=10m
 REFRESH_TOKEN_TTL=30d
 REFRESH_TOKEN_TTL_NOT_REMEMBERED=24h
 
-COOKIE_DOMAIN=dermahealth.fitdnu.id.vn
+# COOKIE_DOMAIN must NOT be set: refresh cookies are host-only, one per portal.
 COOKIE_SECURE=true
 COOKIE_SAME_SITE=strict
 

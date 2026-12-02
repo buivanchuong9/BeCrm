@@ -18,11 +18,13 @@ import { RequirePermission } from '../../common/authorization/require-permission
 import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 import { FeatureFlagsService } from '../../common/authorization/feature-flags.service';
 import { SetFeatureFlagOverrideRequest } from './dto/owner-governance.dto';
+import { Portal } from '../../core/security/portal.decorator';
 
 /** Owner surface for the "Feature Flag" box of the authorization decision.
  * Global defaults are initialized (see feature-flags.catalog.ts); an Owner only
  * ever edits per-organization overrides here, never the platform default. */
 @ApiTags('owner-feature-flags')
+@Portal('admin')
 @Controller({ path: 'owner/feature-flags', version: '1' })
 export class FeatureFlagsController {
   constructor(private readonly featureFlags: FeatureFlagsService) {}

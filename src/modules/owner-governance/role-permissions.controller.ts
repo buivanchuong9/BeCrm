@@ -19,8 +19,10 @@ import { RequirePermission } from '../../common/authorization/require-permission
 import { PERMISSIONS, PERMISSION_CATALOG } from '../../common/authorization/permissions.catalog';
 import { RolePermissionsService } from './role-permissions.service';
 import { GrantRolePermissionRequest } from './dto/owner-governance.dto';
+import { Portal } from '../../core/security/portal.decorator';
 
 @ApiTags('owner-role-permissions')
+@Portal('admin')
 @Controller({ path: 'owner/role-permissions', version: '1' })
 export class RolePermissionsController {
   constructor(private readonly rolePermissions: RolePermissionsService) {}

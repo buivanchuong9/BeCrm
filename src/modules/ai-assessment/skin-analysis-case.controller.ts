@@ -26,6 +26,7 @@ import { SkinAnalysisCaseResponseDto } from './dto/responses/skin-analysis-case-
 import { ReviewSkinCaseRequest } from './dto/review-skin-case.dto';
 import { SkinAnalysisCaseService, SkinCaseFiles } from './skin-analysis-case.service';
 import { IsOptional, IsUUID } from 'class-validator';
+import { Portal } from '../../core/security/portal.decorator';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
@@ -36,6 +37,7 @@ class ListSkinCasesQuery {
 
 @ApiTags('ai-assessment')
 @ApiBearerAuth()
+@Portal('user', 'admin')
 @Controller({ path: 'ai/skin-analysis-cases', version: '1' })
 export class SkinAnalysisCaseController {
   constructor(private readonly cases: SkinAnalysisCaseService) {}

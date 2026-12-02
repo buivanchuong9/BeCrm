@@ -7,6 +7,8 @@ import {
   AuthenticatedPrincipal,
   MembershipScope,
 } from '../../core/security/auth.types';
+import { PortalId } from '../../core/security/portals';
+import { principalFromClaims } from '../../core/security/principal';
 import { AppConfiguration } from '../../core/configuration/configuration';
 
 export interface IssuedAccessToken {
@@ -31,10 +33,11 @@ export class TokenService {
     userId: string,
     email: string,
     displayName: string,
+    portal: PortalId,
     memberships: MembershipScope[],
   ): IssuedAccessToken {
     const auth = this.config.get('auth', { infer: true });
-    const claims: Omit<AccessTokenClaims, 'sub'> = { email, displayName, memberships };
+    const claims: Omit<AccessTokenClaims, 'sub'> = { email, displayName, portal, memberships };
     const token = this.jwtService.sign(claims, {
       subject: userId,
       algorithm: 'RS256',
@@ -59,12 +62,7 @@ export class TokenService {
         algorithms: ['RS256'],
         publicKey: auth.accessTokenPublicKey,
       } as never);
-      return {
-        userId: claims.sub,
-        email: claims.email,
-        displayName: claims.displayName,
-        memberships: claims.memberships,
-      };
+      return principalFromClaims(claims);
     } catch {
       return null;
     }

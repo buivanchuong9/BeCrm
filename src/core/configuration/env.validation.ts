@@ -11,6 +11,8 @@ export const envSchema = z.object({
   API_BASE_PATH: z.string().min(1).default('/api/v1'),
 
   FRONTEND_ORIGINS: z.string().min(1),
+  PORTAL_USER_ORIGIN: z.string().min(1),
+  PORTAL_ADMIN_ORIGIN: z.string().min(1),
   APP_PUBLIC_URL: z.string().url(),
   REQUEST_BODY_LIMIT: z
     .string()
@@ -75,6 +77,45 @@ export const envSchema = z.object({
 
 export type EnvConfig = z.infer<typeof envSchema>;
 
+function assertValidOrigin(name: string, origin: string, isProduction: boolean): void {
+  let url: URL;
+  try {
+    url = new URL(origin);
+  } catch {
+    throw new Error(`Invalid environment configuration: ${name} contains invalid URL: ${origin}`);
+  }
+  if (url.origin !== origin || !['http:', 'https:'].includes(url.protocol)) {
+    throw new Error(`Invalid environment configuration: ${name} must contain origins only: ${origin}`);
+  }
+  if (isProduction && url.protocol !== 'https:') {
+    throw new Error(
+      `Invalid environment configuration: production origin in ${name} must use HTTPS: ${origin}`,
+    );
+  }
+}
+
+function assertValidPortalOrigins(
+  env: Pick<EnvConfig, 'PORTAL_USER_ORIGIN' | 'PORTAL_ADMIN_ORIGIN'>,
+  frontendOrigins: readonly string[],
+  isProduction: boolean,
+): void {
+  const portals = {
+    PORTAL_USER_ORIGIN: env.PORTAL_USER_ORIGIN,
+    PORTAL_ADMIN_ORIGIN: env.PORTAL_ADMIN_ORIGIN,
+  };
+  for (const [name, origin] of Object.entries(portals)) {
+    assertValidOrigin(name, origin, isProduction);
+    if (!frontendOrigins.includes(origin)) {
+      throw new Error(`Invalid environment configuration: ${name} must also be listed in FRONTEND_ORIGINS`);
+    }
+  }
+  if (env.PORTAL_USER_ORIGIN === env.PORTAL_ADMIN_ORIGIN) {
+    throw new Error(
+      'Invalid environment configuration: PORTAL_USER_ORIGIN and PORTAL_ADMIN_ORIGIN must differ',
+    );
+  }
+}
+
 export function validateEnv(raw: Record<string, unknown>): EnvConfig {
   const parsed = envSchema.safeParse(raw);
   if (!parsed.success) {
@@ -83,26 +124,16 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
       .join('; ');
     throw new Error(`Invalid environment configuration: ${issues}`);
   }
+  const isProduction = parsed.data.NODE_ENV === 'production';
   const origins = parsed.data.FRONTEND_ORIGINS.split(',').map((origin) => origin.trim());
   for (const origin of origins) {
-    let url: URL;
-    try {
-      url = new URL(origin);
-    } catch {
-      throw new Error(
-        `Invalid environment configuration: FRONTEND_ORIGINS contains invalid URL: ${origin}`,
-      );
-    }
-    if (url.origin !== origin || !['http:', 'https:'].includes(url.protocol)) {
-      throw new Error(
-        `Invalid environment configuration: FRONTEND_ORIGINS must contain origins only: ${origin}`,
-      );
-    }
-    if (parsed.data.NODE_ENV === 'production' && url.protocol !== 'https:') {
-      throw new Error(
-        `Invalid environment configuration: production frontend origin must use HTTPS: ${origin}`,
-      );
-    }
+    assertValidOrigin('FRONTEND_ORIGINS', origin, isProduction);
+  }
+  assertValidPortalOrigins(parsed.data, origins, isProduction);
+  if (parsed.data.COOKIE_DOMAIN) {
+    throw new Error(
+      'Invalid environment configuration: COOKIE_DOMAIN must not be set — refresh cookies are host-only so the two portals can never share a session.',
+    );
   }
   if (parsed.data.COOKIE_SAME_SITE === 'none' && !parsed.data.COOKIE_SECURE) {
     throw new Error(

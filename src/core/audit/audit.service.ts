@@ -43,12 +43,12 @@ const NEVER_SUPPRESSED_PREFIXES = [
   // covered separately from the internal 'break_glass.' actions above.
   'BREAK_GLASS_',
   'dangerous_action.',
-  'auth.mfa_',
+  // Every authentication event (login, refresh, logout, MFA, password reset)
+  // must survive an audit suspension.
+  'auth.',
   'feature_flag.',
   'role_permission.',
   'staff_invitation.',
-  'auth.login',
-  'auth.password_reset',
   // Longitudinal lesion records and suspected adverse events are clinical
   // evidence. Their audit trail must remain available even while routine
   // operational auditing is temporarily suspended.

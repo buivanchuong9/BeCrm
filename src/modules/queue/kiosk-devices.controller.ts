@@ -27,12 +27,14 @@ import {
 } from './dto/responses/kiosk-device-response.dto';
 import { RegisterKioskDeviceRequest } from './dto/register-kiosk-device.dto';
 import { KioskDevicesService } from './kiosk-devices.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 class ListKioskDevicesQuery {
   @IsOptional() @IsUUID() clinicLocationId?: string;
 }
 
 @ApiTags('kiosk-devices')
+@Portal('admin')
 @Controller({ path: 'kiosk-devices', version: '1' })
 export class KioskDevicesController {
   constructor(private readonly kioskDevicesService: KioskDevicesService) {}

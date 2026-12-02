@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { UnauthorizedAppError } from '../../core/errors/app-error';
 import { AuditService } from '../../core/audit/audit.service';
+import {
+  PortalId,
+  filterMembershipsForPortal,
+  isPortalId,
+} from '../../core/security/portals';
+import { LoginAuditService, LoginFailureCategory } from './login-audit.service';
 import { PasswordService } from './password.service';
 import { TokenService, hashRefreshToken } from './token.service';
 import { UsersRepository, UserWithMemberships } from './users.repository';
@@ -10,7 +16,34 @@ import { RefreshSessionsRepository, DeviceContext } from './refresh-sessions.rep
 const FAILED_LOGIN_LOCK_THRESHOLD = 5;
 const FAILED_LOGIN_LOCK_MINUTES = 2;
 
+/** Every sign-in refusal returns exactly this, whatever the real reason. */
+function invalidCredentials(): UnauthorizedAppError {
+  return new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
+}
+
+function sessionExpired(): UnauthorizedAppError {
+  return new UnauthorizedAppError(
+    'AUTH_SESSION_EXPIRED',
+    'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  );
+}
+
+/** Reason to refuse before the password is even compared, or null to proceed. */
+function preflightFailure(
+  user: UserWithMemberships | null,
+  portal: PortalId | null,
+): LoginFailureCategory | null {
+  if (portal === null) return 'invalid_origin';
+  if (!user) return 'unknown_account';
+  if (!user.passwordHash || user.status !== 'active') return 'inactive_account';
+  if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) return 'locked';
+  return null;
+}
+
+type RequestContext = DeviceContext & { requestId?: string };
+
 export interface LoginResult {
+  portal: PortalId;
   accessToken: string;
   accessTokenExpiresInSeconds: number;
   refreshToken: string;
@@ -26,89 +59,71 @@ export class AuthService {
     private readonly passwordService: PasswordService,
     private readonly tokenService: TokenService,
     private readonly audit: AuditService,
+    private readonly loginAudit: LoginAuditService,
   ) {}
 
   async login(
     email: string,
     password: string,
     remember: boolean,
-    context: DeviceContext & { requestId?: string },
+    context: RequestContext & { portal: PortalId | null },
   ): Promise<LoginResult> {
+    const { portal, ...device } = context;
     const user = await this.users.findByEmailWithMemberships(email.toLowerCase());
+    const refused = (category: LoginFailureCategory) =>
+      this.loginAudit.record({ portal, userId: user?.id ?? null, email, category, context: device });
 
-    // Generic error for unknown email, wrong password, or non-active status — never
-    // reveal which case occurred (spec section 28: "Login uses generic error").
-    if (!user || !user.passwordHash || user.status !== 'active') {
-      // SECURITY FIX: perform the same argon2id-cost work this branch used to
-      // skip entirely, so this response takes comparable time to the "known
-      // email, wrong password" branch below — otherwise the two are
-      // distinguishable by timing alone, letting an attacker enumerate valid
-      // emails despite the identical response body.
+    // Every refusal is the same generic error (spec section 28: "Login uses
+    // generic error"); the real reason only reaches the audit log.
+    const early = preflightFailure(user, portal);
+    if (early || !user || !user.passwordHash || !portal) {
+      // SECURITY: do the same argon2id-cost work these branches would otherwise
+      // skip, so a refusal takes comparable time to a wrong password — otherwise
+      // the branches are distinguishable by timing despite identical bodies.
       await this.passwordService.verifyDummy(password);
-      await this.audit.write({
-        actorId: user?.id ?? null,
-        action: 'auth.login.failed',
-        resourceType: 'user',
-        resourceId: user?.id ?? null,
-        result: 'denied',
-        ip: context.ip ?? null,
-        userAgent: context.userAgent ?? null,
-        requestId: context.requestId ?? null,
-      });
-      throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
+      await refused(early ?? 'unknown_account');
+      throw invalidCredentials();
     }
 
-    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
-      throw new UnauthorizedAppError(
-        'AUTH_ACCOUNT_LOCKED',
-        'Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.',
-      );
-    }
-
-    const passwordValid = await this.passwordService.verify(user.passwordHash, password);
-    if (!passwordValid) {
+    if (!(await this.passwordService.verify(user.passwordHash, password))) {
       await this.users.registerFailedLogin(
         user.id,
         FAILED_LOGIN_LOCK_THRESHOLD,
         FAILED_LOGIN_LOCK_MINUTES,
       );
-      await this.audit.write({
-        actorId: user.id,
-        action: 'auth.login.failed',
-        resourceType: 'user',
-        resourceId: user.id,
-        result: 'denied',
-        ip: context.ip ?? null,
-        userAgent: context.userAgent ?? null,
-        requestId: context.requestId ?? null,
-      });
-      throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
+      await refused('bad_password');
+      throw invalidCredentials();
+    }
+
+    // Wrong-portal attempts do not touch the failed-login counter: the password
+    // was right, so counting them would only let someone lock a real user out.
+    const memberships = filterMembershipsForPortal(this.users.toMembershipScopes(user), portal);
+    if (memberships.length === 0) {
+      await refused('portal_role_mismatch');
+      throw invalidCredentials();
     }
 
     await this.users.resetFailedLogin(user.id);
 
-    const memberships = this.users.toMembershipScopes(user);
     const accessToken = this.tokenService.signAccessToken(
       user.id,
       user.email,
       user.displayName,
+      portal,
       memberships,
     );
     const refreshToken = this.tokenService.issueRefreshToken(remember);
-    await this.refreshSessions.createFamily(user.id, refreshToken, context);
-
-    await this.audit.write({
-      actorId: user.id,
-      action: 'auth.login.success',
-      resourceType: 'user',
-      resourceId: user.id,
-      result: 'success',
-      ip: context.ip ?? null,
-      userAgent: context.userAgent ?? null,
-      requestId: context.requestId ?? null,
+    await this.refreshSessions.createFamily(user.id, portal, refreshToken, device);
+    await this.loginAudit.record({
+      portal,
+      userId: user.id,
+      email,
+      category: 'success',
+      context: device,
     });
 
     return {
+      portal,
       accessToken: accessToken.token,
       accessTokenExpiresInSeconds: accessToken.expiresInSeconds,
       refreshToken: refreshToken.rawToken,
@@ -120,16 +135,14 @@ export class AuthService {
   async refresh(
     rawRefreshToken: string,
     remember: boolean,
-    context: DeviceContext & { requestId?: string },
+    context: RequestContext & { portal: PortalId | null },
   ): Promise<LoginResult> {
+    const { portal: requestPortal, ...device } = context;
     const tokenHash = hashRefreshToken(rawRefreshToken);
     const session = await this.refreshSessions.findByTokenHash(tokenHash);
 
     if (!session) {
-      throw new UnauthorizedAppError(
-        'AUTH_SESSION_EXPIRED',
-        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-      );
+      throw sessionExpired();
     }
 
     if (session.revokedAt) {
@@ -141,9 +154,9 @@ export class AuthService {
         resourceType: 'refresh_session',
         resourceId: session.id,
         result: 'denied',
-        ip: context.ip ?? null,
-        userAgent: context.userAgent ?? null,
-        requestId: context.requestId ?? null,
+        ip: device.ip ?? null,
+        userAgent: device.userAgent ?? null,
+        requestId: device.requestId ?? null,
       });
       throw new UnauthorizedAppError(
         'AUTH_REFRESH_REUSED',
@@ -152,19 +165,43 @@ export class AuthService {
     }
 
     if (session.expiresAt.getTime() < Date.now()) {
-      throw new UnauthorizedAppError(
-        'AUTH_SESSION_EXPIRED',
-        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      throw sessionExpired();
+    }
+
+    // The portal is fixed when the session is created and can never change. A
+    // session without one predates portals; one presented from the other portal
+    // is suspicious. Both end the whole family.
+    const portal = isPortalId(session.portal) ? session.portal : null;
+    if (portal === null || portal !== requestPortal) {
+      await this.refreshSessions.revokeFamily(
+        session.familyId,
+        portal === null ? 'portal_unbound' : 'portal_mismatch',
       );
+      await this.audit.write({
+        actorId: session.userId,
+        action: 'auth.refresh.portal_denied',
+        resourceType: 'refresh_session',
+        resourceId: session.id,
+        result: 'denied',
+        reason: portal === null ? 'portal_unbound' : 'portal_mismatch',
+        afterRedacted: { sessionPortal: portal, requestPortal },
+        ip: device.ip ?? null,
+        userAgent: device.userAgent ?? null,
+        requestId: device.requestId ?? null,
+      });
+      throw sessionExpired();
     }
 
     const user = await this.users.findByIdWithMemberships(session.userId);
     if (!user || user.status !== 'active') {
       await this.refreshSessions.revoke(session.id, 'user_inactive');
-      throw new UnauthorizedAppError(
-        'AUTH_SESSION_EXPIRED',
-        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-      );
+      throw sessionExpired();
+    }
+    // Roles may have changed since sign-in: always re-derive them from the database.
+    const memberships = filterMembershipsForPortal(this.users.toMembershipScopes(user), portal);
+    if (memberships.length === 0) {
+      await this.refreshSessions.revoke(session.id, 'no_roles_for_portal');
+      throw sessionExpired();
     }
 
     // SECURITY FIX: rotation must be atomic. Previously this created the new
@@ -187,9 +224,9 @@ export class AuthService {
         resourceId: session.id,
         result: 'denied',
         reason: 'concurrent_rotation_race',
-        ip: context.ip ?? null,
-        userAgent: context.userAgent ?? null,
-        requestId: context.requestId ?? null,
+        ip: device.ip ?? null,
+        userAgent: device.userAgent ?? null,
+        requestId: device.requestId ?? null,
       });
       throw new UnauthorizedAppError(
         'AUTH_REFRESH_REUSED',
@@ -197,23 +234,25 @@ export class AuthService {
       );
     }
 
-    const memberships = this.users.toMembershipScopes(user);
     const accessToken = this.tokenService.signAccessToken(
       user.id,
       user.email,
       user.displayName,
+      portal,
       memberships,
     );
     const newRefreshToken = this.tokenService.issueRefreshToken(remember);
     await this.refreshSessions.createInFamily(
       newSessionId,
       user.id,
+      portal,
       session.familyId,
       newRefreshToken,
-      context,
+      device,
     );
 
     return {
+      portal,
       accessToken: accessToken.token,
       accessTokenExpiresInSeconds: accessToken.expiresInSeconds,
       refreshToken: newRefreshToken.rawToken,
@@ -222,10 +261,16 @@ export class AuthService {
     };
   }
 
-  async logout(rawRefreshToken: string, allDevices: boolean, requestId?: string): Promise<void> {
+  async logout(
+    rawRefreshToken: string,
+    allDevices: boolean,
+    portal: PortalId,
+    requestId?: string,
+  ): Promise<void> {
     const tokenHash = hashRefreshToken(rawRefreshToken);
     const session = await this.refreshSessions.findByTokenHash(tokenHash);
-    if (!session) {
+    // A portal can only end its own sessions.
+    if (!session || session.portal !== portal) {
       return;
     }
     if (allDevices) {
@@ -244,9 +289,12 @@ export class AuthService {
   }
 
   /** Used only by DELETE /auth/sessions' optional password re-confirmation. */
-  async findSessionOwnerPasswordHash(rawRefreshToken: string): Promise<string | null> {
+  async findSessionOwnerPasswordHash(
+    rawRefreshToken: string,
+    portal: PortalId,
+  ): Promise<string | null> {
     const session = await this.refreshSessions.findByTokenHash(hashRefreshToken(rawRefreshToken));
-    if (!session) return null;
+    if (!session || session.portal !== portal) return null;
     const user = await this.users.findByIdWithMemberships(session.userId);
     return user?.passwordHash ?? null;
   }

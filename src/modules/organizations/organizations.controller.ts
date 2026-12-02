@@ -7,6 +7,7 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ApiOkListEnvelope } from '../../core/http/api-envelope.decorator';
 import { OrganizationsService } from './organizations.service';
 import { OrganizationResponseDto } from './dto/organization-response.dto';
+import { Portal } from '../../core/security/portal.decorator';
 
 class ListOrganizationsQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
@@ -15,6 +16,7 @@ class ListOrganizationsQuery {
 }
 
 @ApiTags('organizations')
+@Portal('user', 'admin')
 @Controller({ path: 'organizations', version: '1' })
 export class OrganizationsController {
   constructor(private readonly organizationsService: OrganizationsService) {}

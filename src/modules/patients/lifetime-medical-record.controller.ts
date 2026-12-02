@@ -26,8 +26,10 @@ import {
   CreateCurrentMedicationDto,
   UpdateCurrentMedicationDto,
 } from './dto/create-current-medication.dto';
+import { Portal } from '../../core/security/portal.decorator';
 
 @ApiTags('patients')
+@Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId', version: '1' })
 export class LifetimeMedicalRecordController {
   constructor(private readonly service: LifetimeMedicalRecordService) {}

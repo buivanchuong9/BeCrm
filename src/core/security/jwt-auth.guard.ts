@@ -33,6 +33,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
    * - AUTH_TOKEN_INVALID: token sai chữ ký/định dạng.
    */
   handleRequest<TUser>(err: unknown, user: TUser | false, info?: unknown): TUser {
+    if (err instanceof UnauthorizedAppError) throw err;
     if (err || !user) {
       const name = (info as { name?: string } | undefined)?.name;
       const message = (info as { message?: string } | undefined)?.message;

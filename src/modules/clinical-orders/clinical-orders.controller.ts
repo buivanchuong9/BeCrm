@@ -18,12 +18,14 @@ import {
   ClinicalResultResponseDto,
 } from './dto/responses/clinical-order-response.dto';
 import { ClinicalOrdersService } from './clinical-orders.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 function requestContext(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
 }
 
 @ApiTags('clinical-orders')
+@Portal('admin')
 @Controller({ path: 'encounters', version: '1' })
 export class EncounterClinicalOrdersController {
   constructor(private readonly clinicalOrdersService: ClinicalOrdersService) {}
@@ -51,6 +53,7 @@ export class EncounterClinicalOrdersController {
 }
 
 @ApiTags('clinical-orders')
+@Portal('admin')
 @Controller({ path: 'clinical-orders', version: '1' })
 export class ClinicalOrdersController {
   constructor(private readonly clinicalOrdersService: ClinicalOrdersService) {}

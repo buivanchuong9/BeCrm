@@ -14,6 +14,7 @@ import { UsersRepository, UserWithMemberships } from './users.repository';
 import { RefreshSessionsRepository, DeviceContext } from './refresh-sessions.repository';
 import { LoginResult } from './auth.service';
 import { RegisterPatientRequest } from './dto/register-patient.dto';
+import { PATIENT_PORTAL, filterMembershipsForPortal } from '../../core/security/portals';
 
 @Injectable()
 export class RegistrationService {
@@ -149,17 +150,22 @@ export class RegistrationService {
     user: UserWithMemberships,
     context: DeviceContext & { requestId?: string },
   ): Promise<LoginResult> {
-    const memberships = this.users.toMembershipScopes(user);
+    const memberships = filterMembershipsForPortal(
+      this.users.toMembershipScopes(user),
+      PATIENT_PORTAL,
+    );
     const accessToken = this.tokenService.signAccessToken(
       user.id,
       user.email,
       user.displayName,
+      PATIENT_PORTAL,
       memberships,
     );
     const refreshToken = this.tokenService.issueRefreshToken(false);
-    await this.refreshSessions.createFamily(user.id, refreshToken, context);
+    await this.refreshSessions.createFamily(user.id, PATIENT_PORTAL, refreshToken, context);
 
     return {
+      portal: PATIENT_PORTAL,
       accessToken: accessToken.token,
       accessTokenExpiresInSeconds: accessToken.expiresInSeconds,
       refreshToken: refreshToken.rawToken,

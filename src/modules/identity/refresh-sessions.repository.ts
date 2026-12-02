@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../core/database/prisma.service';
+import { PortalId } from '../../core/security/portals';
 import { IssuedRefreshToken } from './token.service';
 
 export interface DeviceContext {
@@ -13,10 +14,16 @@ export interface DeviceContext {
 export class RefreshSessionsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  createFamily(userId: string, issued: IssuedRefreshToken, context: DeviceContext) {
+  createFamily(
+    userId: string,
+    portal: PortalId,
+    issued: IssuedRefreshToken,
+    context: DeviceContext,
+  ) {
     return this.prisma.refreshSession.create({
       data: {
         userId,
+        portal,
         familyId: randomUUID(),
         tokenHash: issued.tokenHash,
         expiresAt: issued.expiresAt,
@@ -34,6 +41,7 @@ export class RefreshSessionsRepository {
   createInFamily(
     id: string,
     userId: string,
+    portal: PortalId,
     familyId: string,
     issued: IssuedRefreshToken,
     context: DeviceContext,
@@ -42,6 +50,7 @@ export class RefreshSessionsRepository {
       data: {
         id,
         userId,
+        portal,
         familyId,
         tokenHash: issued.tokenHash,
         expiresAt: issued.expiresAt,

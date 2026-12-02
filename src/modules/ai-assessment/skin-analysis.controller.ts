@@ -1,8 +1,10 @@
 import { Controller, GoneException, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiGoneResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Portal } from '../../core/security/portal.decorator';
 
 @ApiTags('ai-assessment')
 @ApiBearerAuth()
+@Portal('user', 'admin')
 @Controller({ path: 'ai/skin-analysis', version: '1' })
 export class SkinAnalysisController {
   @Post()

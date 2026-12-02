@@ -16,6 +16,7 @@ import {
   NotificationResponseDto,
   UnreadNotificationCountResponseDto,
 } from '../responses/notification-response.dto';
+import { Portal } from '../../../../core/security/portal.decorator';
 
 const requestContext = (req: Request) => ({
   requestId: req.requestId,
@@ -31,6 +32,7 @@ const requestContext = (req: Request) => ({
  * silently "fixed" to 200.
  */
 @ApiTags('notifications')
+@Portal('user', 'admin')
 @Controller({ path: 'notifications', version: '1' })
 export class NotificationsController {
   constructor(

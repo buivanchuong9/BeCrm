@@ -20,8 +20,10 @@ import {
   EnterInErrorDto,
 } from './dto/allergy.dto';
 import { AllergiesService } from './allergies.service';
+import { Portal } from '../../core/security/portal.decorator';
 
 @ApiTags('patients')
+@Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId/allergies', version: '1' })
 export class AllergiesController {
   constructor(private readonly service: AllergiesService) {}
@@ -90,6 +92,7 @@ export class AllergiesController {
 }
 
 @ApiTags('patients')
+@Portal('user', 'admin')
 @Controller({ path: 'patients/:patientId/allergy-knowledge-assessments', version: '1' })
 export class AllergyKnowledgeAssessmentController {
   constructor(private readonly service: AllergiesService) {}
