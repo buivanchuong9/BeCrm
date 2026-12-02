@@ -472,3 +472,36 @@ Sai khác so với kế hoạch gốc (đã áp dụng, lý do ngắn):
 Skill `security-audit` cài thủ công từ cloudflare/security-audit-skill@c1c8a8c (sao chép thư mục `skills/security-audit` vào `~/.claude/skills`, không dùng gói npm trung gian). Chạy profile `quick`, phạm vi hẹp, chỉ đọc mã (máy không có sandbox nên không thực thi mã đích). Hồ sơ: `~/audits/dermahealth-be/run-1`. Run **chưa hoàn tất**: không có agent xác minh độc lập.
 Đã sửa (6, mỗi mục có test hồi quy): link đặt lại mật khẩu lộ qua `GET /notifications`; "end all sessions" chỉ thu hồi một family; `owner/feature-flags` và `owner/break-glass` không ràng buộc tổ chức; `workflow activate`/`protocolRef` nhận template của tổ chức khác; `POST /audit/client-events` giả mạo được sự kiện máy chủ; `primaryDoctorId` không kiểm tra.
 Chưa sửa, cần thêm thông tin: integrations không có cột tổ chức; role gate không gắn với tổ chức của tài nguyên (tài khoản đa tổ chức); báo cáo bệnh nhân yếu hơn lifetime record; care-plan advance/transition không có role gate; walk-in công khai (D8, hạng mục kế tiếp).
+
+## 12. Checklist thay đổi frontend cho đợt triển khai hai cổng
+
+Chỉ là danh sách việc cho FE (`dermahealth`); backend không sửa FE. Tick khi đã làm.
+
+**Gọi API và cookie**
+- [ ] Mọi `fetch` tới API đều có `credentials: "include"` (`src/api/http.ts` đã có; kiểm các chỗ gọi `fetch` riêng, upload, tải file).
+- [ ] Mỗi host gọi API **cùng origin** qua đường dẫn tương đối `/api/v1/...`: giữ `VITE_API_BASE_URL` rỗng ở bản build production (file `.env` hiện để rỗng). Không đặt nó trỏ sang host người dùng cho bản admin, nếu không cookie refresh của admin nằm trên host khác và `Origin` vẫn là host admin.
+- [ ] nginx của **cả hai** host proxy `/api/` tới API (việc hạ tầng, ngoài FE). Host admin là `admin-dermahealth.fitdnu.id.vn` (không phải `admin.dermahealth`).
+- [ ] Không đọc hay ghi cookie refresh từ JS (HttpOnly, tên `refresh_token_user` / `refresh_token_admin`, có tiền tố `__Secure-` ở production). Đừng hardcode tên cookie.
+- [ ] Không tự đặt header `Origin` (trình duyệt tự gửi). Không gọi API từ mọi origin khác hai host trên (kể cả preview/staging) trừ khi origin đó được thêm vào `PORTAL_*_ORIGIN` và `FRONTEND_ORIGINS`.
+
+**Đăng nhập và phiên**
+- [ ] Sau triển khai mọi người dùng phải đăng nhập lại; thông báo "phiên đã hết hạn" thay vì lỗi chung khi gặp `AUTH_SESSION_EXPIRED` ở lần refresh đầu.
+- [ ] Trang đăng nhập bệnh nhân chỉ ở host người dùng; trang đăng nhập nhân viên chỉ ở host admin. Đăng nhập sai cổng trả `AUTH_INVALID_CREDENTIALS` (cùng thông điệp với sai mật khẩu): đừng gợi ý "đúng tài khoản nhưng sai cổng".
+- [ ] `AUTH_ACCOUNT_LOCKED` không còn trả cho đăng nhập; không dựa vào mã này để hiện giao diện khóa tài khoản.
+- [ ] "Đăng xuất mọi nơi" chỉ kết thúc phiên của cổng hiện tại; ghi rõ điều này trong giao diện nếu có nút đó.
+- [ ] Đổi/đặt lại mật khẩu kết thúc phiên ở **cả hai** cổng: sau khi đặt lại, chuyển về trang đăng nhập.
+- [ ] Link kích hoạt nhân viên và link đặt lại mật khẩu của nhân viên trỏ tới host admin (backend đã dựng đúng host); route `/activate-account` và `/reset-password` phải tồn tại ở **cả hai** bản build.
+- [ ] Ứng dụng mobile/native không còn đăng nhập được (không có `Origin` hợp lệ, quyết định D2).
+
+**Xử lý lỗi `PORTAL_MISMATCH` (403)**
+- [ ] Thêm `PORTAL_MISMATCH` vào bảng ánh xạ mã lỗi (`frontend: FORBIDDEN_NOTICE`, thông điệp lấy từ `message` của API). Không thử lại, không đăng xuất.
+- [ ] Nhân viên mở host người dùng hoặc bệnh nhân mở host admin không nên thấy lỗi này trong luồng bình thường; nếu thấy, đó là lỗi cấu hình host: hiển thị thông báo và ghi `requestId`.
+
+**Ẩn thao tác theo vai trò** (API vẫn là nơi quyết định; việc ẩn chỉ tránh nút dẫn tới 403/404)
+- [ ] `super_administrator`: ẩn đặt lịch hẹn, tạo/sửa tổn thương và chẩn đoán lesion, ghi bệnh án trọn đời, tạo lượt khám/cảnh báo, xác nhận/tạo hoạt động care-plan, duyệt ca da. Vẫn xem được dữ liệu lâm sàng.
+- [ ] Dị ứng: nút thêm/xác minh/sửa/đánh dấu nhầm chỉ hiện cho bệnh nhân (trên hồ sơ của chính mình) và doctor/nurse nhìn thấy bệnh nhân. Ẩn với receptionist và admin. Xác minh/sửa/đánh dấu nhầm chỉ cho doctor/nurse.
+- [ ] Trang người dùng nội bộ (`/users`): chỉ hiện người dùng cùng tổ chức, không cho sửa tài khoản vai trò cao hơn mình; ô chọn avatar chỉ nhận file của chính người đó.
+- [ ] Chủ sở hữu (`owner/*`): feature-flag và break-glass chỉ hiện dữ liệu của tổ chức mình, trừ super_administrator.
+- [ ] Nhật ký audit và thông báo: chỉ của tổ chức chung; thông báo "đặt lại mật khẩu" hiện nội dung ẩn, không có link.
+- [ ] `PATCH /patients/{id}` với `primaryDoctorId`: chỉ cho chọn bác sĩ đang hoạt động trong cùng tổ chức bệnh nhân (lỗi 400 nếu khác).
+- [ ] Nhóm route chỉ-admin (users, owner, workflow, queue, doctor-decision, clinical-orders, audit, integrations, dashboard) không được gọi từ bản build người dùng; bản người dùng chỉ dùng route có `@Portal('user')`.
