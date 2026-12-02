@@ -82,6 +82,7 @@ export function buildConfiguration(env: EnvConfig) {
       serviceUrl: env.AI_SERVICE_URL.replace(/\/+$/, ''),
       timeoutMs: env.AI_TIMEOUT_MS,
       maxResponseBytes: env.AI_MAX_RESPONSE_BYTES,
+      selfImageRetentionDays: env.SELF_SKIN_IMAGE_RETENTION_DAYS,
     },
     logLevel: env.LOG_LEVEL,
     lesionTracking: {

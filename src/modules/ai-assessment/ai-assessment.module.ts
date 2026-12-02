@@ -11,6 +11,8 @@ import { SkinAnalysisService } from './skin-analysis.service';
 import { PatientsModule } from '../patients/patients.module';
 import { SkinAnalysisCaseController } from './skin-analysis-case.controller';
 import { SkinAnalysisCaseService } from './skin-analysis-case.service';
+import { SelfSkinAnalysisController } from './self-skin-analysis.controller';
+import { SelfSkinAnalysisService } from './self-skin-analysis.service';
 import { AiEntitlementsModule } from '../ai-entitlements/ai-entitlements.module';
 
 @Module({
@@ -20,12 +22,14 @@ import { AiEntitlementsModule } from '../ai-entitlements/ai-entitlements.module'
     AiAssessmentDetailController,
     SkinAnalysisController,
     SkinAnalysisCaseController,
+    SelfSkinAnalysisController,
   ],
   providers: [
     AiAssessmentService,
     AiAssessmentRepository,
     SkinAnalysisService,
     SkinAnalysisCaseService,
+    SelfSkinAnalysisService,
   ],
   exports: [AiAssessmentRepository, SkinAnalysisCaseService],
 })

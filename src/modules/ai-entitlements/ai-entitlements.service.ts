@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { AiAllowanceKind, Prisma } from '@prisma/client';
 import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
+import { withWriteConflictRetry } from '../../core/database/write-conflict-retry';
 import {
   AppError,
   ConflictAppError,
@@ -253,7 +254,60 @@ export class AiEntitlementsService {
   }
 
   async reserve(patientId: string, actorId: string, requestId?: string): Promise<{ id: string }> {
-    await this.ensureEntitlement(patientId);
+    await withWriteConflictRetry(() => this.ensureEntitlement(patientId));
+    return withWriteConflictRetry(() => this.reserveForPatient(patientId, actorId, requestId));
+  }
+
+  /** Quota for an account with no patient profile: the default plan's monthly allowance,
+   * with no purchased credits (those are bought per patient). */
+  async reserveForAccount(userId: string, requestId?: string): Promise<{ id: string }> {
+    return withWriteConflictRetry(() =>
+      this.prisma.$transaction(
+        async (tx) => {
+          await tx.aiUsageEvent.updateMany({
+            where: {
+              ownerUserId: userId,
+              status: 'reserved',
+              reservedAt: { lt: new Date(Date.now() - STALE_RESERVATION_MS) },
+            },
+            data: {
+              status: 'released',
+              releasedAt: new Date(),
+              releaseReason: 'stale_reservation_timeout',
+            },
+          });
+          const plan = await tx.aiPlan.findUniqueOrThrow({ where: { code: DEFAULT_PLAN_CODE } });
+          const { start, end } = this.monthBounds();
+          const used = await tx.aiUsageEvent.count({
+            where: {
+              ownerUserId: userId,
+              status: { in: ['reserved', 'completed'] },
+              reservedAt: { gte: start, lt: end },
+            },
+          });
+          if (plan.monthlyIncludedCredits !== null && used >= plan.monthlyIncludedCredits) {
+            throw new AppError(
+              'AI_QUOTA_EXHAUSTED',
+              'Đã hết lượt phân tích AI trong tháng này.',
+              HttpStatus.PAYMENT_REQUIRED,
+            );
+          }
+          return tx.aiUsageEvent.create({
+            data: {
+              ownerUserId: userId,
+              actorId: userId,
+              requestId: requestId ?? null,
+              allowanceKind: 'included',
+            },
+            select: { id: true },
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      ),
+    );
+  }
+
+  private reserveForPatient(patientId: string, actorId: string, requestId?: string) {
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`
@@ -331,6 +385,10 @@ export class AiEntitlementsService {
   }
 
   async release(reservationId: string, reason: string) {
+    await withWriteConflictRetry(() => this.releaseOnce(reservationId, reason));
+  }
+
+  private async releaseOnce(reservationId: string, reason: string) {
     await this.prisma.$transaction(async (tx) => {
       const reservation = await tx.aiUsageEvent.findUnique({
         where: { id: reservationId },
@@ -345,7 +403,11 @@ export class AiEntitlementsService {
           releaseReason: reason.slice(0, 200),
         },
       });
-      if (released.count === 1 && reservation.allowanceKind === 'purchased') {
+      if (
+        released.count === 1 &&
+        reservation.allowanceKind === 'purchased' &&
+        reservation.patientId
+      ) {
         await tx.patientAiEntitlement.update({
           where: { patientId: reservation.patientId },
           data: {

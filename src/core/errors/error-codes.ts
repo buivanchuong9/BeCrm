@@ -162,6 +162,8 @@ export const ERROR_CODES = {
   AI_IMAGE_REJECTED: 'AI_IMAGE_REJECTED',
   AI_SERVICE_UNAVAILABLE: 'AI_SERVICE_UNAVAILABLE',
   AI_SERVICE_TIMEOUT: 'AI_SERVICE_TIMEOUT',
+  AI_USAGE_BUSY: 'AI_USAGE_BUSY',
+  AI_RESULT_SAVE_FAILED: 'AI_RESULT_SAVE_FAILED',
   AI_INVALID_RESPONSE: 'AI_INVALID_RESPONSE',
   AI_RESPONSE_TOO_LARGE: 'AI_RESPONSE_TOO_LARGE',
   UPLOAD_NOT_CONFIRMED: 'UPLOAD_NOT_CONFIRMED',
@@ -761,6 +763,16 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCodeMeta> = {
   AI_SERVICE_UNAVAILABLE: {
     status: 503,
     message: 'Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau.',
+    frontend: 'RETRY_LATER',
+  },
+  AI_USAGE_BUSY: {
+    status: 503,
+    message: 'Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút.',
+    frontend: 'RETRY_LATER',
+  },
+  AI_RESULT_SAVE_FAILED: {
+    status: 503,
+    message: 'Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại.',
     frontend: 'RETRY_LATER',
   },
   AI_SERVICE_TIMEOUT: {

@@ -511,7 +511,8 @@ model PatientAiEntitlement {
 
 model AiUsageEvent {
   id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  patientId     String          @map("patient_id") @db.Uuid
+  patientId     String?         @map("patient_id") @db.Uuid
+  ownerUserId   String?         @map("owner_user_id") @db.Uuid
   actorId       String          @map("actor_id") @db.Uuid
   caseId        String?         @unique @map("case_id") @db.Uuid
   requestId     String?         @unique @map("request_id")
@@ -522,10 +523,11 @@ model AiUsageEvent {
   releasedAt    DateTime?       @map("released_at") @db.Timestamptz
   releaseReason String?         @map("release_reason")
 
-  patient Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  patient Patient?            @relation(fields: [patientId], references: [id], onDelete: Restrict)
   case    AISkinAnalysisCase? @relation(fields: [caseId], references: [id], onDelete: Restrict)
 
   @@index([patientId, status, reservedAt])
+  @@index([ownerUserId, status, reservedAt])
   @@map("ai_usage_events")
 }
 
@@ -2800,6 +2802,8 @@ model AISkinAnalysisCase {
   patientId            String?   @map("patient_id") @db.Uuid
   encounterId          String?   @map("encounter_id") @db.Uuid
   actorId              String    @map("actor_id") @db.Uuid
+  /// Set only for self-service cases; such a case has no patient or encounter.
+  ownerUserId          String?   @map("owner_user_id") @db.Uuid
   organizationId       String?   @map("organization_id") @db.Uuid
   status               String
   bodyRegion           String    @map("body_region")
@@ -2830,6 +2834,7 @@ model AISkinAnalysisCase {
   @@index([patientId, generatedAt])
   @@index([encounterId, generatedAt])
   @@index([actorId, generatedAt])
+  @@index([ownerUserId, generatedAt])
   @@map("ai_skin_analysis_cases")
 }
 

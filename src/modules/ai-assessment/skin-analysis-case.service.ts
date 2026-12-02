@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { AuditService } from '../../core/audit/audit.service';
 import { AppConfiguration } from '../../core/configuration/configuration';
 import { PrismaService } from '../../core/database/prisma.service';
+import { withWriteConflictRetry } from '../../core/database/write-conflict-retry';
 import {
   AppError,
   ConflictAppError,
@@ -31,8 +32,13 @@ export interface SkinCaseFile {
 export type SkinCaseFiles = Partial<Record<SkinImageRole, SkinCaseFile[]>>;
 
 export interface RunCaseAnalysisParams {
-  patientId: string;
-  organizationId: string;
+  /** Null for a self-service case, which must then carry `ownerUserId`. */
+  patientId: string | null;
+  organizationId: string | null;
+  /** Owner of a self-service case. Never set for a clinical case. */
+  ownerUserId?: string;
+  /** Patient whose AI allowance is charged; null charges the owner account. */
+  quotaPatientId?: string | null;
   actorId: string;
   encounterId?: string | null;
   files: SkinCaseFiles;
@@ -151,7 +157,9 @@ export class SkinAnalysisCaseService {
       symptoms,
       note,
       context,
+      ownerUserId,
     } = params;
+    const quotaPatientId = params.quotaPatientId !== undefined ? params.quotaPatientId : patientId;
     const ai = this.config.get('ai', { infer: true });
     const form = new FormData();
     for (const role of ['overview', 'closeup', 'alternate'] as const) {
@@ -169,7 +177,14 @@ export class SkinAnalysisCaseService {
       form.append('note', note.trim());
     }
 
-    const reservation = await this.entitlements.reserve(patientId, actorId, context.requestId);
+    const reservation = quotaPatientId
+      ? await this.entitlements.reserve(quotaPatientId, actorId, context.requestId)
+      : await this.entitlements.reserveForAccount(actorId, context.requestId);
+    const releaseUsage = (reason: string) =>
+      this.entitlements.release(reservation.id, reason).catch(() => undefined);
+    // Set once the AI service has answered correctly, so that a later failure is
+    // reported as a storage/accounting problem and never as an AI failure.
+    let aiSucceeded = false;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), ai.timeoutMs);
     try {
@@ -253,13 +268,15 @@ export class SkinAnalysisCaseService {
         );
       }
 
-      await this.prisma.$transaction(async (tx) => {
+      aiSucceeded = true;
+      await withWriteConflictRetry(() => this.prisma.$transaction(async (tx) => {
         await tx.aISkinAnalysisCase.create({
           data: {
             id: result.caseId,
             patientId,
             encounterId: encounterId ?? null,
             actorId,
+            ownerUserId: ownerUserId ?? null,
             organizationId,
             status: result.status,
             bodyRegion,
@@ -314,24 +331,57 @@ export class SkinAnalysisCaseService {
             userAgent: context.userAgent ?? null,
             result: 'success',
             sourceModule: 'ai-assessment',
-            afterRedacted: {
-              status: result.status,
-              imageRoles: result.images.map((image) => image.role),
-              modelVersion: result.modelVersion,
-              labelsVersion: result.labelsVersion,
-              labelsConfigured: result.labelsConfigured,
-              abstainReasons: result.aggregate.abstainReasons,
-            } as Prisma.InputJsonValue,
+            // A self-service audit entry records only that an analysis ran, never findings.
+            afterRedacted: (ownerUserId
+              ? { selfService: true, modelVersion: result.modelVersion }
+              : {
+                  status: result.status,
+                  imageRoles: result.images.map((image) => image.role),
+                  modelVersion: result.modelVersion,
+                  labelsVersion: result.labelsVersion,
+                  labelsConfigured: result.labelsConfigured,
+                  abstainReasons: result.aggregate.abstainReasons,
+                }) as Prisma.InputJsonValue,
           },
           tx,
         );
-      });
+      }));
       return { data: result };
     } catch (error) {
-      await this.entitlements
-        .release(reservation.id, error instanceof AppError ? error.code : 'ai_analysis_failed')
+      await releaseUsage(
+        error instanceof AppError
+          ? error.code
+          : aiSucceeded
+            ? 'result_save_failed'
+            : 'ai_analysis_failed',
+      );
+      await this.audit
+        .write({
+          actorId,
+          action: 'ai.skin_analysis_case.failed',
+          resourceType: 'ai_skin_analysis_case',
+          resourceId: reservation.id,
+          patientId,
+          organizationId,
+          requestId: context.requestId ?? null,
+          ip: context.ip ?? null,
+          userAgent: context.userAgent ?? null,
+          result: 'error',
+          sourceModule: 'ai-assessment',
+          afterRedacted: {
+            selfService: Boolean(ownerUserId),
+            stage: aiSucceeded ? 'save' : 'ai_call',
+          },
+        })
         .catch(() => undefined);
       if (error instanceof AppError) throw error;
+      if (aiSucceeded) {
+        throw new AppError(
+          'AI_RESULT_SAVE_FAILED',
+          'Đã phân tích nhưng chưa lưu được kết quả. Lượt dùng không bị tính. Vui lòng thử lại.',
+          HttpStatus.SERVICE_UNAVAILABLE,
+        );
+      }
       const timedOut = error instanceof Error && error.name === 'AbortError';
       throw new AppError(
         timedOut ? 'AI_SERVICE_TIMEOUT' : 'AI_SERVICE_UNAVAILABLE',
@@ -492,7 +542,7 @@ export class SkinAnalysisCaseService {
       throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Chỉ bác sĩ mới được đánh giá ca phân tích da.');
     }
         const row = await this.prisma.aISkinAnalysisCase.findUnique({ where: { id: caseId } });
-    if (!row) throw new NotFoundAppError('Không tìm thấy ca phân tích da.');
+    if (!row || row.ownerUserId) throw new NotFoundAppError('Không tìm thấy ca phân tích da.');
     if (row.patientId && !(await this.patients.findVisibleById(principal, row.patientId))) {
       throw new NotFoundAppError('Không tìm thấy ca phân tích da.');
     }
@@ -552,7 +602,7 @@ export class SkinAnalysisCaseService {
     return { data: result };
   }
 
-  private parseSymptoms(value?: string): string[] {
+  parseSymptoms(value?: string): string[] {
     if (!value) return [];
     let parsed: unknown;
     try {
@@ -607,7 +657,7 @@ export class SkinAnalysisCaseService {
     return Buffer.from(match[2], 'base64');
   }
 
-  private toDataUrl(mimeType: string, content: Uint8Array): string {
+  toDataUrl(mimeType: string, content: Uint8Array): string {
     return `data:${mimeType};base64,${Buffer.from(content).toString('base64')}`;
   }
 }
