@@ -60,19 +60,19 @@ export class StaffInvitationsService {
       (m) => m.organizationId === dto.organizationId || m.role === 'super_administrator',
     );
     if (!callerInOrg) {
-      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'No membership in this organization.');
+      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
     }
 
     const email = dto.email.toLowerCase();
     const existingUser = await this.prisma.user.findUnique({ where: { email } });
     if (existingUser) {
-      throw new ConflictAppError('CONFLICT', 'An account with this email already exists.');
+      throw new ConflictAppError('CONFLICT', 'Email này đã được dùng cho một tài khoản khác.');
     }
     const existingInvitation = await this.prisma.staffInvitation.findFirst({
       where: { email, status: 'pending', expiresAt: { gt: new Date() } },
     });
     if (existingInvitation) {
-      throw new ConflictAppError('CONFLICT', 'An invitation is already pending for this email.');
+      throw new ConflictAppError('CONFLICT', 'Email này đang có một lời mời chờ xác nhận.');
     }
 
     const raw = randomBytes(32).toString('base64url');
@@ -100,7 +100,7 @@ export class StaffInvitationsService {
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictAppError('CONFLICT', 'An invitation is already pending for this email.');
+        throw new ConflictAppError('CONFLICT', 'Email này đang có một lời mời chờ xác nhận.');
       }
       throw err;
     }
@@ -143,7 +143,7 @@ export class StaffInvitationsService {
     const normalizedEmail = email.toLowerCase();
     const existingUser = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existingUser) {
-      throw new ConflictAppError('CONFLICT', 'An account with this email already exists.');
+      throw new ConflictAppError('CONFLICT', 'Email này đã được dùng cho một tài khoản khác.');
     }
     const raw = randomBytes(32).toString('base64url');
     const invitation = await this.prisma.staffInvitation.create({
@@ -208,13 +208,13 @@ export class StaffInvitationsService {
       where: { id: invitationId },
     });
     if (!invitation || invitation.status !== 'pending') {
-      throw new ConflictAppError('CONFLICT', 'Invitation is not pending.');
+      throw new ConflictAppError('CONFLICT', 'Lời mời này không còn ở trạng thái chờ xác nhận.');
     }
     const callerInOrg = principal.memberships.some(
       (m) => m.organizationId === invitation.organizationId || m.role === 'super_administrator',
     );
     if (!callerInOrg) {
-      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'No membership in this organization.');
+      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
     }
     await this.prisma.staffInvitation.update({
       where: { id: invitationId },
@@ -241,7 +241,7 @@ export class StaffInvitationsService {
     const tokenHash = this.hash(token);
     const invitation = await this.prisma.staffInvitation.findUnique({ where: { tokenHash } });
     if (!invitation || invitation.status !== 'pending' || invitation.expiresAt <= new Date()) {
-      throw new ConflictAppError('INVITATION_TOKEN_INVALID', 'Invitation is invalid or expired.');
+      throw new ConflictAppError('INVITATION_TOKEN_INVALID', 'Lời mời không hợp lệ hoặc đã hết hạn.');
     }
     const passwordHash = await this.passwordService.hash(password);
 
@@ -254,7 +254,7 @@ export class StaffInvitationsService {
         if (!consumed.count) {
           throw new ConflictAppError(
             'INVITATION_TOKEN_INVALID',
-            'Invitation is invalid or expired.',
+            'Lời mời không hợp lệ hoặc đã hết hạn.',
           );
         }
         const user = await tx.user.create({
@@ -297,7 +297,7 @@ export class StaffInvitationsService {
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictAppError('CONFLICT', 'An account with this email already exists.');
+        throw new ConflictAppError('CONFLICT', 'Email này đã được dùng cho một tài khoản khác.');
       }
       throw err;
     }

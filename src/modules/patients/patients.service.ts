@@ -64,7 +64,7 @@ export class PatientsService {
   async getSelf(principal: AuthenticatedPrincipal, context: RequestContext) {
     const patient = await this.patients.findByUserId(principal.userId);
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
     return this.getDetail(principal, patient.id, context);
   }
@@ -76,7 +76,7 @@ export class PatientsService {
   ) {
     const patient = await this.patients.findByUserId(principal.userId);
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
     return this.update(principal, patient.id, dto, context);
   }
@@ -97,7 +97,7 @@ export class PatientsService {
   ) {
     const existing = await this.patients.findByUserId(principal.userId);
     if (existing) {
-      throw new ConflictAppError('CONFLICT', 'This account already has a linked patient record.');
+      throw new ConflictAppError('CONFLICT', 'Tài khoản này đã được liên kết với một hồ sơ bệnh nhân.');
     }
 
     // Prefer the organization where the caller already holds the patient
@@ -107,12 +107,12 @@ export class PatientsService {
       principal.memberships.find((membership) => membership.role === 'patient')?.organizationId ??
       principal.memberships[0]?.organizationId;
     if (!organizationId) {
-      throw new NotFoundAppError('No organization membership found for this account.');
+      throw new NotFoundAppError('Tài khoản này chưa thuộc tổ chức nào.');
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: principal.userId } });
     if (!user) {
-      throw new NotFoundAppError('User not found.');
+      throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     }
 
     const created = await this.patients.createWithGeneratedCode(
@@ -198,7 +198,7 @@ export class PatientsService {
   async getDetail(principal: AuthenticatedPrincipal, patientId: string, context: RequestContext) {
     const patient = await this.patients.findVisibleById(principal, patientId);
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
 
     const [consentRows, detailProjection] = await Promise.all([
@@ -239,7 +239,7 @@ export class PatientsService {
   ) {
     const patient = await this.patients.findVisibleById(principal, patientId);
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
 
     // Explicit per-field undefined checks, not Object.keys(dto): with
@@ -289,7 +289,7 @@ export class PatientsService {
         if (updateResult.count === 0) {
           throw new ConflictAppError(
             'OPTIMISTIC_LOCK_FAILED',
-            'The patient record was modified by another request.',
+            'Hồ sơ bệnh nhân vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
           );
         }
         if (primaryDoctorChanged) {

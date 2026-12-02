@@ -66,7 +66,7 @@ export class PasswordResetService {
     const hash = this.hash(token);
     const row = await this.prisma.passwordResetToken.findUnique({ where: { tokenHash: hash } });
     if (!row || row.usedAt || row.expiresAt <= new Date())
-      throw new ConflictAppError('AUTH_RESET_TOKEN_INVALID', 'Reset token is invalid or expired.');
+      throw new ConflictAppError('AUTH_RESET_TOKEN_INVALID', 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
     const passwordHash = await this.passwords.hash(newPassword);
     await this.prisma.$transaction(async (tx) => {
       const consumed = await tx.passwordResetToken.updateMany({
@@ -76,7 +76,7 @@ export class PasswordResetService {
       if (!consumed.count)
         throw new ConflictAppError(
           'AUTH_RESET_TOKEN_INVALID',
-          'Reset token is invalid or expired.',
+          'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
         );
       await tx.user.update({
         where: { id: row.userId },

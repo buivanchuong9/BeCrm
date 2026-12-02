@@ -56,7 +56,7 @@ export class KioskDevicesService {
       where: { id: dto.clinicLocationId },
     });
     if (!clinicLocation) {
-      throw new NotFoundAppError('Clinic location not found.');
+      throw new NotFoundAppError('Không tìm thấy cơ sở khám.', 'CLINIC_LOCATION_NOT_FOUND');
     }
     assertClinicInScope(principal, RECEPTION_ROLES, clinicLocation.organizationId);
 
@@ -91,7 +91,7 @@ export class KioskDevicesService {
   async deactivate(principal: AuthenticatedPrincipal, deviceId: string, context: RequestContext) {
     const device = await this.devices.findById(deviceId);
     if (!device) {
-      throw new NotFoundAppError('Kiosk device not found.');
+      throw new NotFoundAppError('Không tìm thấy thiết bị kiosk.');
     }
     assertClinicInScope(principal, RECEPTION_ROLES, device.organizationId);
     await this.devices.deactivate(deviceId);
@@ -113,7 +113,7 @@ export class KioskDevicesService {
   async rotateSecret(principal: AuthenticatedPrincipal, deviceId: string, context: RequestContext) {
     const device = await this.devices.findById(deviceId);
     if (!device || device.status !== 'active') {
-      throw new NotFoundAppError('Active kiosk device not found.');
+      throw new NotFoundAppError('Không tìm thấy thiết bị kiosk đang hoạt động.');
     }
     assertClinicInScope(principal, RECEPTION_ROLES, device.organizationId);
     const rotated = await this.devices.rotateSecret(deviceId);

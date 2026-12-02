@@ -103,12 +103,12 @@ export class UsersRepository {
     if (result.count === 0) {
       throw new ConflictAppError(
         'OPTIMISTIC_LOCK_FAILED',
-        'The account was modified by another request.',
+        'Tài khoản vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
       );
     }
     const updated = await this.findByIdWithMemberships(id);
     if (!updated) {
-      throw new NotFoundAppError('User not found.');
+      throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     }
     return updated;
   }

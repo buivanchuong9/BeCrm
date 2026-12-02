@@ -227,7 +227,7 @@ export class LesionTrackingService {
     ) {
       throw new ForbiddenAppError(
         'CLINICAL_AUTHORSHIP_REQUIRED',
-        'Only an actively assigned doctor can set diagnosis, responsible clinician, or clinician-authored treatment.',
+        'Chỉ bác sĩ đang được phân công mới được ghi chẩn đoán, bác sĩ phụ trách hoặc phác đồ điều trị.',
       );
     }
 
@@ -324,7 +324,7 @@ export class LesionTrackingService {
     if (access.self && dto.clinicianNotes !== undefined) {
       throw new ForbiddenAppError(
         'CLINICAL_AUTHORSHIP_REQUIRED',
-        'A patient cannot author clinician notes.',
+        'Bệnh nhân không thể ghi nội dung chuyên môn của bác sĩ.',
       );
     }
 
@@ -342,7 +342,7 @@ export class LesionTrackingService {
           {
             field: 'encounterId',
             code: 'ENCOUNTER_PATIENT_MISMATCH',
-            message: 'Encounter must belong to the same patient and organization.',
+            message: 'Lượt khám phải cùng bệnh nhân và cùng tổ chức.',
           },
         ]);
       }
@@ -367,7 +367,7 @@ export class LesionTrackingService {
         {
           field: 'imageAssetIds',
           code: 'INVALID_LESION_IMAGE_UPLOAD',
-          message: 'Every image must be a confirmed lesion-image upload owned by the caller.',
+          message: 'Mọi ảnh phải là ảnh tổn thương đã xác nhận do chính bạn tải lên.',
         },
       ]);
     }
@@ -386,7 +386,7 @@ export class LesionTrackingService {
           {
             field: 'imageAssetIds',
             code: 'INVALID_LESION_IMAGE_UPLOAD',
-            message: 'An image is already attached or lacks verified MIME/checksum metadata.',
+            message: 'Có ảnh đã được gắn vào lần theo dõi khác hoặc thiếu thông tin kiểm tra định dạng/mã băm.',
           },
         ]);
       }
@@ -404,7 +404,7 @@ export class LesionTrackingService {
             {
               field: 'imageAssetIds',
               code: 'INVALID_STORED_IMAGE',
-              message: 'Stored image metadata does not match its confirmed upload record.',
+              message: 'Thông tin ảnh đã lưu không khớp với bản ghi tải lên đã xác nhận.',
             },
           ]);
         }
@@ -535,7 +535,7 @@ export class LesionTrackingService {
       if (this.isUniqueViolation(error)) {
         throw new ConflictAppError(
           'LESION_IMAGE_ALREADY_ATTACHED',
-          'At least one original image is already attached to another observation.',
+          'Có ít nhất một ảnh gốc đã được gắn vào lần theo dõi khác.',
         );
       }
       throw error;
@@ -556,13 +556,13 @@ export class LesionTrackingService {
     context: RequestContext,
   ) {
     const observation = await this.repository.findObservationAccess(observationId);
-    if (!observation) throw new NotFoundAppError('Lesion observation not found.');
+    if (!observation) throw new NotFoundAppError('Không tìm thấy lần theo dõi tổn thương.');
     await this.assertPatientAccess(principal, observation.lesion.patientId, 'write');
     await this.assertTimelineEnabled(observation.lesion.organizationId);
     if (observation.status !== LesionObservationStatus.DRAFT) {
       throw new ConflictAppError(
         'INVALID_OBSERVATION_STATE',
-        'Only a draft observation can be submitted.',
+        'Chỉ gửi được lần theo dõi ở trạng thái nháp.',
       );
     }
 
@@ -572,7 +572,7 @@ export class LesionTrackingService {
     if (originalCount === 0) {
       throw new ConflictAppError(
         'OBSERVATION_IMAGE_REQUIRED',
-        'At least one immutable original image is required before submission.',
+        'Cần có ít nhất một ảnh gốc trước khi gửi lần theo dõi.',
       );
     }
 
@@ -595,7 +595,7 @@ export class LesionTrackingService {
       if (updated.count !== 1) {
         throw new ConflictAppError(
           'OBSERVATION_CONCURRENTLY_MODIFIED',
-          'The observation changed before it could be submitted.',
+          'Lần theo dõi vừa bị thay đổi trước khi gửi được. Vui lòng tải lại.',
         );
       }
       await tx.lesionTimelineEvent.create({
@@ -655,7 +655,7 @@ export class LesionTrackingService {
         {
           field: 'Idempotency-Key',
           code: 'INVALID_IDEMPOTENCY_KEY',
-          message: 'Idempotency-Key must contain 8 to 200 non-whitespace characters.',
+          message: 'Idempotency-Key phải gồm từ 8 đến 200 ký tự, không chứa khoảng trắng.',
         },
       ]);
     }
@@ -677,7 +677,7 @@ export class LesionTrackingService {
       ) {
         throw new ConflictAppError(
           'IDEMPOTENCY_KEY_REUSED',
-          'This idempotency key belongs to a different comparison request.',
+          'Idempotency-Key này đã được dùng cho một yêu cầu so sánh khác. Vui lòng tạo khóa mới.',
         );
       }
       if (
@@ -686,7 +686,7 @@ export class LesionTrackingService {
       ) {
         await this.comparisonAnalysis.analyze(existing.id);
         const retried = await this.repository.findComparison(existing.id);
-        if (!retried) throw new NotFoundAppError('Comparison not found after retry.');
+        if (!retried) throw new NotFoundAppError('Không tìm thấy kết quả so sánh vừa xử lý. Vui lòng thử lại.');
         return { data: mapComparison(retried) };
       }
       return { data: mapComparison(existing) };
@@ -714,7 +714,7 @@ export class LesionTrackingService {
         {
           field: 'baselineObservationId',
           code: 'OBSERVATION_LESION_MISMATCH',
-          message: 'Both observations must belong to the requested lesion.',
+          message: 'Cả hai lần theo dõi phải thuộc tổn thương được chọn.',
         },
       ]);
     }
@@ -727,7 +727,7 @@ export class LesionTrackingService {
     ) {
       throw new ConflictAppError(
         'OBSERVATION_NOT_READY',
-        'Both observations must be ready for review or verified.',
+        'Cả hai lần theo dõi phải sẵn sàng để đánh giá hoặc đã được xác minh.',
       );
     }
     if (
@@ -736,7 +736,7 @@ export class LesionTrackingService {
     ) {
       throw new ConflictAppError(
         'OBSERVATION_IMAGE_UNUSABLE',
-        'An observation marked unusable cannot be compared.',
+        'Không thể so sánh lần theo dõi đã bị đánh dấu là không dùng được.',
       );
     }
     if (baseline.capturedAt.getTime() >= target.capturedAt.getTime()) {
@@ -744,7 +744,7 @@ export class LesionTrackingService {
         {
           field: 'targetObservationId',
           code: 'TARGET_MUST_BE_LATER',
-          message: 'The target observation must be later than the baseline.',
+          message: 'Lần theo dõi đích phải diễn ra sau lần theo dõi gốc.',
         },
       ]);
     }
@@ -819,7 +819,7 @@ export class LesionTrackingService {
       ) {
         throw new ConflictAppError(
           'IDEMPOTENCY_KEY_REUSED',
-          'This idempotency key belongs to a different comparison request.',
+          'Idempotency-Key này đã được dùng cho một yêu cầu so sánh khác. Vui lòng tạo khóa mới.',
         );
       }
       comparisonId = replay.id;
@@ -827,17 +827,17 @@ export class LesionTrackingService {
 
     await this.comparisonAnalysis.analyze(comparisonId);
     const comparison = await this.repository.findComparison(comparisonId);
-    if (!comparison) throw new NotFoundAppError('Comparison not found after creation.');
+    if (!comparison) throw new NotFoundAppError('Không tìm thấy kết quả so sánh vừa tạo. Vui lòng thử lại.');
     return { data: mapComparison(comparison) };
   }
 
   async getComparison(principal: AuthenticatedPrincipal, comparisonId: string) {
     const access = await this.repository.findComparisonAccess(comparisonId);
-    if (!access) throw new NotFoundAppError('Comparison not found.');
+    if (!access) throw new NotFoundAppError('Không tìm thấy kết quả so sánh tổn thương.');
     await this.assertPatientAccess(principal, access.lesion.patientId, 'read');
     await this.assertTimelineEnabled(access.lesion.organizationId);
     const comparison = await this.repository.findComparison(comparisonId);
-    if (!comparison) throw new NotFoundAppError('Comparison not found.');
+    if (!comparison) throw new NotFoundAppError('Không tìm thấy kết quả so sánh tổn thương.');
     return { data: mapComparison(comparison) };
   }
 
@@ -848,7 +848,7 @@ export class LesionTrackingService {
     context: RequestContext,
   ) {
     const access = await this.repository.findComparisonAccess(comparisonId);
-    if (!access) throw new NotFoundAppError('Comparison not found.');
+    if (!access) throw new NotFoundAppError('Không tìm thấy kết quả so sánh tổn thương.');
     await this.assertPatientAccess(principal, access.lesion.patientId, 'review');
     await this.assertTimelineEnabled(access.lesion.organizationId);
     await this.featureFlags.assertEnabled(
@@ -857,11 +857,11 @@ export class LesionTrackingService {
       'Clinician review for DermaTimeline is disabled for this organization.',
     );
     const comparison = await this.repository.findComparison(comparisonId);
-    if (!comparison) throw new NotFoundAppError('Comparison not found.');
+    if (!comparison) throw new NotFoundAppError('Không tìm thấy kết quả so sánh tổn thương.');
     if (comparison.status !== LesionComparisonStatus.READY_FOR_REVIEW || !comparison.analysis) {
       throw new ConflictAppError(
         'COMPARISON_NOT_READY_FOR_REVIEW',
-        'A completed analysis is required before clinician review.',
+        'Cần hoàn tất phân tích trước khi bác sĩ đánh giá.',
       );
     }
     if (
@@ -872,7 +872,7 @@ export class LesionTrackingService {
         {
           field: 'requestRecapture',
           code: 'INCONSISTENT_RECAPTURE_REVIEW',
-          message: 'A recapture request requires REJECTED and INDETERMINATE.',
+          message: 'Yêu cầu chụp lại chỉ hợp lệ khi kết luận là REJECTED và INDETERMINATE.',
         },
       ]);
     }
@@ -895,7 +895,7 @@ export class LesionTrackingService {
       if (claimed.count !== 1) {
         throw new ConflictAppError(
           'COMPARISON_CONCURRENTLY_REVIEWED',
-          'The comparison changed before this review could be recorded.',
+          'Phép so sánh vừa bị thay đổi trước khi ghi nhận đánh giá. Vui lòng tải lại.',
         );
       }
       const review = await tx.lesionClinicianReview.create({
@@ -1042,7 +1042,7 @@ export class LesionTrackingService {
     context: RequestContext,
   ) {
     const access = await this.repository.findComparisonAccess(comparisonId);
-    if (!access) throw new NotFoundAppError('Comparison not found.');
+    if (!access) throw new NotFoundAppError('Không tìm thấy kết quả so sánh tổn thương.');
     await this.assertPatientAccess(principal, access.lesion.patientId, 'review');
     await this.assertTimelineEnabled(access.lesion.organizationId);
     await this.featureFlags.assertEnabled(
@@ -1053,7 +1053,7 @@ export class LesionTrackingService {
 
     const comparison = await this.repository.findComparison(comparisonId);
     if (!comparison || !comparison.analysis) {
-      throw new NotFoundAppError('Comparison analysis not found.');
+      throw new NotFoundAppError('Không tìm thấy kết quả phân tích của phép so sánh.');
     }
 
     const targetAsset = await this.prisma.lesionImageAsset.findUnique({
@@ -1067,7 +1067,7 @@ export class LesionTrackingService {
         targetAsset.observationId,
       )
     ) {
-      throw new NotFoundAppError('Mask asset not found for this comparison.');
+      throw new NotFoundAppError('Không tìm thấy mặt nạ phân đoạn của phép so sánh này.');
     }
     const side: 'baseline' | 'target' =
       targetAsset.observationId === comparison.baselineObservationId ? 'baseline' : 'target';
@@ -1081,7 +1081,7 @@ export class LesionTrackingService {
           {
             field: 'uploadObjectId',
             code: 'UPLOAD_REQUIRED_FOR_CORRECTION',
-            message: 'A corrected mask upload is required for action=CORRECT.',
+            message: 'Cần tải lên mặt nạ đã chỉnh sửa khi chọn hành động CORRECT.',
           },
         ]);
       }
@@ -1099,7 +1099,7 @@ export class LesionTrackingService {
     if (!otherMask) {
       throw new ConflictAppError(
         'OTHER_SIDE_MASK_MISSING',
-        'Không thể tính lại diện tích: mốc còn lại chưa có mask để đối chiếu.',
+        'Không thể tính lại diện tích vì mốc còn lại chưa có mặt nạ phân đoạn để đối chiếu.',
       );
     }
     const baselinePixels = side === 'baseline' ? newAsset.pixelArea : otherMask.pixelArea;
@@ -1251,7 +1251,7 @@ export class LesionTrackingService {
           field: 'uploadObjectId',
           code: 'INVALID_MASK_CORRECTION_UPLOAD',
           message:
-            'The corrected mask must be an unattached, confirmed lesion-image upload owned by the caller.',
+            'Mặt nạ chỉnh sửa phải là tệp ảnh tổn thương đã xác nhận, chưa gắn vào đâu và do chính bạn tải lên.',
         },
       ]);
     }
@@ -1261,7 +1261,7 @@ export class LesionTrackingService {
         {
           field: 'uploadObjectId',
           code: 'INVALID_MASK_CORRECTION_UPLOAD',
-          message: 'Stored file no longer matches the confirmed upload metadata.',
+          message: 'Tệp đã lưu không còn khớp với thông tin tải lên đã xác nhận.',
         },
       ]);
     }
@@ -1394,7 +1394,7 @@ export class LesionTrackingService {
             field: 'suspectedMedicationIds',
             code: 'PRESCRIPTION_PATIENT_MISMATCH',
             message:
-              'Every suspected medication order or legacy prescription must belong to this patient.',
+              'Mọi thuốc nghi ngờ phải thuộc về bệnh nhân này.',
           },
         ]);
       }
@@ -1463,7 +1463,7 @@ export class LesionTrackingService {
 
   private async buildBundle(lesionId: string, includeProtectedUrls = true) {
     const lesion = await this.repository.findLesionDetail(lesionId);
-    if (!lesion) throw new NotFoundAppError('Lesion not found.');
+    if (!lesion) throw new NotFoundAppError('Không tìm thấy tổn thương.', 'LESION_NOT_FOUND');
     const protectedUrls = includeProtectedUrls
       ? await this.createProtectedUrlMap(lesion.observations)
       : new Map<string, string | null>();
@@ -1531,13 +1531,13 @@ export class LesionTrackingService {
       where: { id: observationId },
       include: OBSERVATION_INCLUDE,
     });
-    if (!observation) throw new NotFoundAppError('Lesion observation not found.');
+    if (!observation) throw new NotFoundAppError('Không tìm thấy lần theo dõi tổn thương.');
     return observation;
   }
 
   private async loadLesionAccess(lesionId: string) {
     const lesion = await this.repository.findLesionAccess(lesionId);
-    if (!lesion) throw new NotFoundAppError('Lesion not found.');
+    if (!lesion) throw new NotFoundAppError('Không tìm thấy tổn thương.', 'LESION_NOT_FOUND');
     return lesion;
   }
 
@@ -1555,7 +1555,7 @@ export class LesionTrackingService {
         primaryDoctorId: true,
       },
     });
-    if (!patient) throw new NotFoundAppError('Patient not found.');
+    if (!patient) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
 
     const now = new Date();
     const doctorRole = principal.memberships.some(
@@ -1612,8 +1612,8 @@ export class LesionTrackingService {
       throw new ForbiddenAppError(
         'LESION_ACCESS_DENIED',
         mode === 'review'
-          ? 'Only an actively assigned doctor may review this comparison.'
-          : 'No active patient or care-team relationship authorizes this request.',
+          ? 'Chỉ bác sĩ đang được phân công mới được đánh giá phép so sánh này.'
+          : 'Bạn chưa có quan hệ điều trị hoặc chăm sóc hợp lệ với bệnh nhân này.',
       );
     }
     return {
@@ -1658,7 +1658,7 @@ export class LesionTrackingService {
         {
           field: 'clinicianId',
           code: 'CLINICIAN_NOT_ASSIGNED',
-          message: 'Responsible clinician must be an actively assigned doctor.',
+          message: 'Bác sĩ phụ trách phải là bác sĩ đang được phân công.',
         },
       ]);
     }
@@ -1666,7 +1666,7 @@ export class LesionTrackingService {
       where: { id: doctorId },
       select: { id: true, displayName: true },
     });
-    if (!doctor) throw new NotFoundAppError('Responsible clinician not found.');
+    if (!doctor) throw new NotFoundAppError('Không tìm thấy bác sĩ phụ trách.');
     return doctor;
   }
 
@@ -1695,14 +1695,14 @@ export class LesionTrackingService {
             field: `clinicalMetrics.${index}.source`,
             code: 'UNTRUSTED_METRIC_SOURCE',
             message:
-              'Public requests cannot author image-analysis, device, or imported measurements.',
+              'Yêu cầu công khai không được tự ghi số đo từ phân tích ảnh, thiết bị hoặc dữ liệu nhập.',
           },
         ]);
       }
       if (patientAuthored && metric.source !== LesionMetricSource.PATIENT_REPORTED) {
         throw new ForbiddenAppError(
           'CLINICAL_AUTHORSHIP_REQUIRED',
-          'Patients may submit only patient-reported clinical metrics.',
+          'Bệnh nhân chỉ được gửi các chỉ số do chính mình báo cáo.',
         );
       }
       if (!definition.allowedSources.includes(metric.source)) {
@@ -1718,7 +1718,7 @@ export class LesionTrackingService {
           {
             field: `clinicalMetrics.${index}.value`,
             code: 'METRIC_OUT_OF_RANGE',
-            message: `Value must be between ${definition.minimum} and ${definition.maximum} ${definition.unit}.`,
+            message: `Giá trị phải nằm trong khoảng từ ${definition.minimum} đến ${definition.maximum} ${definition.unit}.`,
           },
         ]);
       }
@@ -1786,7 +1786,7 @@ export class LesionTrackingService {
         {
           field,
           code: 'INVALID_CLINICAL_TIMESTAMP',
-          message: 'Timestamp cannot be in the future.',
+          message: 'Thời điểm không được ở trong tương lai.',
         },
       ]);
     }

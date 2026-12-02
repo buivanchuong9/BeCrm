@@ -63,27 +63,27 @@ export class SkinAnalysisCaseService {
     const closeup = files.closeup?.[0];
     if (!closeup) {
       throw new ValidationAppError([
-        { field: 'closeup', code: 'VALIDATION_ERROR', message: 'Close-up image is required.' },
+        { field: 'closeup', code: 'VALIDATION_ERROR', message: 'Cần có ảnh chụp cận cảnh.' },
       ]);
     }
 
     const symptoms = this.parseSymptoms(dto.symptoms);
     const patient = await this.patients.findVisibleById(principal, dto.patientId);
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
     const encounter = dto.encounterId
       ? await this.encounters.findVisibleById(principal, dto.encounterId)
       : null;
     if (dto.encounterId && !encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     if (encounter && encounter.patientId !== patient.id) {
       throw new ValidationAppError([
         {
           field: 'encounterId',
           code: 'VALIDATION_ERROR',
-          message: 'Encounter must belong to the selected patient.',
+          message: 'Lượt khám phải thuộc bệnh nhân đã chọn.',
         },
       ]);
     }
@@ -185,7 +185,7 @@ export class SkinAnalysisCaseService {
       if (declaredLength > ai.maxResponseBytes) {
         throw new AppError(
           'AI_RESPONSE_TOO_LARGE',
-          'AI response exceeded the configured limit.',
+          'Kết quả từ dịch vụ AI vượt quá giới hạn cho phép.',
           HttpStatus.BAD_GATEWAY,
         );
       }
@@ -193,7 +193,7 @@ export class SkinAnalysisCaseService {
       if (Buffer.byteLength(rawBody) > ai.maxResponseBytes) {
         throw new AppError(
           'AI_RESPONSE_TOO_LARGE',
-          'AI response exceeded the configured limit.',
+          'Kết quả từ dịch vụ AI vượt quá giới hạn cho phép.',
           HttpStatus.BAD_GATEWAY,
         );
       }
@@ -247,7 +247,7 @@ export class SkinAnalysisCaseService {
       if (totalArtifactBytes > 5 * 1024 * 1024) {
         throw new AppError(
           'AI_RESPONSE_TOO_LARGE',
-          'AI review artifacts exceeded the configured limit.',
+          'Dữ liệu minh họa kết quả AI vượt quá giới hạn cho phép.',
           HttpStatus.BAD_GATEWAY,
         );
       }
@@ -335,8 +335,8 @@ export class SkinAnalysisCaseService {
       throw new AppError(
         timedOut ? 'AI_SERVICE_TIMEOUT' : 'AI_SERVICE_UNAVAILABLE',
         timedOut
-          ? 'AI case analysis exceeded the configured timeout.'
-          : 'AI inference service is unavailable.',
+          ? 'Phân tích ca bệnh bằng AI vượt quá thời gian cho phép. Vui lòng thử lại sau.'
+          : 'Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau.',
         HttpStatus.SERVICE_UNAVAILABLE,
       );
     } finally {
@@ -349,13 +349,13 @@ export class SkinAnalysisCaseService {
     filters: { patientId?: string; encounterId?: string },
   ) {
     if (filters.patientId && !(await this.patients.findVisibleById(principal, filters.patientId))) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
     if (
       filters.encounterId &&
       !(await this.encounters.findVisibleById(principal, filters.encounterId))
     ) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
 
     const orgWideIds = viewOrgWideOrganizationIds(principal);
@@ -418,7 +418,7 @@ export class SkinAnalysisCaseService {
       !row.patientId ||
       !(await this.patients.findVisibleById(principal, row.patientId))
     ) {
-      throw new NotFoundAppError('Skin analysis case not found.');
+      throw new NotFoundAppError('Không tìm thấy ca phân tích da.');
     }
 
     const metadata = Array.isArray(row.imageMetadata)
@@ -486,16 +486,16 @@ export class SkinAnalysisCaseService {
     context: RequestContext,
   ) {
     const row = await this.prisma.aISkinAnalysisCase.findUnique({ where: { id: caseId } });
-    if (!row) throw new NotFoundAppError('Skin analysis case not found.');
+    if (!row) throw new NotFoundAppError('Không tìm thấy ca phân tích da.');
     if (row.patientId && !(await this.patients.findVisibleById(principal, row.patientId))) {
-      throw new NotFoundAppError('Skin analysis case not found.');
+      throw new NotFoundAppError('Không tìm thấy ca phân tích da.');
     }
     if (dto.decision === 'different_diagnosis' && !dto.diagnosis?.trim()) {
       throw new ValidationAppError([
         {
           field: 'diagnosis',
           code: 'VALIDATION_ERROR',
-          message: 'Diagnosis is required when selecting a different diagnosis.',
+          message: 'Cần nhập chẩn đoán khi chọn chẩn đoán khác.',
         },
       ]);
     }
@@ -504,7 +504,7 @@ export class SkinAnalysisCaseService {
         {
           field: 'note',
           code: 'VALIDATION_ERROR',
-          message: 'A review note is required unless the result is accepted.',
+          message: 'Cần nhập ghi chú đánh giá khi không chấp nhận kết quả.',
         },
       ]);
     }
@@ -520,7 +520,7 @@ export class SkinAnalysisCaseService {
       },
     });
     if (updated.count === 0) {
-      throw new ConflictAppError('ALREADY_REVIEWED', 'Skin analysis case was already reviewed.');
+      throw new ConflictAppError('ALREADY_REVIEWED', 'Ca phân tích da này đã được đánh giá trước đó.');
     }
     const result = await this.prisma.aISkinAnalysisCase.findUniqueOrThrow({
       where: { id: caseId },
@@ -556,7 +556,7 @@ export class SkinAnalysisCaseService {
         {
           field: 'symptoms',
           code: 'VALIDATION_ERROR',
-          message: 'Symptoms must be a JSON string array.',
+          message: 'Triệu chứng phải là mảng chuỗi dạng JSON.',
         },
       ]);
     }
@@ -569,7 +569,7 @@ export class SkinAnalysisCaseService {
         {
           field: 'symptoms',
           code: 'VALIDATION_ERROR',
-          message: 'Symptoms must contain at most 30 non-empty strings.',
+          message: 'Triệu chứng chỉ được có tối đa 30 mục không rỗng.',
         },
       ]);
     }
@@ -583,7 +583,7 @@ export class SkinAnalysisCaseService {
     } catch {
       throw new AppError(
         'AI_INVALID_RESPONSE',
-        'AI service returned an invalid response.',
+        'Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại sau.',
         HttpStatus.BAD_GATEWAY,
       );
     }
@@ -594,7 +594,7 @@ export class SkinAnalysisCaseService {
     if (!match || match[1] !== expectedMimeType) {
       throw new AppError(
         'AI_INVALID_RESPONSE',
-        'AI service returned an invalid review image.',
+        'Dịch vụ AI trả về ảnh minh họa không hợp lệ. Vui lòng thử lại sau.',
         HttpStatus.BAD_GATEWAY,
       );
     }

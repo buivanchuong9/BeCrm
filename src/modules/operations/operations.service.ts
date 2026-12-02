@@ -3,7 +3,12 @@ import { Prisma, UserRole } from '@prisma/client';
 import { createHash, randomUUID } from 'crypto';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { AuditService } from '../../core/audit/audit.service';
-import { ConflictAppError, ForbiddenAppError, NotFoundAppError } from '../../core/errors/app-error';
+import {
+  ConflictAppError,
+  ForbiddenAppError,
+  NotFoundAppError,
+  ValidationAppError,
+} from '../../core/errors/app-error';
 import { PrismaService } from '../../core/database/prisma.service';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { EncountersRepository } from '../encounters/encounters.repository';
@@ -81,7 +86,7 @@ export class OperationsService {
   }
   private async patient(p: AuthenticatedPrincipal, id: string) {
     const row = await this.patients.findVisibleById(p, id);
-    if (!row) throw new NotFoundAppError('Patient not found.');
+    if (!row) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     return row;
   }
   private async log(
@@ -116,7 +121,7 @@ export class OperationsService {
     this.require(p, ['care_coordinator', 'system_administrator']);
     await this.patient(p, patientId);
     const rule = ALERT_RULES[trigger];
-    if (!rule) throw new ConflictAppError('VALIDATION_FAILED', 'Unsupported escalation trigger.');
+    if (!rule) throw new ValidationAppError([{ field: 'trigger', code: 'UNSUPPORTED_VALUE', message: 'Loại kích hoạt cảnh báo leo thang không được hỗ trợ.' }], 'Loại kích hoạt cảnh báo leo thang không được hỗ trợ.');
     const plan = await this.prisma.crmCarePlan.findFirst({
       where: { patientId },
       orderBy: { updatedAt: 'desc' },
@@ -193,7 +198,7 @@ export class OperationsService {
   async closeAlert(p: AuthenticatedPrincipal, id: string, c: RequestContext) {
     this.require(p, ['doctor', 'medical_administrator', 'care_coordinator']);
     const row = await this.prisma.clinicalAlert.findUnique({ where: { id } });
-    if (!row) throw new NotFoundAppError('Alert not found.');
+    if (!row) throw new NotFoundAppError('Không tìm thấy cảnh báo.');
     await this.patient(p, row.patientId);
     const updated = await this.prisma.clinicalAlert.update({
       where: { id },
@@ -256,10 +261,10 @@ export class OperationsService {
   ) {
     this.require(p, ['doctor', 'medical_administrator']);
     const request = await this.prisma.encounterCreationRequest.findUnique({ where: { id } });
-    if (!request) throw new NotFoundAppError('Encounter request not found.');
+    if (!request) throw new NotFoundAppError('Không tìm thấy yêu cầu lượt khám.');
     const patient = await this.patient(p, request.patientId);
     if (request.status !== 'requested')
-      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Request was already decided.');
+      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Yêu cầu này đã được xử lý trước đó.');
     let encounterId: string | null = null;
     if (decision === 'approve') {
       const parent = await this.encounters.findMostRecentlyUpdatedForPatient(request.patientId);
@@ -267,7 +272,7 @@ export class OperationsService {
         (m) => m.organizationId === patient.organizationId,
       )?.clinicLocationId;
       if (!clinicLocationId)
-        throw new ConflictAppError('VALIDATION_FAILED', 'A clinic-scoped membership is required.');
+        throw new ValidationAppError([{ field: 'clinicLocationId', code: 'REQUIRED', message: 'Cần có vai trò gắn với một cơ sở khám.' }], 'Cần có vai trò gắn với một cơ sở khám.');
       const row = await this.prisma.medicalEncounter.create({
         data: {
           patientId: request.patientId,
@@ -517,12 +522,12 @@ export class OperationsService {
     c: RequestContext,
   ) {
     if (!UPLOAD_CONTEXTS.includes(dto.context as (typeof UPLOAD_CONTEXTS)[number]))
-      throw new ConflictAppError('VALIDATION_FAILED', 'Unsupported upload context.');
+      throw new ValidationAppError([{ field: 'uploadContext', code: 'UNSUPPORTED_VALUE', message: 'Mục đích tải lên không được hỗ trợ.' }], 'Mục đích tải lên không được hỗ trợ.');
     if (
       IMAGE_UPLOAD_CONTEXTS.has(dto.context) &&
       !ALLOWED_IMAGE_CONTENT_TYPES.has(dto.contentType)
     ) {
-      throw new ConflictAppError('VALIDATION_FAILED', 'Clinical images must be JPEG, PNG or WebP.');
+      throw new ValidationAppError([{ field: 'file', code: 'INVALID_FILE_FORMAT', message: 'Ảnh lâm sàng phải ở định dạng JPEG, PNG hoặc WebP.' }], 'Ảnh lâm sàng phải ở định dạng JPEG, PNG hoặc WebP.');
     }
     const storageKey = `${p.userId}/${dto.context}/${randomUUID()}`;
     const expiresAt = new Date(Date.now() + 15 * 60_000);
@@ -556,16 +561,16 @@ export class OperationsService {
     c: RequestContext,
   ) {
     if (!UPLOAD_CONTEXTS.includes(uploadContext as (typeof UPLOAD_CONTEXTS)[number])) {
-      throw new ConflictAppError('VALIDATION_FAILED', 'Unsupported upload context.');
+      throw new ValidationAppError([{ field: 'uploadContext', code: 'UNSUPPORTED_VALUE', message: 'Mục đích tải lên không được hỗ trợ.' }], 'Mục đích tải lên không được hỗ trợ.');
     }
     if (!file?.buffer) {
-      throw new ConflictAppError('VALIDATION_FAILED', 'An upload file is required.');
+      throw new ValidationAppError([{ field: 'file', code: 'REQUIRED', message: 'Cần chọn tệp để tải lên.' }], 'Cần chọn tệp để tải lên.');
     }
     if (
       IMAGE_UPLOAD_CONTEXTS.has(uploadContext) &&
       !ALLOWED_IMAGE_CONTENT_TYPES.has(file.mimetype)
     ) {
-      throw new ConflictAppError('VALIDATION_FAILED', 'Clinical images must be JPEG, PNG or WebP.');
+      throw new ValidationAppError([{ field: 'file', code: 'INVALID_FILE_FORMAT', message: 'Ảnh lâm sàng phải ở định dạng JPEG, PNG hoặc WebP.' }], 'Ảnh lâm sàng phải ở định dạng JPEG, PNG hoặc WebP.');
     }
     if (
       IMAGE_UPLOAD_CONTEXTS.has(uploadContext) &&
@@ -573,12 +578,12 @@ export class OperationsService {
     ) {
       throw new ConflictAppError(
         'UPLOAD_SIGNATURE_MISMATCH',
-        'Image bytes do not match the declared content type.',
+        'Nội dung ảnh không khớp với định dạng đã khai báo.',
       );
     }
     const maximumBytes = uploadLimitBytes(uploadContext);
     if (file.size > maximumBytes) {
-      throw new ConflictAppError('UPLOAD_TOO_LARGE', 'Uploaded object exceeds the size limit.');
+      throw new ConflictAppError('UPLOAD_TOO_LARGE', 'Tệp tải lên vượt quá dung lượng cho phép.');
     }
 
     const storageKey = `${p.userId}/${uploadContext}/${randomUUID()}`;
@@ -621,7 +626,7 @@ export class OperationsService {
     const row = await this.prisma.uploadObject.findFirst({
       where: { id, status: 'confirmed' },
     });
-    if (!row) throw new NotFoundAppError('Upload not found.');
+    if (!row) throw new NotFoundAppError('Không tìm thấy tệp tải lên.', 'UPLOAD_NOT_FOUND');
     this.storage.verifyLocalDownload(row.id, row.storageKey, expires, signature);
     const object = await this.storage.openObject(row.storageKey);
     return {
@@ -633,21 +638,21 @@ export class OperationsService {
 
   async confirmUpload(p: AuthenticatedPrincipal, id: string, fileHash: string, c: RequestContext) {
     if (!/^[a-f0-9]{64}$/i.test(fileHash))
-      throw new ConflictAppError('VALIDATION_FAILED', 'fileHash must be a SHA-256 hex digest.');
+      throw new ValidationAppError([{ field: 'fileHash', code: 'INVALID_FORMAT', message: 'Mã băm tệp (fileHash) phải là chuỗi SHA-256 dạng hex.' }], 'Mã băm tệp (fileHash) phải là chuỗi SHA-256 dạng hex.');
     const row = await this.prisma.uploadObject.findFirst({ where: { id, ownerId: p.userId } });
-    if (!row) throw new NotFoundAppError('Upload not found.');
+    if (!row) throw new NotFoundAppError('Không tìm thấy tệp tải lên.', 'UPLOAD_NOT_FOUND');
     if (row.expiresAt < new Date())
-      throw new ConflictAppError('UPLOAD_EXPIRED', 'Upload URL expired.');
+      throw new ConflictAppError('UPLOAD_EXPIRED', 'Liên kết tải lên đã hết hạn. Vui lòng tạo lại.');
     const storedObject = await this.storage.inspectObject(row.storageKey);
     if (storedObject.contentType !== row.contentType) {
       throw new ConflictAppError(
         'UPLOAD_CONTENT_TYPE_MISMATCH',
-        'Stored object content type does not match the upload request.',
+        'Loại tệp đã lưu không khớp với yêu cầu tải lên.',
       );
     }
     const maximumBytes = uploadLimitBytes(row.context);
     if (storedObject.contentLength > maximumBytes) {
-      throw new ConflictAppError('UPLOAD_TOO_LARGE', 'Uploaded object exceeds the size limit.');
+      throw new ConflictAppError('UPLOAD_TOO_LARGE', 'Tệp tải lên vượt quá dung lượng cho phép.');
     }
     const storedBytes = await this.storage.readObjectBytes(row.storageKey);
     if (
@@ -657,14 +662,14 @@ export class OperationsService {
     ) {
       throw new ConflictAppError(
         'UPLOAD_SIGNATURE_MISMATCH',
-        'Image bytes do not match the declared content type.',
+        'Nội dung ảnh không khớp với định dạng đã khai báo.',
       );
     }
     const actualHash = createHash('sha256').update(storedBytes).digest('hex');
     if (actualHash !== fileHash.toLowerCase()) {
       throw new ConflictAppError(
         'UPLOAD_HASH_MISMATCH',
-        'Uploaded object hash does not match the confirmation.',
+        'Mã băm của tệp đã tải lên không khớp với xác nhận.',
       );
     }
     const updated = await this.prisma.uploadObject.update({
@@ -725,7 +730,7 @@ export class OperationsService {
   }
   async reminderTaken(p: AuthenticatedPrincipal, id: string, c: RequestContext) {
     const row = await this.prisma.medicationReminder.findUnique({ where: { id } });
-    if (!row) throw new NotFoundAppError('Reminder not found.');
+    if (!row) throw new NotFoundAppError('Không tìm thấy lời nhắc.');
     await this.patient(p, row.patientId);
     const updated = await this.prisma.medicationReminder.update({
       where: { id },
@@ -743,9 +748,9 @@ export class OperationsService {
     const prescription = await this.prisma.prescription.findUnique({
       where: { id: prescriptionId },
     });
-    if (!prescription) throw new NotFoundAppError('Prescription not found.');
+    if (!prescription) throw new NotFoundAppError('Không tìm thấy đơn thuốc.');
     const encounter = await this.encounters.findVisibleById(p, prescription.encounterId);
-    if (!encounter) throw new NotFoundAppError('Prescription not found.');
+    if (!encounter) throw new NotFoundAppError('Không tìm thấy đơn thuốc.');
     const existing = await this.prisma.prescriptionRefillRequest.findFirst({
       where: { prescriptionId, patientId: encounter.patientId, status: 'requested' },
     });
@@ -774,9 +779,15 @@ export class OperationsService {
       where: { id: dto.fileId, ownerId: p.userId, status: 'confirmed', context: 'progress-photo' },
     });
     if (!upload)
-      throw new ConflictAppError(
-        'VALIDATION_FAILED',
-        'A confirmed progress-photo upload is required.',
+      throw new ValidationAppError(
+        [
+          {
+            field: 'fileId',
+            code: 'REQUIRED',
+            message: 'Cần có ảnh theo dõi tiến triển đã được xác nhận.',
+          },
+        ],
+        'Cần có ảnh theo dõi tiến triển đã được xác nhận.',
       );
     const row = await this.prisma.progressPhoto.create({
       data: { patientId, fileId: dto.fileId, takenAt: new Date(dto.takenAt), note: dto.note },
@@ -846,7 +857,7 @@ export class OperationsService {
         },
       };
     }
-    throw new NotFoundAppError('Report type not found.');
+    throw new NotFoundAppError('Không tìm thấy loại báo cáo.');
   }
   async exportReport(p: AuthenticatedPrincipal, patientId: string) {
     const overview = await this.report(p, patientId, 'overview');

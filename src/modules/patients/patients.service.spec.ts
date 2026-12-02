@@ -104,7 +104,7 @@ describe('PatientsService — /patients/me identity resolution and update-only i
 
       await expect(
         service.updateSelf(principal(), { phone: '0911111111', version: 1 } as any, {}),
-      ).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
+      ).rejects.toMatchObject({ code: 'PATIENT_NOT_FOUND' });
 
       expect(patients.createWithGeneratedCode).not.toHaveBeenCalled();
       expect(prisma.$transaction).not.toHaveBeenCalled();

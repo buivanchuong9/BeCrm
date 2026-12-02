@@ -43,7 +43,7 @@ export class RolesGuard implements CanActivate {
 
     throw new ForbiddenAppError(
       'AUTH_FORBIDDEN',
-      `This action requires one of roles [${required.join(', ')}].`,
+      `Thao tác này yêu cầu một trong các vai trò: ${required.join(', ')}.`,
     );
   }
 }

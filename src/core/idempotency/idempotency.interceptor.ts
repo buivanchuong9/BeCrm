@@ -31,7 +31,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       .getRequest<Request & { user?: AuthenticatedPrincipal }>();
     const key = request.header(IDEMPOTENCY_KEY_HEADER);
     if (!key) {
-      throw new AppError('IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key header is required.', 400);
+      throw new AppError('IDEMPOTENCY_KEY_REQUIRED', 'Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này.', 400);
     }
 
     const principalId = request.user?.userId ?? null;

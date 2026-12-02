@@ -73,7 +73,7 @@ export class PolicyEngineService {
     if (!(await this.can(principal, permissionCode, organizationId))) {
       throw new ForbiddenAppError(
         'AUTH_FORBIDDEN',
-        `This action requires permission "${permissionCode}".`,
+        `Thao tác này yêu cầu quyền "${permissionCode}".`,
       );
     }
   }

@@ -31,7 +31,7 @@ export class TransitionFollowUpActivityUseCase {
     context: RequestContext,
   ) {
     const activity = await this.carePlans.findActivityById(activityId);
-    if (!activity) throw new NotFoundAppError('Activity not found.');
+    if (!activity) throw new NotFoundAppError('Không tìm thấy hoạt động chăm sóc.');
     const plan = await this.access.resolveCarePlan(principal, activity.carePlanId);
 
     assertKanbanTransitionAllowed(activity.status, dto.toStatus);
@@ -46,18 +46,18 @@ export class TransitionFollowUpActivityUseCase {
       const current = await this.carePlans.findActivityById(activityId);
       throw new AppError(
         'CONCURRENCY_CONFLICT',
-        'The activity was modified by another request.',
+        'Hoạt động vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         HttpStatus.CONFLICT,
         [
           {
             field: 'version',
             code: 'CONCURRENCY_CONFLICT',
-            message: `Current version is ${current?.version ?? activity.version}`,
+            message: `Phiên bản hiện tại là ${current?.version ?? activity.version}`,
           },
           {
             field: 'status',
             code: 'CONCURRENCY_CONFLICT',
-            message: `Current status is ${current?.status ?? activity.status}`,
+            message: `Trạng thái hiện tại là ${current?.status ?? activity.status}`,
           },
         ],
       );

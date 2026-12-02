@@ -65,7 +65,7 @@ export class WorkflowRuntimeService {
   ) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     assertHasRole(
       principal,
@@ -83,17 +83,17 @@ export class WorkflowRuntimeService {
     if (!clinicalPlan) {
       throw new ConflictAppError(
         'CLINICAL_PLAN_REQUIRED_FOR_ACTIVATION',
-        'The encounter needs an approved clinical plan before its workflow can be activated.',
+        'Lượt khám cần có kế hoạch điều trị đã duyệt trước khi kích hoạt quy trình.',
       );
     }
 
     const template = await this.templates.findById(templateId);
     if (!template || !template.latestPublishedVersionId) {
-      throw new NotFoundAppError('No published workflow template found.');
+      throw new NotFoundAppError('Chưa có mẫu quy trình nào được xuất bản.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     const templateVersion = await this.templates.findVersionById(template.latestPublishedVersionId);
     if (!templateVersion) {
-      throw new NotFoundAppError('Published workflow template version not found.');
+      throw new NotFoundAppError('Không tìm thấy phiên bản đã xuất bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     const steps = templateVersion.steps as unknown as WorkflowStepDefinition[];
 
@@ -191,11 +191,11 @@ export class WorkflowRuntimeService {
   async getInstance(principal: AuthenticatedPrincipal, instanceId: string) {
     const instance = await this.runtime.findInstanceById(instanceId);
     if (!instance) {
-      throw new NotFoundAppError('Workflow instance not found.');
+      throw new NotFoundAppError('Không tìm thấy quy trình đang chạy.', 'WORKFLOW_INSTANCE_NOT_FOUND');
     }
     const encounter = await this.encounters.findVisibleById(principal, instance.encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Workflow instance not found.');
+      throw new NotFoundAppError('Không tìm thấy quy trình đang chạy.', 'WORKFLOW_INSTANCE_NOT_FOUND');
     }
     return { data: toWorkflowInstanceResponse(instance) };
   }
@@ -203,11 +203,11 @@ export class WorkflowRuntimeService {
   async getInstanceForEncounter(principal: AuthenticatedPrincipal, encounterId: string) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     const instance = await this.runtime.findInstanceByEncounterId(encounterId);
     if (!instance) {
-      throw new NotFoundAppError('Workflow instance not found for this encounter.');
+      throw new NotFoundAppError('Lượt khám này chưa có quy trình đang chạy.', 'WORKFLOW_INSTANCE_NOT_FOUND');
     }
     return { data: toWorkflowInstanceResponse(instance) };
   }
@@ -215,11 +215,11 @@ export class WorkflowRuntimeService {
   async verifyIdentity(principal: AuthenticatedPrincipal, instanceId: string) {
     const instance = await this.runtime.findInstanceById(instanceId);
     if (!instance) {
-      throw new NotFoundAppError('Workflow instance not found.');
+      throw new NotFoundAppError('Không tìm thấy quy trình đang chạy.', 'WORKFLOW_INSTANCE_NOT_FOUND');
     }
     const encounter = await this.encounters.findVisibleById(principal, instance.encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Workflow instance not found.');
+      throw new NotFoundAppError('Không tìm thấy quy trình đang chạy.', 'WORKFLOW_INSTANCE_NOT_FOUND');
     }
     const secret = this.config.get('auth', { infer: true }).fieldEncryptionKey;
     const recomputed = computeWorkflowIntegrityHash(secret, {
@@ -252,7 +252,7 @@ export class WorkflowRuntimeService {
     // way every other read in this file already is.
     const patient = await this.patients.findVisibleById(principal, patientId);
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
     const rows = await this.runtime.listInstancesForPatient(patientId);
     return { data: rows.map(toWorkflowInstanceResponse) };
@@ -261,11 +261,11 @@ export class WorkflowRuntimeService {
   private async loadInstance(principal: AuthenticatedPrincipal, instanceId: string) {
     const instance = await this.runtime.findInstanceById(instanceId);
     if (!instance) {
-      throw new NotFoundAppError('Workflow instance not found.');
+      throw new NotFoundAppError('Không tìm thấy quy trình đang chạy.', 'WORKFLOW_INSTANCE_NOT_FOUND');
     }
     const encounter = await this.encounters.findVisibleById(principal, instance.encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Workflow instance not found.');
+      throw new NotFoundAppError('Không tìm thấy quy trình đang chạy.', 'WORKFLOW_INSTANCE_NOT_FOUND');
     }
     return { instance, encounter };
   }
@@ -287,7 +287,7 @@ export class WorkflowRuntimeService {
     if (instance.status !== 'active') {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        'Only an active instance can be suspended.',
+        'Chỉ tạm dừng được quy trình đang hoạt động.',
       );
     }
     const result = await this.runtime.updateInstance(
@@ -302,7 +302,7 @@ export class WorkflowRuntimeService {
     if (result.count === 0) {
       throw new ConflictAppError(
         'OPTIMISTIC_LOCK_FAILED',
-        'The instance was modified by another request.',
+        'Quy trình vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
       );
     }
     await this.audit.write({
@@ -341,7 +341,7 @@ export class WorkflowRuntimeService {
     if (instance.status !== 'suspended') {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        'Only a suspended instance can be resumed.',
+        'Chỉ tiếp tục được quy trình đang tạm dừng.',
       );
     }
     const result = await this.runtime.updateInstance(
@@ -356,7 +356,7 @@ export class WorkflowRuntimeService {
     if (result.count === 0) {
       throw new ConflictAppError(
         'OPTIMISTIC_LOCK_FAILED',
-        'The instance was modified by another request.',
+        'Quy trình vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
       );
     }
     await this.audit.write({
@@ -393,7 +393,7 @@ export class WorkflowRuntimeService {
       'This role cannot cancel a workflow.',
     );
     if (instance.status === 'completed' || instance.status === 'cancelled') {
-      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'This instance is already terminal.');
+      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Quy trình này đã kết thúc.');
     }
     const result = await this.runtime.updateInstance(
       this.prisma as never,
@@ -406,7 +406,7 @@ export class WorkflowRuntimeService {
     if (result.count === 0) {
       throw new ConflictAppError(
         'OPTIMISTIC_LOCK_FAILED',
-        'The instance was modified by another request.',
+        'Quy trình vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
       );
     }
     await this.audit.write({
@@ -453,7 +453,7 @@ export class WorkflowRuntimeService {
     if (unmetMandatory.length > 0) {
       throw new ConflictAppError(
         'WORKFLOW_INSTANCE_INCOMPLETE_MANDATORY_TASKS',
-        `${unmetMandatory.length} mandatory task(s) are not yet completed or skipped.`,
+        `Còn ${unmetMandatory.length} công việc bắt buộc chưa hoàn thành hoặc bỏ qua.`,
       );
     }
 
@@ -465,7 +465,7 @@ export class WorkflowRuntimeService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The instance was modified by another request.',
+          'Quy trình vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       if (canTransition(encounter.status, 'results_complete')) {
@@ -533,7 +533,7 @@ export class WorkflowRuntimeService {
     ) {
       throw new ForbiddenAppError(
         'AUTH_FORBIDDEN',
-        'This role cannot view the workflow task queue.',
+        'Vai trò hiện tại không được xem hàng đợi công việc quy trình.',
       );
     }
 
@@ -541,7 +541,7 @@ export class WorkflowRuntimeService {
     if (filters.encounterId) {
       const encounter = await this.encounters.findVisibleById(principal, filters.encounterId);
       if (!encounter) {
-        throw new NotFoundAppError('Workflow task not found.');
+        throw new NotFoundAppError('Không tìm thấy công việc trong quy trình.', 'WORKFLOW_TASK_NOT_FOUND');
       }
       encounterIds = [filters.encounterId];
     } else if (isSuperAdministrator) {
@@ -573,11 +573,11 @@ export class WorkflowRuntimeService {
   private async loadTaskWithEncounter(principal: AuthenticatedPrincipal, taskId: string) {
     const task = await this.runtime.findTaskById(taskId);
     if (!task) {
-      throw new NotFoundAppError('Workflow task not found.');
+      throw new NotFoundAppError('Không tìm thấy công việc trong quy trình.', 'WORKFLOW_TASK_NOT_FOUND');
     }
     const encounter = await this.encounters.findVisibleById(principal, task.encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Workflow task not found.');
+      throw new NotFoundAppError('Không tìm thấy công việc trong quy trình.', 'WORKFLOW_TASK_NOT_FOUND');
     }
     return { task, encounter };
   }
@@ -593,7 +593,7 @@ export class WorkflowRuntimeService {
     if (task.status !== 'ready') {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        `Task is not ready to claim (current: ${task.status}).`,
+        `Công việc chưa sẵn sàng để nhận (trạng thái hiện tại: ${task.status}).`,
       );
     }
 
@@ -602,7 +602,7 @@ export class WorkflowRuntimeService {
       if (claimResult.count === 0) {
         throw new ConflictAppError(
           'WORKFLOW_TASK_ALREADY_CLAIMED',
-          'This task was already claimed by another staff member.',
+          'Công việc này đã được nhân viên khác nhận.',
         );
       }
       await this.audit.write(
@@ -645,7 +645,7 @@ export class WorkflowRuntimeService {
     if (toStatus === 'skipped' && task.mandatory) {
       throw new ConflictAppError(
         'WORKFLOW_STEP_MANDATORY_CANNOT_MODIFY',
-        'A mandatory task cannot be skipped.',
+        'Không thể bỏ qua công việc bắt buộc.',
       );
     }
 
@@ -660,7 +660,7 @@ export class WorkflowRuntimeService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The task was modified by another request.',
+          'Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       if (extra.refreshDependents) {
@@ -840,7 +840,7 @@ export class WorkflowRuntimeService {
       if (updateResult.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The task was modified by another request.',
+          'Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(
@@ -886,7 +886,7 @@ export class WorkflowRuntimeService {
     if (instance.status !== 'active') {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        'Tasks can only be added to an active instance.',
+        'Chỉ thêm được công việc vào quy trình đang hoạt động.',
       );
     }
 
@@ -950,7 +950,7 @@ export class WorkflowRuntimeService {
     if (task.origin !== 'ad_hoc') {
       throw new ConflictAppError(
         'WORKFLOW_TASK_NOT_AD_HOC',
-        'Only an ad-hoc task can be edited directly — template-derived steps require a new template version.',
+        'Chỉ sửa trực tiếp được công việc phát sinh thêm. Bước thuộc mẫu quy trình cần tạo phiên bản mẫu mới.',
       );
     }
     if (
@@ -958,7 +958,7 @@ export class WorkflowRuntimeService {
     ) {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        'This task has already started and can no longer be edited.',
+        'Công việc đã bắt đầu nên không thể chỉnh sửa.',
       );
     }
 
@@ -975,7 +975,7 @@ export class WorkflowRuntimeService {
       if (updateResult.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The task was modified by another request.',
+          'Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(
@@ -1015,11 +1015,11 @@ export class WorkflowRuntimeService {
     if (task.origin !== 'ad_hoc') {
       throw new ConflictAppError(
         'WORKFLOW_TASK_NOT_AD_HOC',
-        'Only an ad-hoc task can be removed directly.',
+        'Chỉ xóa trực tiếp được công việc phát sinh thêm.',
       );
     }
     if (TERMINAL_TASK_STATUSES.includes(task.status)) {
-      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'This task is already terminal.');
+      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Công việc này đã kết thúc.');
     }
 
     const result = await this.prisma.$transaction(async (tx) => {
@@ -1027,7 +1027,7 @@ export class WorkflowRuntimeService {
       if (updateResult.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The task was modified by another request.',
+          'Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(

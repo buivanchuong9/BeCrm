@@ -41,9 +41,9 @@ export class MfaService {
    * user actually captured it correctly before it takes effect. */
   async beginEnrollment(userId: string, email: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundAppError('User not found.');
+    if (!user) throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     if (user.mfaEnabled) {
-      throw new ConflictAppError('MFA_ALREADY_ENABLED', 'MFA is already enabled on this account.');
+      throw new ConflictAppError('MFA_ALREADY_ENABLED', 'Tài khoản đã bật xác thực hai bước.');
     }
     const secret = generateBase32Secret();
     await this.prisma.user.update({
@@ -58,19 +58,19 @@ export class MfaService {
 
   async confirmEnrollment(userId: string, code: string, context: RequestContext): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundAppError('User not found.');
+    if (!user) throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     if (user.mfaEnabled) {
-      throw new ConflictAppError('MFA_ALREADY_ENABLED', 'MFA is already enabled on this account.');
+      throw new ConflictAppError('MFA_ALREADY_ENABLED', 'Tài khoản đã bật xác thực hai bước.');
     }
     if (!user.mfaSecretEnc) {
       throw new ConflictAppError(
         'MFA_ENROLLMENT_NOT_STARTED',
-        'Call the enrollment endpoint first.',
+        'Vui lòng bắt đầu đăng ký xác thực hai bước trước.',
       );
     }
     const secret = decryptMfaSecret(user.mfaSecretEnc, this.fieldEncryptionKey);
     if (!verifyTotp(secret, code)) {
-      throw new ConflictAppError('MFA_INVALID_CODE', 'Invalid verification code.');
+      throw new ForbiddenAppError('MFA_INVALID_CODE', 'Mã xác thực không đúng.');
     }
     await this.prisma.user.update({
       where: { id: userId },
@@ -90,13 +90,13 @@ export class MfaService {
 
   async disable(userId: string, code: string, context: RequestContext): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundAppError('User not found.');
+    if (!user) throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     if (!user.mfaEnabled || !user.mfaSecretEnc) {
-      throw new ConflictAppError('MFA_NOT_ENABLED', 'MFA is not enabled on this account.');
+      throw new ForbiddenAppError('MFA_NOT_ENABLED', 'Tài khoản chưa bật xác thực hai bước.');
     }
     const secret = decryptMfaSecret(user.mfaSecretEnc, this.fieldEncryptionKey);
     if (!verifyTotp(secret, code)) {
-      throw new ConflictAppError('MFA_INVALID_CODE', 'Invalid verification code.');
+      throw new ForbiddenAppError('MFA_INVALID_CODE', 'Mã xác thực không đúng.');
     }
     await this.prisma.user.update({
       where: { id: userId },
@@ -124,11 +124,11 @@ export class MfaService {
     if (!user?.mfaEnabled || !user.mfaSecretEnc) {
       throw new ForbiddenAppError(
         'MFA_NOT_ENABLED',
-        'MFA must be enabled on this account before performing this action.',
+        'Cần bật xác thực hai bước trước khi thực hiện thao tác này.',
       );
     }
     if (!code || !verifyTotp(decryptMfaSecret(user.mfaSecretEnc, this.fieldEncryptionKey), code)) {
-      throw new ForbiddenAppError('MFA_INVALID_CODE', 'Invalid or missing MFA code.');
+      throw new ForbiddenAppError('MFA_INVALID_CODE', 'Mã xác thực hai bước không đúng hoặc bị thiếu.');
     }
   }
 }

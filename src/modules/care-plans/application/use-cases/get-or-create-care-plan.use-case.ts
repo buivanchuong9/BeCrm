@@ -24,7 +24,7 @@ export class GetOrCreateCarePlanUseCase {
     if (!plan) {
       const encounter = await this.encounters.findMostRecentlyUpdatedForPatient(patientId);
       if (!encounter) {
-        throw new NotFoundAppError('No encounter is available to create a care plan.');
+        throw new NotFoundAppError('Không có lượt khám nào để tạo kế hoạch chăm sóc.', 'ENCOUNTER_NOT_FOUND');
       }
       plan = await this.carePlans.create(patientId, encounter.id);
     }

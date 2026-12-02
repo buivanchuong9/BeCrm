@@ -113,7 +113,7 @@ export class AppointmentsService {
   async getDetail(principal: AuthenticatedPrincipal, appointmentId: string) {
     const appointment = await this.appointments.findVisibleById(principal, appointmentId);
     if (!appointment) {
-      throw new NotFoundAppError('Appointment not found.');
+      throw new NotFoundAppError('Không tìm thấy lịch hẹn với mã định danh đã cung cấp.', 'APPOINTMENT_NOT_FOUND');
     }
     const encounter = await this.prisma.medicalEncounter.findUnique({
       where: { appointmentId },
@@ -154,11 +154,11 @@ export class AppointmentsService {
     if (!isPatientCaller && !dto.onBehalfOfPatientId) {
       throw new ValidationAppError(
         [{ field: 'onBehalfOfPatientId', code: 'VALIDATION_FAILED' }],
-        'onBehalfOfPatientId is required when booking on behalf of a patient.',
+        'Cần chọn bệnh nhân (onBehalfOfPatientId) khi đặt lịch thay mặt bệnh nhân.',
       );
     }
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
 
     const created = await this.prisma.$transaction(async (tx) => {
@@ -168,7 +168,7 @@ export class AppointmentsService {
         endsAt: endAt,
       } = await this.practitioners.consumeSlot(tx, dto.slotId);
       if (assignment.organizationId !== patient.organizationId) {
-        throw new NotFoundAppError('Appointment slot not found.');
+        throw new NotFoundAppError('Không tìm thấy khung giờ hẹn.');
       }
       const appointment = await this.appointments.create(tx, {
         organizationId: patient.organizationId,
@@ -262,7 +262,7 @@ export class AppointmentsService {
   }> {
     const appointment = await this.appointments.findVisibleById(principal, appointmentId);
     if (!appointment) {
-      throw new NotFoundAppError('Appointment not found.');
+      throw new NotFoundAppError('Không tìm thấy lịch hẹn với mã định danh đã cung cấp.', 'APPOINTMENT_NOT_FOUND');
     }
     const patientUserId = await this.resolvePatientUserId(appointment.patientId);
     assertCanModify(principal, appointment, patientUserId);
@@ -280,7 +280,7 @@ export class AppointmentsService {
       if (encounter && encounter.status !== 'registered') {
         throw new ConflictAppError(
           'APPOINTMENT_NOT_CANCELLABLE',
-          'This visit has already progressed past check-in; please contact reception.',
+          'Lượt khám đã qua bước check-in. Vui lòng liên hệ lễ tân.',
         );
       }
     }
@@ -297,7 +297,7 @@ export class AppointmentsService {
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
-        'This appointment is not upcoming.',
+        'Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra.',
       );
     }
 
@@ -309,7 +309,7 @@ export class AppointmentsService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The appointment was modified by another request.',
+          'Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.checkInTokens.revokeActive(tx, appointmentId, 'Appointment cancelled');
@@ -363,7 +363,7 @@ export class AppointmentsService {
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
-        'This appointment is not upcoming.',
+        'Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra.',
       );
     }
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -379,7 +379,7 @@ export class AppointmentsService {
       ) {
         throw new ConflictAppError(
           'APPOINTMENT_SLOT_UNAVAILABLE',
-          'Rescheduling cannot change the appointment practitioner or clinic.',
+          'Đổi lịch không được thay đổi bác sĩ hoặc cơ sở khám của lịch hẹn.',
         );
       }
       const result = await this.appointments.updateSlot(
@@ -392,7 +392,7 @@ export class AppointmentsService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The appointment was modified by another request.',
+          'Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       const issuedToken = await this.checkInTokens.issue(tx, {
@@ -465,13 +465,13 @@ export class AppointmentsService {
   ) {
     const appointment = await this.appointments.findVisibleById(principal, appointmentId);
     if (!appointment) {
-      throw new NotFoundAppError('Appointment not found.');
+      throw new NotFoundAppError('Không tìm thấy lịch hẹn với mã định danh đã cung cấp.', 'APPOINTMENT_NOT_FOUND');
     }
     assertCanMarkMissed(principal, appointment);
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
-        'This appointment is not upcoming.',
+        'Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra.',
       );
     }
 
@@ -483,7 +483,7 @@ export class AppointmentsService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The appointment was modified by another request.',
+          'Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await tx.appointmentHistory.create({
@@ -525,14 +525,14 @@ export class AppointmentsService {
   ) {
     const appointment = await this.appointments.findVisibleById(principal, appointmentId);
     if (!appointment) {
-      throw new NotFoundAppError('Appointment not found.');
+      throw new NotFoundAppError('Không tìm thấy lịch hẹn với mã định danh đã cung cấp.', 'APPOINTMENT_NOT_FOUND');
     }
     const patientUserId = await this.resolvePatientUserId(appointment.patientId);
     assertCanManageCheckInToken(principal, appointment, patientUserId);
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
-        'Cannot issue a check-in token for a non-upcoming appointment.',
+        'Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.',
       );
     }
 
@@ -573,14 +573,14 @@ export class AppointmentsService {
   ) {
     const appointment = await this.appointments.findVisibleById(principal, appointmentId);
     if (!appointment) {
-      throw new NotFoundAppError('Appointment not found.');
+      throw new NotFoundAppError('Không tìm thấy lịch hẹn với mã định danh đã cung cấp.', 'APPOINTMENT_NOT_FOUND');
     }
     assertCanRevokeCheckInToken(principal, appointment);
 
     await this.prisma.$transaction(async (tx) => {
       const result = await this.checkInTokens.revokeActive(tx, appointmentId, dto.reason);
       if (result.count === 0) {
-        throw new NotFoundAppError('No active check-in token to revoke.');
+        throw new NotFoundAppError('Không có mã check-in nào đang hiệu lực để thu hồi.');
       }
       await this.audit.write(
         {

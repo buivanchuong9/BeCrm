@@ -123,7 +123,7 @@ export function assertTransitionAllowed(from: EncounterStatus, to: EncounterStat
   if (!canTransition(from, to) || rolesAllowedForTransition(from, to) === undefined) {
     throw new ConflictAppError(
       'INVALID_STATE_TRANSITION',
-      `Cannot transition encounter from "${from}" to "${to}".`,
+      `Không thể chuyển lượt khám từ trạng thái "${from}" sang "${to}".`,
     );
   }
 }

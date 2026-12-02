@@ -89,7 +89,7 @@ export class CreateAccountRequest {
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
-  @IsNotEmpty({ message: 'Phone is required.' })
+  @IsNotEmpty({ message: 'Cần nhập số điện thoại.' })
   @MaxLength(30)
   phone?: string;
 

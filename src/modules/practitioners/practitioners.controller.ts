@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -13,6 +12,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
+import { ValidationAppError } from '../../core/errors/app-error';
 import { ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { IsUUID } from 'class-validator';
@@ -68,8 +68,15 @@ export class PractitionersController {
       query.clinicLocationId ??
       principal.memberships.find((m) => m.clinicLocationId)?.clinicLocationId;
     if (!clinicLocationId)
-      throw new BadRequestException(
-        'clinicLocationId is required when the account is not clinic-scoped.',
+      throw new ValidationAppError(
+        [
+          {
+            field: 'clinicLocationId',
+            code: 'REQUIRED',
+            message: 'Cần chọn cơ sở khám (clinicLocationId).',
+          },
+        ],
+        'Cần chọn cơ sở khám vì tài khoản của bạn không gắn với một cơ sở cụ thể.',
       );
     return this.practitioners.availability(principal, practitionerId, {
       ...query,
@@ -177,8 +184,15 @@ export class DoctorsController {
       query.clinicLocationId ??
       principal.memberships.find((m) => m.clinicLocationId)?.clinicLocationId;
     if (!clinicLocationId)
-      throw new BadRequestException(
-        'clinicLocationId is required when the account is not clinic-scoped.',
+      throw new ValidationAppError(
+        [
+          {
+            field: 'clinicLocationId',
+            code: 'REQUIRED',
+            message: 'Cần chọn cơ sở khám (clinicLocationId).',
+          },
+        ],
+        'Cần chọn cơ sở khám vì tài khoản của bạn không gắn với một cơ sở cụ thể.',
       );
     return this.practitioners.availability(principal, doctorId, { ...query, clinicLocationId });
   }

@@ -494,7 +494,7 @@ export class PractitionersService {
     if (!payload) {
       throw new ValidationAppError(
         [{ field: 'slotId', code: 'INVALID_SLOT_REFERENCE' }],
-        'Invalid slot reference.',
+        'Mã khung giờ không hợp lệ.',
       );
     }
     const assignment = await db.practitionerClinicAssignment.findFirst({
@@ -515,7 +515,7 @@ export class PractitionersService {
     if (!assignment)
       throw new ConflictAppError(
         'APPOINTMENT_SLOT_UNAVAILABLE',
-        'This slot is no longer available.',
+        'Khung giờ này không còn trống. Vui lòng chọn khung giờ khác.',
       );
 
     const startsAt = new Date(payload.startsAt);
@@ -527,7 +527,7 @@ export class PractitionersService {
     ) {
       throw new ConflictAppError(
         'APPOINTMENT_SLOT_UNAVAILABLE',
-        'This slot is no longer available.',
+        'Khung giờ này không còn trống. Vui lòng chọn khung giờ khác.',
       );
     }
     const date = new Intl.DateTimeFormat('en-CA', {
@@ -543,7 +543,7 @@ export class PractitionersService {
     if (!matched || !matched.selectable) {
       throw new ConflictAppError(
         'APPOINTMENT_SLOT_UNAVAILABLE',
-        'This slot is no longer available.',
+        'Khung giờ này không còn trống. Vui lòng chọn khung giờ khác.',
       );
     }
     if (excludeAppointmentId) {
@@ -559,7 +559,7 @@ export class PractitionersService {
       if (conflictingCount >= assignment.capacity) {
         throw new ConflictAppError(
           'APPOINTMENT_SLOT_UNAVAILABLE',
-          'This slot is no longer available.',
+          'Khung giờ này không còn trống. Vui lòng chọn khung giờ khác.',
         );
       }
     }
@@ -582,7 +582,7 @@ export class PractitionersService {
       include: { clinicLocation: true, department: true },
     });
     if (!assignment) {
-      throw new NotFoundAppError('Practitioner clinic assignment not found.');
+      throw new NotFoundAppError('Không tìm thấy phân công cơ sở của bác sĩ.');
     }
     return assignment;
   }
@@ -620,13 +620,13 @@ export class PractitionersService {
       if (window.startMinute >= window.endMinute) {
         throw new ValidationAppError(
           [{ field: `windows[${index}]`, code: 'INVALID_WINDOW_RANGE' }],
-          'startMinute must be before endMinute.',
+          'Giờ bắt đầu phải trước giờ kết thúc.',
         );
       }
       if (window.effectiveTo && window.effectiveFrom && window.effectiveTo < window.effectiveFrom) {
         throw new ValidationAppError(
           [{ field: `windows[${index}].effectiveTo`, code: 'INVALID_EFFECTIVE_RANGE' }],
-          'effectiveTo must not be before effectiveFrom.',
+          'Ngày hết hiệu lực không được trước ngày bắt đầu hiệu lực.',
         );
       }
     });
@@ -706,7 +706,7 @@ export class PractitionersService {
     if (!(startsAt < endsAt)) {
       throw new ValidationAppError(
         [{ field: 'endsAt', code: 'INVALID_RANGE' }],
-        'endsAt must be after startsAt.',
+        'Thời điểm kết thúc phải sau thời điểm bắt đầu.',
       );
     }
 
@@ -757,7 +757,7 @@ export class PractitionersService {
         where: { id: exceptionId, assignmentId: assignment.id },
       });
       if (result.count === 0) {
-        throw new NotFoundAppError('Schedule exception not found.');
+        throw new NotFoundAppError('Không tìm thấy ngoại lệ lịch làm việc.');
       }
       await this.audit.write(
         {

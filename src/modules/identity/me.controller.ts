@@ -55,7 +55,7 @@ export class MeController {
   private async responseWithAvatar(
     user: Awaited<ReturnType<UsersRepository['findByIdWithMemberships']>>,
   ) {
-    if (!user) throw new NotFoundAppError('User not found.');
+    if (!user) throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     const upload = user.avatarFileId
       ? await this.prisma.uploadObject.findFirst({
           where: {
@@ -79,7 +79,7 @@ export class MeController {
   async getProfile(@CurrentUser() principal: AuthenticatedPrincipal) {
     const user = await this.users.findByIdWithMemberships(principal.userId);
     if (!user) {
-      throw new NotFoundAppError('User not found.');
+      throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     }
     return { data: await this.responseWithAvatar(user) };
   }
@@ -102,7 +102,7 @@ export class MeController {
       if (!upload) {
         throw new ConflictAppError(
           'INVALID_AVATAR_UPLOAD',
-          'Avatar must reference a confirmed image uploaded by the current user.',
+          'Ảnh đại diện phải là ảnh đã xác nhận do chính bạn tải lên.',
         );
       }
     }

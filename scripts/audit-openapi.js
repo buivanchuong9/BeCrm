@@ -56,9 +56,25 @@ for (const [path, pathItem] of Object.entries(document.paths)) {
       }
     }
 
-    for (const status of ['400', '401', '403', '404', '409', '413', '429', '500']) {
-      if (!operation.responses?.[status]) {
-        failures.push(`${method.toUpperCase()} ${path}: missing standard ${status} response`);
+    // Mỗi endpoint chỉ liệt kê lỗi nó THỰC SỰ có thể trả (sinh từ scripts/generate-error-docs.ts),
+    // không còn ép mọi endpoint mang cùng một danh sách lỗi chung.
+    const label = `${method.toUpperCase()} ${path}`;
+    const errorStatuses = Object.keys(operation.responses ?? {}).filter(
+      (status) => Number(status) >= 400 && operation.responses[status]?.content,
+    );
+    if (!errorStatuses.includes('500')) failures.push(`${label}: missing 500 response`);
+    for (const status of errorStatuses) {
+      const media = operation.responses[status].content['application/json'];
+      const examples = Object.entries(media?.examples ?? {});
+      if (examples.length === 0) failures.push(`${label}: ${status} has no error examples`);
+      for (const [code, example] of examples) {
+        const value = example.value ?? {};
+        if (value.code !== code) failures.push(`${label}: ${status} example key ${code} != code ${value.code}`);
+        if (value.statusCode !== Number(status))
+          failures.push(`${label}: ${status} example has statusCode ${value.statusCode}`);
+        if (!/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(value.message ?? ''))
+          failures.push(`${label}: ${status} ${code} message is not Vietnamese`);
+        if (!/^[A-Z][A-Z0-9_]+$/.test(code)) failures.push(`${label}: invalid error code ${code}`);
       }
     }
     if (operation['x-success-schema'] === 'generic-fallback') genericSuccessCount += 1;

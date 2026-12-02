@@ -75,7 +75,7 @@ export class UsersController {
         (m) => m.organizationId === organizationId || m.role === 'super_administrator',
       )
     ) {
-      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'No membership in this organization.');
+      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
     }
     const rows = await this.invitations.listPending(organizationId);
     return { data: rows };
@@ -135,7 +135,7 @@ export class UsersController {
     this.assertCanManage(principal, userId);
     const user = await this.users.findByIdWithMemberships(userId);
     if (!user) {
-      throw new NotFoundAppError('User not found.');
+      throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     }
     return { data: toUserResponse(user, this.users.toMembershipScopes(user)) };
   }
@@ -196,6 +196,6 @@ export class UsersController {
       )
     )
       return;
-    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'You cannot access this user.');
+    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không có quyền truy cập người dùng này.');
   }
 }

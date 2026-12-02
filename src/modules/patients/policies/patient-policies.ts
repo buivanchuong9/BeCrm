@@ -71,7 +71,7 @@ export function resolvePatientListScope(principal: AuthenticatedPrincipal): Pati
   if (hasRole(principal, 'patient')) {
     return { mode: 'self' };
   }
-  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This role cannot list patients.');
+  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò hiện tại không được xem danh sách bệnh nhân.');
 }
 
 /** Organization IDs where the principal holds a role that grants org-wide
@@ -107,7 +107,7 @@ export function assertUpdateFieldsAllowed(
     patient.organizationId,
   );
   if (!isSelf && !isReceptionistInOrg) {
-    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Not authorized to update this patient.');
+    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không có quyền cập nhật hồ sơ bệnh nhân này.');
   }
   const disallowed = requestedFields.filter(
     (field) => !(SELF_EDITABLE_FIELDS as readonly string[]).includes(field),
@@ -115,7 +115,7 @@ export function assertUpdateFieldsAllowed(
   if (disallowed.length > 0) {
     throw new ForbiddenAppError(
       'AUTH_FORBIDDEN',
-      `Not authorized to update field(s): ${disallowed.join(', ')}.`,
+      `Bạn không có quyền cập nhật các trường: ${disallowed.join(', ')}.`,
     );
   }
 }
@@ -133,7 +133,7 @@ export function assertCanChangeConsent(
   }
   throw new ForbiddenAppError(
     'AUTH_FORBIDDEN',
-    'Only the patient may grant or withdraw their own consent.',
+    'Chỉ chính bệnh nhân mới được cấp hoặc rút lại sự đồng ý của mình.',
   );
 }
 

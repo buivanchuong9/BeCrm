@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { AppConfiguration } from '../../core/configuration/configuration';
+import { ValidationAppError } from '../../core/errors/app-error';
 
 const COMPROMISED_PASSWORD_DENYLIST = new Set([
   'password123',
@@ -46,10 +47,28 @@ export class PasswordService {
    * k-anonymity HaveIBeenPwned lookup) is a PROPOSED follow-up, not MVP-blocking. */
   assertAcceptablePassword(plainPassword: string): void {
     if (plainPassword.length < 12) {
-      throw new Error('Password must be at least 12 characters.');
+      throw new ValidationAppError(
+        [
+          {
+            field: 'password',
+            code: 'WEAK_PASSWORD',
+            message: 'Mật khẩu phải có ít nhất 12 ký tự.',
+          },
+        ],
+        'Mật khẩu phải có ít nhất 12 ký tự.',
+      );
     }
     if (COMPROMISED_PASSWORD_DENYLIST.has(plainPassword.toLowerCase())) {
-      throw new Error('This password is known to be compromised.');
+      throw new ValidationAppError(
+        [
+          {
+            field: 'password',
+            code: 'WEAK_PASSWORD',
+            message: 'Mật khẩu này quá phổ biến và dễ đoán. Vui lòng chọn mật khẩu khác.',
+          },
+        ],
+        'Mật khẩu này quá phổ biến và dễ đoán. Vui lòng chọn mật khẩu khác.',
+      );
     }
   }
 

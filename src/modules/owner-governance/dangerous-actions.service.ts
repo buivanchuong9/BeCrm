@@ -51,7 +51,7 @@ export class DangerousActionsService {
       if (typeof payload[field] !== 'string' || !(payload[field] as string).trim()) {
         throw new ValidationAppError(
           [{ field, code: 'VALIDATION_FAILED' }],
-          `"${type}" requires a non-empty "${field}" field in payload.`,
+          `Loại "${type}" yêu cầu trường "${field}" không được để trống.`,
         );
       }
     };
@@ -123,11 +123,11 @@ export class DangerousActionsService {
       where: { id: requestId },
       include: { approvals: true },
     });
-    if (!request) throw new NotFoundAppError('Dangerous action request not found.');
+    if (!request) throw new NotFoundAppError('Không tìm thấy yêu cầu thao tác nguy hiểm.');
     if (request.status !== 'pending') {
       throw new ConflictAppError(
         'DANGEROUS_ACTION_ALREADY_DECIDED',
-        `This request is already "${request.status}".`,
+        `Yêu cầu này đã ở trạng thái "${request.status}".`,
       );
     }
     if (request.expiresAt <= new Date()) {
@@ -135,12 +135,12 @@ export class DangerousActionsService {
         where: { id: requestId },
         data: { status: 'expired' },
       });
-      throw new ConflictAppError('DANGEROUS_ACTION_EXPIRED', 'This request has expired.');
+      throw new ConflictAppError('DANGEROUS_ACTION_EXPIRED', 'Yêu cầu này đã hết hạn.');
     }
     if (request.approvals.some((a) => a.approverId === principal.userId)) {
       throw new ConflictAppError(
         'DANGEROUS_ACTION_DUPLICATE_APPROVAL',
-        'You have already voted on this request.',
+        'Bạn đã biểu quyết cho yêu cầu này rồi.',
       );
     }
 

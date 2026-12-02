@@ -25,9 +25,39 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     return super.canActivate(context);
   }
 
-  handleRequest<TUser>(err: unknown, user: TUser | false): TUser {
+  /**
+   * Phân biệt rõ nguyên nhân 401 để frontend/dev chẩn đoán (hành vi xác thực
+   * không đổi — vẫn từ chối mọi yêu cầu không có token hợp lệ):
+   * - AUTH_UNAUTHORIZED: không gửi token;
+   * - AUTH_TOKEN_EXPIRED: token hết hạn (FE nên gọi session-refresh);
+   * - AUTH_TOKEN_INVALID: token sai chữ ký/định dạng.
+   */
+  handleRequest<TUser>(err: unknown, user: TUser | false, info?: unknown): TUser {
     if (err || !user) {
-      throw new UnauthorizedAppError('AUTH_SESSION_EXPIRED', 'Authentication required.');
+      const name = (info as { name?: string } | undefined)?.name;
+      const message = (info as { message?: string } | undefined)?.message;
+      if (name === 'TokenExpiredError') {
+        throw new UnauthorizedAppError(
+          'AUTH_TOKEN_EXPIRED',
+          'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.',
+        );
+      }
+      if (name === 'JsonWebTokenError' || name === 'NotBeforeError') {
+        throw new UnauthorizedAppError(
+          'AUTH_TOKEN_INVALID',
+          'Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
+        );
+      }
+      if (message === 'No auth token' || info === undefined || !name) {
+        throw new UnauthorizedAppError(
+          'AUTH_UNAUTHORIZED',
+          'Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.',
+        );
+      }
+      throw new UnauthorizedAppError(
+        'AUTH_TOKEN_INVALID',
+        'Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
+      );
     }
     return user;
   }

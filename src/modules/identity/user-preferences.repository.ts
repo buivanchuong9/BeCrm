@@ -48,7 +48,7 @@ export class UserPreferencesRepository {
     if (result.count === 0) {
       throw new ConflictAppError(
         'OPTIMISTIC_LOCK_FAILED',
-        'Preferences were modified by another request.',
+        'Tùy chọn vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
       );
     }
     const updated = await this.prisma.userPreference.findUnique({ where: { userId } });

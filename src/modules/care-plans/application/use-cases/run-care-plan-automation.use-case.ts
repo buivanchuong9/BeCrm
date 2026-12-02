@@ -38,7 +38,7 @@ export class RunCarePlanAutomationUseCase {
     await this.access.assertPatientVisible(principal, patientId);
 
     const plan = await this.carePlans.findLatestForPatient(patientId);
-    if (!plan) throw new NotFoundAppError('Care plan not found.');
+    if (!plan) throw new NotFoundAppError('Không tìm thấy kế hoạch chăm sóc.', 'CARE_PLAN_NOT_FOUND');
 
     const candidates = await this.carePlans.findAutomationCandidates(plan.id);
     const eligible = candidates.filter((activity) => isAutomationEligible(activity.type));

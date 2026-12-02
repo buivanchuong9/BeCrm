@@ -11,6 +11,8 @@ import { ValidationAppError } from './core/errors/app-error';
 import { AppConfiguration } from './core/configuration/configuration';
 import { RejectBlankStringsPipe } from './core/http/reject-blank-strings.pipe';
 import { RequestIdMiddleware } from './core/http/request-id.middleware';
+import { viMessageForConstraint } from './core/http/validation-messages';
+import { bodyParserErrorHandler } from './core/http/body-parser-error.handler';
 
 /**
  * Shared between main.ts and the e2e test harness so tests exercise the exact
@@ -29,6 +31,9 @@ export function configureApp(app: INestApplication): void {
   app.use(helmet());
   app.use(json({ limit: config.get('requestBodyLimit', { infer: true }) }));
   app.use(urlencoded({ extended: true, limit: config.get('requestBodyLimit', { infer: true }) }));
+  // Lỗi từ body-parser (JSON sai cú pháp, body quá lớn) phát sinh trước khi vào
+  // NestJS nên không qua GlobalExceptionFilter; xử lý tại đây để vẫn đúng hợp đồng lỗi.
+  app.use(bodyParserErrorHandler);
   app.use(cookieParser());
   const configuredOrigins = config.get('frontendOrigins', { infer: true });
   const allowDevelopmentLocalhost = !config.get('isProduction', { infer: true });
@@ -65,7 +70,7 @@ export function configureApp(app: INestApplication): void {
       forbidUnknownValues: true,
       exceptionFactory: (errors) => {
         const details = flattenValidationErrors(errors);
-        return new ValidationAppError(details, details[0]?.message ?? 'Request validation failed.');
+        return new ValidationAppError(details, summarizeValidation(details));
       },
     }),
     new RejectBlankStringsPipe(),
@@ -89,16 +94,23 @@ export function isAllowedOrigin(
   }
 }
 
-function flattenValidationErrors(
+export function summarizeValidation(details: Array<{ field: string; message: string }>): string {
+  const first = details[0];
+  if (!first) return 'Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại.';
+  const more = details.length > 1 ? ` (và ${details.length - 1} lỗi khác)` : '';
+  return `Dữ liệu gửi lên không hợp lệ: ${first.field} — ${first.message}${more}`;
+}
+
+export function flattenValidationErrors(
   errors: ValidationError[],
   parent = '',
 ): Array<{ field: string; code: string; message: string }> {
   return errors.flatMap((error) => {
     const field = parent ? `${parent}.${error.property}` : error.property;
-    const own = Object.values(error.constraints ?? {}).map((message) => ({
+    const own = Object.entries(error.constraints ?? {}).map(([constraint, english]) => ({
       field,
       code: 'VALIDATION_ERROR',
-      message,
+      message: viMessageForConstraint(constraint, english),
     }));
     return [...own, ...flattenValidationErrors(error.children ?? [], field)];
   });

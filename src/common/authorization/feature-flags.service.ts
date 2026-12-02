@@ -27,7 +27,7 @@ export class FeatureFlagsService {
 
   async assertEnabled(key: string, organizationId: string | null, message?: string): Promise<void> {
     if (!(await this.isEnabled(key, organizationId))) {
-      throw new ForbiddenAppError('FEATURE_DISABLED', message ?? `Feature "${key}" is disabled.`);
+      throw new ForbiddenAppError('FEATURE_DISABLED', message ?? `Tính năng "${key}" đang bị tắt.`);
     }
   }
 
@@ -46,7 +46,7 @@ export class FeatureFlagsService {
     requestContext: { requestId?: string; ip?: string; userAgent?: string },
   ) {
     const flag = await this.prisma.featureFlag.findUnique({ where: { key } });
-    if (!flag) throw new NotFoundAppError(`Unknown feature flag "${key}".`);
+    if (!flag) throw new NotFoundAppError(`Không tìm thấy cờ tính năng "${key}".`);
     const override = await this.prisma.featureFlagOverride.upsert({
       where: { featureKey_organizationId: { featureKey: key, organizationId } },
       update: { enabled, updatedBy },

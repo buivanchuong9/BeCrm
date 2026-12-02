@@ -18,6 +18,6 @@ export function assertCanManageSchedule(
     return;
   throw new ForbiddenAppError(
     'AUTH_FORBIDDEN',
-    'This role cannot manage this practitioner schedule.',
+    'Bạn không có quyền quản lý lịch làm việc của bác sĩ này.',
   );
 }

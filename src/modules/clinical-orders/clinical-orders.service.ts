@@ -39,7 +39,7 @@ export class ClinicalOrdersService {
   private async loadEncounter(principal: AuthenticatedPrincipal, encounterId: string) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     return encounter;
   }
@@ -62,7 +62,7 @@ export class ClinicalOrdersService {
       (m) => m.organizationId === organizationId && m.role === role,
     );
     if (!has) {
-      throw new ForbiddenAppError('AUTH_FORBIDDEN', `This action requires the "${role}" role.`);
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', `Thao tác này yêu cầu vai trò "${role}".`);
     }
   }
 
@@ -73,7 +73,7 @@ export class ClinicalOrdersService {
     context: RequestContext,
   ) {
     if (!principal.memberships.some((m) => m.role === 'doctor')) {
-      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Only a doctor may create a clinical order.');
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Chỉ bác sĩ mới được tạo chỉ định cận lâm sàng.');
     }
     const encounter = await this.loadEncounter(principal, encounterId);
     const shouldTransition = canTransition(encounter.status, 'awaiting_results');
@@ -148,7 +148,7 @@ export class ClinicalOrdersService {
   private async loadOrderAndEncounter(principal: AuthenticatedPrincipal, orderId: string) {
     const order = await this.repo.findById(orderId);
     if (!order) {
-      throw new NotFoundAppError('Clinical order not found.');
+      throw new NotFoundAppError('Không tìm thấy chỉ định cận lâm sàng.', 'CLINICAL_ORDER_NOT_FOUND');
     }
     const encounter = await this.loadEncounter(principal, order.encounterId);
     this.assertAssignedRole(principal, encounter.organizationId, order.assignedRole);
@@ -165,7 +165,7 @@ export class ClinicalOrdersService {
     if (order.status !== 'requested' && order.status !== 'in_progress') {
       throw new ConflictAppError(
         'CLINICAL_ORDER_INVALID_TRANSITION',
-        'This order cannot be marked invalid now.',
+        'Chỉ định ở trạng thái hiện tại không thể đánh dấu là không hợp lệ.',
       );
     }
 
@@ -177,7 +177,7 @@ export class ClinicalOrdersService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The order was modified by another request.',
+          'Chỉ định vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(
@@ -212,7 +212,7 @@ export class ClinicalOrdersService {
     if (order.status !== 'requested' && order.status !== 'in_progress') {
       throw new ConflictAppError(
         'CLINICAL_ORDER_INVALID_TRANSITION',
-        'This order cannot receive a result now.',
+        'Chỉ định ở trạng thái hiện tại chưa thể nhận kết quả.',
       );
     }
     if (dto.critical && !dto.abnormal) {
@@ -221,10 +221,10 @@ export class ClinicalOrdersService {
           {
             field: 'critical',
             code: 'VALIDATION_FAILED',
-            message: 'A critical result must also be marked abnormal.',
+            message: 'Kết quả nguy hiểm cũng phải được đánh dấu là bất thường.',
           },
         ],
-        'A critical result must also be marked abnormal.',
+        'Kết quả nguy hiểm cũng phải được đánh dấu là bất thường.',
       );
     }
     if (dto.critical && !dto.criticalReason?.trim()) {
@@ -233,10 +233,10 @@ export class ClinicalOrdersService {
           {
             field: 'criticalReason',
             code: 'VALIDATION_FAILED',
-            message: 'Critical reason is required.',
+            message: 'Cần nhập lý do nguy hiểm.',
           },
         ],
-        'Critical reason is required for a critical result.',
+        'Cần nhập lý do khi kết quả được đánh dấu nguy hiểm.',
       );
     }
     const newStatus = dto.abnormal ? 'result_ready' : 'completed';
@@ -246,7 +246,7 @@ export class ClinicalOrdersService {
       if (updateResult.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The order was modified by another request.',
+          'Chỉ định vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       const createdResult = await this.repo.createResult(tx, {
@@ -292,7 +292,7 @@ export class ClinicalOrdersService {
     context: RequestContext,
   ) {
     const order = await this.repo.findById(orderId);
-    if (!order) throw new NotFoundAppError('Clinical order not found.');
+    if (!order) throw new NotFoundAppError('Không tìm thấy chỉ định cận lâm sàng.', 'CLINICAL_ORDER_NOT_FOUND');
     const encounter = await this.loadEncounter(principal, order.encounterId);
     const canAcknowledge = principal.memberships.some(
       (membership) =>
@@ -302,13 +302,13 @@ export class ClinicalOrdersService {
     if (!canAcknowledge) {
       throw new ForbiddenAppError(
         'AUTH_FORBIDDEN',
-        'Only a doctor or medical administrator in this organization may acknowledge a critical result.',
+        'Chỉ bác sĩ hoặc quản trị y tế của tổ chức này mới được xác nhận kết quả nguy hiểm.',
       );
     }
     const result = await this.repo.findResultByOrderId(orderId);
-    if (!result) throw new NotFoundAppError('Result not found.');
+    if (!result) throw new NotFoundAppError('Không tìm thấy kết quả cận lâm sàng.');
     if (!result.critical) {
-      throw new ConflictAppError('RESULT_NOT_CRITICAL', 'This result is not marked critical.');
+      throw new ConflictAppError('RESULT_NOT_CRITICAL', 'Kết quả này không được đánh dấu là nguy hiểm.');
     }
     if (result.acknowledgedAt) {
       return { data: toClinicalResultResponse(result) };
@@ -327,7 +327,7 @@ export class ClinicalOrdersService {
       if (mutation.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The critical result was modified or acknowledged by another user.',
+          'Kết quả nguy hiểm vừa được người khác thay đổi hoặc đã được xác nhận. Vui lòng tải lại.',
         );
       }
       await this.encounters.addEvent(
@@ -364,12 +364,12 @@ export class ClinicalOrdersService {
   async getResult(principal: AuthenticatedPrincipal, orderId: string) {
     const order = await this.repo.findById(orderId);
     if (!order) {
-      throw new NotFoundAppError('Clinical order not found.');
+      throw new NotFoundAppError('Không tìm thấy chỉ định cận lâm sàng.', 'CLINICAL_ORDER_NOT_FOUND');
     }
     await this.loadEncounter(principal, order.encounterId);
     const result = await this.repo.findResultByOrderId(orderId);
     if (!result) {
-      throw new NotFoundAppError('Result not found.');
+      throw new NotFoundAppError('Không tìm thấy kết quả cận lâm sàng.');
     }
     return { data: toClinicalResultResponse(result) };
   }

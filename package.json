@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest",
     "arch:check": "depcruise src --config .dependency-cruiser.cjs",
+    "docs:errors": "ts-node -T scripts/generate-error-docs.ts",
     "contract:audit": "node scripts/audit-openapi.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",

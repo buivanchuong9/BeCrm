@@ -86,7 +86,7 @@ describe('OperationsService direct uploads', () => {
         },
         {},
       ),
-    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
 
     expect(storage.putObject).not.toHaveBeenCalled();
   });

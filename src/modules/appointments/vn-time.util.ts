@@ -17,7 +17,7 @@ export function combineDateTimeToUtc(date: string, time: string): Date {
   if (!dateMatch || !timeMatch) {
     throw new ValidationAppError(
       [{ field: 'date', code: 'VALIDATION_FAILED' }],
-      'Invalid date/time.',
+      'Ngày hoặc giờ không hợp lệ.',
     );
   }
   const [, y, mo, d] = dateMatch;

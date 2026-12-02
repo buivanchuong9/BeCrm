@@ -66,7 +66,7 @@ export function assertCanActOnTask(
   if (!holdsRole) {
     throw new ForbiddenAppError(
       'AUTH_FORBIDDEN',
-      'This action requires the task’s responsible role or assignment.',
+      'Thao tác này cần đúng vai trò hoặc người được giao công việc.',
     );
   }
 }

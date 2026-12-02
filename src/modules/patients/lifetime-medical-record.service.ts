@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
-import { AppError } from '../../core/errors/app-error';
+import { AppError, NotFoundAppError } from '../../core/errors/app-error';
 import { LifetimeMedicalRecordQuery } from './dto/lifetime-medical-record-query.dto';
 import { UpdateNarrativeDto } from './dto/update-narrative.dto';
 import { CreateProblemEntryDto, UpdateProblemEntryDto } from './dto/create-problem-entry.dto';
@@ -46,7 +46,7 @@ export class LifetimeMedicalRecordService {
   ) {
     const patient = await this.repo.findPatientCore(patientId);
     if (!patient) {
-      throw new AppError('PATIENT_NOT_FOUND', 'Patient not found.', HttpStatus.NOT_FOUND);
+      throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
     }
 
     // Unlike patients.repository.ts's findVisibleById (which hides a
@@ -78,7 +78,7 @@ export class LifetimeMedicalRecordService {
     if (query.from && query.to && new Date(query.from).getTime() > new Date(query.to).getTime()) {
       throw new AppError(
         'INVALID_FILTER',
-        '`from` must not be after `to`.',
+        'Ngày bắt đầu (from) không được sau ngày kết thúc (to).',
         HttpStatus.BAD_REQUEST,
       );
     }
@@ -165,7 +165,7 @@ export class LifetimeMedicalRecordService {
   ) {
     const patient = await this.repo.findPatientCore(patientId);
     if (!patient)
-      throw new AppError('PATIENT_NOT_FOUND', 'Patient not found.', HttpStatus.NOT_FOUND);
+      throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
 
     const hasActiveDoctorRelationship =
       patient.primaryDoctorId === principal.userId ||
@@ -201,7 +201,7 @@ export class LifetimeMedicalRecordService {
   ) {
     const patient = await this.repo.findPatientCore(patientId);
     if (!patient)
-      throw new AppError('PATIENT_NOT_FOUND', 'Patient not found.', HttpStatus.NOT_FOUND);
+      throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
     const hasRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));
@@ -224,10 +224,10 @@ export class LifetimeMedicalRecordService {
   ) {
     const patient = await this.repo.findPatientCore(patientId);
     if (!patient)
-      throw new AppError('PATIENT_NOT_FOUND', 'Patient not found.', HttpStatus.NOT_FOUND);
+      throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
     const entry = await this.repo.findProblemEntry(entryId);
     if (!entry || entry.patientId !== patientId)
-      throw new AppError('NOT_FOUND', 'Problem list entry not found.', HttpStatus.NOT_FOUND);
+      throw new NotFoundAppError('Không tìm thấy mục trong danh sách vấn đề sức khỏe.');
     const hasRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));
@@ -244,7 +244,7 @@ export class LifetimeMedicalRecordService {
   ) {
     const patient = await this.repo.findPatientCore(patientId);
     if (!patient)
-      throw new AppError('PATIENT_NOT_FOUND', 'Patient not found.', HttpStatus.NOT_FOUND);
+      throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
     const hasRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));
@@ -267,10 +267,10 @@ export class LifetimeMedicalRecordService {
   ) {
     const patient = await this.repo.findPatientCore(patientId);
     if (!patient)
-      throw new AppError('PATIENT_NOT_FOUND', 'Patient not found.', HttpStatus.NOT_FOUND);
+      throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
     const med = await this.repo.findCurrentMedication(medicationId);
     if (!med || med.patientId !== patientId)
-      throw new AppError('NOT_FOUND', 'Medication not found.', HttpStatus.NOT_FOUND);
+      throw new NotFoundAppError('Không tìm thấy thuốc.');
     const hasRelationship =
       patient.primaryDoctorId === principal.userId ||
       (await this.repo.hasActiveCareTeamRow(patientId, principal.userId));

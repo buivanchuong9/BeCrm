@@ -41,7 +41,7 @@ export interface RequestContext {
  * authorship, per docs section 4 principle 6 / section 7.6). */
 function assertDoctor(principal: AuthenticatedPrincipal): void {
   if (!principal.memberships.some((m) => m.role === 'doctor')) {
-    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Only a doctor may perform this action.');
+    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Chỉ bác sĩ mới được thực hiện thao tác này.');
   }
 }
 
@@ -84,7 +84,7 @@ export class DoctorDecisionService {
   private async loadEncounter(principal: AuthenticatedPrincipal, encounterId: string) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     return encounter;
   }
@@ -100,7 +100,7 @@ export class DoctorDecisionService {
     const encounter = await this.loadEncounter(principal, encounterId);
     const assessment = await this.aiAssessments.findById(aiAssessmentId);
     if (!assessment || assessment.encounterId !== encounterId) {
-      throw new NotFoundAppError('AI assessment not found.');
+      throw new NotFoundAppError('Không tìm thấy đánh giá sơ bộ của AI.');
     }
 
     // docs/api.md DX-1: rationale is required if the action isn't a plain
@@ -115,7 +115,7 @@ export class DoctorDecisionService {
     if ((dto.action !== 'accepted' || disagreesWithTop) && !dto.rationale) {
       throw new ValidationAppError(
         [{ field: 'rationale', code: 'REQUIRED' }],
-        "A rationale is required when overriding the AI's top-ranked condition.",
+        'Cần nhập lý do chuyên môn khi chọn chẩn đoán khác với kết quả xếp hạng đầu của AI.',
       );
     }
 
@@ -188,7 +188,7 @@ export class DoctorDecisionService {
         if (result.count === 0) {
           throw new ConflictAppError(
             'OPTIMISTIC_LOCK_FAILED',
-            'The encounter was modified by another request.',
+            'Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
           );
         }
         await this.encounters.addEvent(
@@ -238,7 +238,7 @@ export class DoctorDecisionService {
     assertDoctor(principal);
     const prior = await this.repo.findDiagnosisById(diagnosisId);
     if (!prior) {
-      throw new NotFoundAppError('Diagnosis not found.');
+      throw new NotFoundAppError('Không tìm thấy chẩn đoán.');
     }
     const encounter = await this.loadEncounter(principal, prior.encounterId);
 
@@ -250,7 +250,7 @@ export class DoctorDecisionService {
       if (markResult.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'This diagnosis has already been revised.',
+          'Chẩn đoán này đã được điều chỉnh trước đó. Vui lòng tải lại.',
         );
       }
       const created = await this.repo.createDiagnosis(tx, {
@@ -310,12 +310,12 @@ export class DoctorDecisionService {
     const encounter = await this.loadEncounter(principal, encounterId);
     const diagnosis = await this.repo.findDiagnosisById(dto.diagnosisId);
     if (!diagnosis || diagnosis.encounterId !== encounterId) {
-      throw new NotFoundAppError('Diagnosis not found.');
+      throw new NotFoundAppError('Không tìm thấy chẩn đoán.');
     }
     if (diagnosis.status !== 'confirmed' && diagnosis.status !== 'revised') {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        'A clinical plan requires a confirmed diagnosis.',
+        'Cần có chẩn đoán đã xác nhận trước khi lập kế hoạch điều trị.',
       );
     }
     const diagnosisPath = pathToDiagnosed(encounter.status);
@@ -323,7 +323,7 @@ export class DoctorDecisionService {
     if (!canApprove) {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        `Cannot approve a clinical plan while the encounter is "${encounter.status}".`,
+        `Không thể duyệt kế hoạch điều trị khi lượt khám đang ở trạng thái "${encounter.status}".`,
       );
     }
 
@@ -338,7 +338,7 @@ export class DoctorDecisionService {
       if (!protocolVersion) {
         throw new ValidationAppError(
           [{ field: 'protocolRef', code: 'INVALID_PUBLISHED_VERSION' }],
-          'The care plan must reference a published version of the selected protocol.',
+          'Kế hoạch chăm sóc phải dùng phiên bản đã xuất bản của phác đồ được chọn.',
         );
       }
     }
@@ -414,7 +414,7 @@ export class DoctorDecisionService {
       if (encounterUpdate.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The encounter was modified by another request.',
+          'Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       if (diagnosisPath.length > 0) {
@@ -451,7 +451,7 @@ export class DoctorDecisionService {
     await this.loadEncounter(principal, encounterId);
     const plan = await this.repo.findClinicalPlanByEncounterId(encounterId);
     if (!plan) {
-      throw new NotFoundAppError('Clinical plan not found.');
+      throw new NotFoundAppError('Không tìm thấy kế hoạch điều trị của lượt khám này.');
     }
     return { data: toClinicalPlanResponse(plan) };
   }
@@ -466,7 +466,7 @@ export class DoctorDecisionService {
     const encounter = await this.loadEncounter(principal, encounterId);
     const current = await this.repo.findClinicalPlanByEncounterId(encounterId);
     if (!current) {
-      throw new NotFoundAppError('Clinical plan not found.');
+      throw new NotFoundAppError('Không tìm thấy kế hoạch điều trị của lượt khám này.');
     }
     const hasMaterialChange = [
       dto.summary,
@@ -484,7 +484,7 @@ export class DoctorDecisionService {
     if (!hasMaterialChange) {
       throw new ValidationAppError(
         [{ field: 'body', code: 'NO_MATERIAL_CHANGE' }],
-        'At least one care-plan field must change.',
+        'Cần thay đổi ít nhất một trường của kế hoạch chăm sóc.',
       );
     }
     if (dto.protocolRef) {
@@ -498,7 +498,7 @@ export class DoctorDecisionService {
       if (!protocolVersion) {
         throw new ValidationAppError(
           [{ field: 'protocolRef', code: 'INVALID_PUBLISHED_VERSION' }],
-          'The care plan must reference a published version of the selected protocol.',
+          'Kế hoạch chăm sóc phải dùng phiên bản đã xuất bản của phác đồ được chọn.',
         );
       }
     }
@@ -550,7 +550,7 @@ export class DoctorDecisionService {
       if (updated.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The clinical plan was modified by another request.',
+          'Kế hoạch điều trị vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       const plan = await tx.clinicalPlan.findUniqueOrThrow({
@@ -623,7 +623,7 @@ export class DoctorDecisionService {
     await this.loadEncounter(principal, encounterId);
     const plan = await this.repo.findClinicalPlanByEncounterId(encounterId);
     if (!plan) {
-      throw new NotFoundAppError('Clinical plan not found.');
+      throw new NotFoundAppError('Không tìm thấy kế hoạch điều trị của lượt khám này.');
     }
     const revisions = await this.repo.listClinicalPlanRevisions(plan.id);
     return { data: revisions.map(toClinicalPlanRevisionResponse) };

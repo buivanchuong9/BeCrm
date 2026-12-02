@@ -4,7 +4,6 @@ import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
 import {
   AppError,
-  ConflictAppError,
   ForbiddenAppError,
   NotFoundAppError,
 } from '../../core/errors/app-error';
@@ -58,7 +57,7 @@ export class CheckInService {
     ) {
       throw new ForbiddenAppError(
         'KIOSK_DEVICE_UNAUTHORIZED',
-        'This device is not authorized to check in patients.',
+        'Thiết bị này chưa được cấp quyền check-in cho bệnh nhân.',
       );
     }
 
@@ -78,7 +77,7 @@ export class CheckInService {
       });
       throw new AppError(
         'QR_INVALID',
-        'This check-in code is not valid.',
+        'Mã check-in không hợp lệ.',
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
@@ -111,14 +110,14 @@ export class CheckInService {
     if (tokenRecord.status === 'revoked' || tokenRecord.status === 'replaced') {
       throw new AppError(
         'QR_REVOKED',
-        'This check-in code has been revoked.',
+        'Mã check-in đã bị thu hồi.',
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
     if (tokenRecord.status !== 'active') {
       throw new AppError(
         'QR_INVALID',
-        'This check-in code is not valid.',
+        'Mã check-in không hợp lệ.',
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
@@ -134,14 +133,14 @@ export class CheckInService {
     ) {
       throw new AppError(
         'QR_INVALID',
-        'This check-in code is not valid.',
+        'Mã check-in không hợp lệ.',
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
     if (dto.patientId && dto.patientId !== tokenRecord.patientId) {
       throw new AppError(
         'QR_INVALID',
-        'This check-in code is not valid.',
+        'Mã check-in không hợp lệ.',
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
@@ -149,7 +148,7 @@ export class CheckInService {
     if (now < tokenRecord.validFrom.getTime() || now > tokenRecord.expiresAt.getTime()) {
       throw new AppError(
         'QR_EXPIRED',
-        'This check-in code has expired.',
+        'Mã check-in đã hết hạn.',
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
@@ -158,7 +157,7 @@ export class CheckInService {
       where: { appointmentId: appointment.id },
     });
     if (!encounter) {
-      throw new NotFoundAppError('No encounter is linked to this appointment.');
+      throw new NotFoundAppError('Lịch hẹn này chưa có lượt khám liên kết.', 'ENCOUNTER_NOT_FOUND');
     }
 
     const FALLBACK_TZ = 'Asia/Ho_Chi_Minh';
@@ -211,7 +210,7 @@ export class CheckInService {
           device.id,
         );
         if (markResult.count === 0) {
-          throw new ConflictAppError('QR_INVALID', 'This check-in code was already used.');
+          throw new AppError('QR_INVALID', 'Mã check-in đã được sử dụng.', HttpStatus.UNPROCESSABLE_ENTITY);
         }
 
         await tx.medicalEncounter.update({

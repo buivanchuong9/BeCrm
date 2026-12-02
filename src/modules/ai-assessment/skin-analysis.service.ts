@@ -17,7 +17,7 @@ export class SkinAnalysisService {
   async analyze(file?: UploadedImage): Promise<{ data: SkinAnalysisResponseDto }> {
     if (!file) {
       throw new ValidationAppError([
-        { field: 'file', code: 'VALIDATION_ERROR', message: 'Skin image is required.' },
+        { field: 'file', code: 'VALIDATION_ERROR', message: 'Cần chọn ảnh da để phân tích.' },
       ]);
     }
 
@@ -56,8 +56,8 @@ export class SkinAnalysisService {
       throw new AppError(
         timedOut ? 'AI_SERVICE_TIMEOUT' : 'AI_SERVICE_UNAVAILABLE',
         timedOut
-          ? 'AI analysis exceeded the configured timeout.'
-          : 'AI inference service is unavailable.',
+          ? 'Phân tích bằng AI vượt quá thời gian cho phép. Vui lòng thử lại sau.'
+          : 'Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau.',
         HttpStatus.SERVICE_UNAVAILABLE,
       );
     } finally {

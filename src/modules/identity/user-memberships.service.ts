@@ -36,7 +36,7 @@ export class UserMembershipsService {
         membership.organizationId === dto.organizationId,
     );
     if (!canManageOrganization) {
-      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'No membership in this organization.');
+      throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
     }
 
     const [user, organization, clinicLocation, department] = await Promise.all([
@@ -59,18 +59,18 @@ export class UserMembershipsService {
         : null,
     ]);
 
-    if (!user) throw new NotFoundAppError('User not found.');
-    if (!organization) throw new NotFoundAppError('Organization not found.');
+    if (!user) throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
+    if (!organization) throw new NotFoundAppError('Không tìm thấy tổ chức.', 'ORGANIZATION_NOT_FOUND');
     if (dto.clinicLocationId && clinicLocation?.organizationId !== dto.organizationId) {
       throw new ValidationAppError(
         [{ field: 'clinicLocationId', code: 'VALIDATION_FAILED' }],
-        'Clinic location does not belong to the organization.',
+        'Cơ sở khám không thuộc tổ chức đã chọn.',
       );
     }
     if (dto.departmentId && department?.organizationId !== dto.organizationId) {
       throw new ValidationAppError(
         [{ field: 'departmentId', code: 'VALIDATION_FAILED' }],
-        'Department does not belong to the organization.',
+        'Khoa không thuộc tổ chức đã chọn.',
       );
     }
 
@@ -83,7 +83,7 @@ export class UserMembershipsService {
       },
     });
     if (existing?.status === 'active') {
-      throw new ConflictAppError('CONFLICT', 'This role membership is already active.');
+      throw new ConflictAppError('CONFLICT', 'Vai trò này đã được cấp và đang hoạt động.');
     }
 
     try {
@@ -134,7 +134,7 @@ export class UserMembershipsService {
       return membership;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictAppError('CONFLICT', 'This role membership is already active.');
+        throw new ConflictAppError('CONFLICT', 'Vai trò này đã được cấp và đang hoạt động.');
       }
       throw error;
     }

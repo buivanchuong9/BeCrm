@@ -31,12 +31,12 @@ export class AiAssessmentService {
   private async assertOwnEncounter(principal: AuthenticatedPrincipal, encounterId: string) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     // docs/api.md AI-1/AI-4: patient (own encounter) only — this is a
     // self-service intake action, not a staff-on-behalf-of action.
     if (!principal.memberships.some((m) => m.role === 'patient')) {
-      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Only the patient may submit symptom intake.');
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Chỉ chính bệnh nhân mới được gửi phiếu khai triệu chứng.');
     }
     return encounter;
   }
@@ -55,7 +55,7 @@ export class AiAssessmentService {
     if (encounter.status !== 'registered' && encounter.status !== 'intake_in_progress') {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        `Cannot submit intake while the encounter is "${encounter.status}".`,
+        `Không thể gửi phiếu khai triệu chứng khi lượt khám đang ở trạng thái "${encounter.status}".`,
       );
     }
 
@@ -102,7 +102,7 @@ export class AiAssessmentService {
       if (updateResult.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The encounter was modified by another request.',
+          'Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.encounters.addEvent(
@@ -267,7 +267,7 @@ export class AiAssessmentService {
   async listForEncounter(principal: AuthenticatedPrincipal, encounterId: string) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     const rows = await this.assessments.listForEncounter(encounterId);
     return { data: rows.map(toAIAssessmentResponse) };
@@ -276,11 +276,11 @@ export class AiAssessmentService {
   async getDetail(principal: AuthenticatedPrincipal, assessmentId: string) {
     const assessment = await this.assessments.findById(assessmentId);
     if (!assessment) {
-      throw new NotFoundAppError('Assessment not found.');
+      throw new NotFoundAppError('Không tìm thấy kết quả đánh giá.');
     }
     const encounter = await this.encounters.findVisibleById(principal, assessment.encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Assessment not found.');
+      throw new NotFoundAppError('Không tìm thấy kết quả đánh giá.');
     }
     return { data: toAIAssessmentResponse(assessment) };
   }

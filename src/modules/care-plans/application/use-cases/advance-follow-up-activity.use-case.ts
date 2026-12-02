@@ -26,7 +26,7 @@ export class AdvanceFollowUpActivityUseCase {
     context: RequestContext,
   ) {
     const activity = await this.carePlans.findActivityById(activityId);
-    if (!activity) throw new NotFoundAppError('Activity not found.');
+    if (!activity) throw new NotFoundAppError('Không tìm thấy hoạt động chăm sóc.');
     const plan = await this.access.resolveCarePlan(principal, activity.carePlanId);
 
     assertAdvanceTransitionAllowed(activity.status, toStatus);

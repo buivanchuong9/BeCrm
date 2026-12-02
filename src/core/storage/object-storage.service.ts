@@ -136,7 +136,7 @@ export class ObjectStorageService implements OnModuleDestroy {
       if (!fileId) {
         throw new AppError(
           'LOCAL_STORAGE_FILE_ID_REQUIRED',
-          'A file id is required to create a local download URL.',
+          'Thiếu mã tệp để tạo liên kết tải xuống cục bộ.',
           500,
         );
       }
@@ -179,7 +179,7 @@ export class ObjectStorageService implements OnModuleDestroy {
       } catch {
         throw new AppError(
           'UPLOAD_OBJECT_MISSING',
-          'The uploaded object was not found in storage.',
+          'Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại.',
           409,
         );
       }
@@ -196,7 +196,7 @@ export class ObjectStorageService implements OnModuleDestroy {
     } catch {
       throw new AppError(
         'UPLOAD_OBJECT_MISSING',
-        'The uploaded object was not found in storage.',
+        'Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại.',
         409,
       );
     }
@@ -214,7 +214,7 @@ export class ObjectStorageService implements OnModuleDestroy {
       } catch {
         throw new AppError(
           'UPLOAD_OBJECT_MISSING',
-          'The uploaded object was not found in storage.',
+          'Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại.',
           409,
         );
       }
@@ -224,7 +224,7 @@ export class ObjectStorageService implements OnModuleDestroy {
     const { client, bucket } = this.configured();
     const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: storageKey }));
     if (!result.Body) {
-      throw new AppError('UPLOAD_OBJECT_MISSING', 'The uploaded object is empty.', 409);
+      throw new AppError('UPLOAD_OBJECT_MISSING', 'Tệp đã tải lên không có nội dung.', 409);
     }
     return result.Body.transformToByteArray();
   }
@@ -236,18 +236,18 @@ export class ObjectStorageService implements OnModuleDestroy {
     signature: string,
   ): void {
     if (!this.usesLocalStorage()) {
-      throw new AppError('LOCAL_STORAGE_DISABLED', 'Local file serving is disabled.', 404);
+      throw new AppError('LOCAL_STORAGE_DISABLED', 'Dịch vụ phục vụ tệp cục bộ đang bị tắt.', 404);
     }
     if (!Number.isSafeInteger(expires) || expires < Math.floor(Date.now() / 1000)) {
-      throw new AppError('UPLOAD_URL_EXPIRED', 'The file URL has expired.', 403);
+      throw new AppError('UPLOAD_URL_EXPIRED', 'Liên kết tệp đã hết hạn. Vui lòng tải lại trang để lấy liên kết mới.', 403);
     }
     if (!/^[a-f0-9]{64}$/i.test(signature)) {
-      throw new AppError('UPLOAD_URL_INVALID', 'The file URL signature is invalid.', 403);
+      throw new AppError('UPLOAD_URL_INVALID', 'Chữ ký của liên kết tệp không hợp lệ.', 403);
     }
     const expected = Buffer.from(this.localSignature('GET', fileId, storageKey, expires), 'hex');
     const supplied = Buffer.from(signature, 'hex');
     if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-      throw new AppError('UPLOAD_URL_INVALID', 'The file URL signature is invalid.', 403);
+      throw new AppError('UPLOAD_URL_INVALID', 'Chữ ký của liên kết tệp không hợp lệ.', 403);
     }
   }
 
@@ -256,7 +256,7 @@ export class ObjectStorageService implements OnModuleDestroy {
     contentLength: number;
   }> {
     if (!this.usesLocalStorage()) {
-      throw new AppError('LOCAL_STORAGE_DISABLED', 'Local file serving is disabled.', 404);
+      throw new AppError('LOCAL_STORAGE_DISABLED', 'Dịch vụ phục vụ tệp cục bộ đang bị tắt.', 404);
     }
     const objectPath = this.localObjectPath(storageKey);
     try {
@@ -266,7 +266,7 @@ export class ObjectStorageService implements OnModuleDestroy {
         contentLength: objectStat.size,
       };
     } catch {
-      throw new AppError('UPLOAD_OBJECT_MISSING', 'The uploaded object was not found.', 404);
+      throw new AppError('UPLOAD_NOT_FOUND', 'Không tìm thấy tệp đã tải lên. Vui lòng tải lên lại.', 404);
     }
   }
 
@@ -312,7 +312,7 @@ export class ObjectStorageService implements OnModuleDestroy {
     if (!this.client || !this.publicClient || !this.bucket) {
       throw new AppError(
         'STORAGE_NOT_CONFIGURED',
-        'Object storage is not configured for this deployment.',
+        'Kho lưu trữ tệp chưa được cấu hình trên hệ thống này.',
         503,
       );
     }
@@ -326,7 +326,7 @@ export class ObjectStorageService implements OnModuleDestroy {
   private localObjectPath(storageKey: string): string {
     const target = resolve(this.localPath, storageKey);
     if (target !== this.localPath && !target.startsWith(`${this.localPath}${sep}`)) {
-      throw new AppError('INVALID_STORAGE_KEY', 'Invalid object storage key.', 400);
+      throw new AppError('INVALID_STORAGE_KEY', 'Khóa lưu trữ tệp không hợp lệ.', 400);
     }
     return target;
   }

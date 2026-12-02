@@ -25,7 +25,7 @@ export function assertAdvanceTransitionAllowed(fromStatus: string, toStatus: str
   if (!ADVANCE_TRANSITIONS[fromStatus]?.includes(toStatus)) {
     throw new ConflictAppError(
       'INVALID_STATE_TRANSITION',
-      `${fromStatus} cannot transition to ${toStatus}.`,
+      `Không thể chuyển từ trạng thái "${fromStatus}" sang "${toStatus}".`,
     );
   }
 }
@@ -36,7 +36,7 @@ export function assertConfirmable(status: string): void {
   if (!['scheduled', 'due'].includes(status)) {
     throw new ConflictAppError(
       'INVALID_STATE_TRANSITION',
-      'Only scheduled or due activities can be confirmed.',
+      'Chỉ xác nhận được hoạt động đã lên lịch hoặc đến hạn.',
     );
   }
 }
@@ -69,7 +69,7 @@ export function assertKanbanTransitionAllowed(fromStatus: string, toStatus: stri
   if (!KANBAN_TRANSITIONS[fromStatus]?.includes(toStatus)) {
     throw new AppError(
       'INVALID_ACTIVITY_TRANSITION',
-      `${fromStatus} cannot transition to ${toStatus}.`,
+      `Không thể chuyển từ trạng thái "${fromStatus}" sang "${toStatus}".`,
       HttpStatus.UNPROCESSABLE_ENTITY,
     );
   }

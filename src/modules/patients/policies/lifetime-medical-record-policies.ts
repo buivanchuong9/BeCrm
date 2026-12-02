@@ -44,6 +44,6 @@ export function assertCanViewLifetimeRecord(
   if (isDoctorRole(principal) && hasActiveDoctorRelationship) return;
   throw new ForbiddenAppError(
     'RECORD_ACCESS_DENIED',
-    'Not authorized to view this patient’s lifetime medical record.',
+    'Bạn không có quyền xem bệnh án trọn đời của bệnh nhân này.',
   );
 }

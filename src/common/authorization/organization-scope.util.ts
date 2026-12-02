@@ -12,7 +12,7 @@ export function requireOrganizationMembership(
 ): MembershipScope[] {
   const scopes = principal.memberships.filter((m) => m.organizationId === organizationId);
   if (scopes.length === 0 && !principal.memberships.some((m) => m.role === 'super_administrator')) {
-    throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'No membership in this organization.');
+    throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
   }
   return scopes;
 }

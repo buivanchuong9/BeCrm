@@ -22,7 +22,7 @@ export class CarePlanAccessService {
 
   async assertPatientVisible(principal: AuthenticatedPrincipal, patientId: string) {
     const patient = await this.patients.findVisibleById(principal, patientId);
-    if (!patient) throw new NotFoundAppError('Patient not found.');
+    if (!patient) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     return patient;
   }
 
@@ -31,7 +31,7 @@ export class CarePlanAccessService {
     carePlanId: string,
   ): Promise<CrmCarePlan> {
     const carePlan = await this.carePlans.findById(carePlanId);
-    if (!carePlan) throw new NotFoundAppError('Care plan not found.');
+    if (!carePlan) throw new NotFoundAppError('Không tìm thấy kế hoạch chăm sóc.', 'CARE_PLAN_NOT_FOUND');
     await this.assertPatientVisible(principal, carePlan.patientId);
     return carePlan;
   }

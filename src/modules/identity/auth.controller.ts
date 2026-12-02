@@ -125,13 +125,13 @@ export class AuthController {
       if (!dto.role) {
         throw new ValidationAppError(
           [{ field: 'role', code: 'VALIDATION_FAILED' }],
-          'role is required when creating a staff account.',
+          'Cần chọn vai trò khi tạo tài khoản nhân viên.',
         );
       }
       if (!dto.organizationId) {
         throw new ValidationAppError(
           [{ field: 'organizationId', code: 'VALIDATION_FAILED' }],
-          'organizationId is required when creating a staff account.',
+          'Cần chọn tổ chức khi tạo tài khoản nhân viên.',
         );
       }
       const invitation = await this.staffInvitations.invite(
@@ -152,18 +152,18 @@ export class AuthController {
     if (dto.role) {
       throw new ForbiddenAppError(
         'AUTH_FORBIDDEN',
-        'Only an authenticated caller with permission may set a role — self-registration is always a patient account.',
+        'Chỉ người đã đăng nhập và có quyền mới được chọn vai trò. Tự đăng ký luôn là tài khoản bệnh nhân.',
       );
     }
     if (!dto.password || !dto.dob || !dto.gender || !dto.phone) {
       throw new ValidationAppError(
         [
-          { field: 'password', code: 'VALIDATION_ERROR', message: 'Password is required.' },
-          { field: 'dob', code: 'VALIDATION_ERROR', message: 'Date of birth is required.' },
-          { field: 'gender', code: 'VALIDATION_ERROR', message: 'Gender is required.' },
-          { field: 'phone', code: 'VALIDATION_ERROR', message: 'Phone is required.' },
+          { field: 'password', code: 'VALIDATION_ERROR', message: 'Cần nhập mật khẩu.' },
+          { field: 'dob', code: 'VALIDATION_ERROR', message: 'Cần nhập ngày sinh.' },
+          { field: 'gender', code: 'VALIDATION_ERROR', message: 'Cần chọn giới tính.' },
+          { field: 'phone', code: 'VALIDATION_ERROR', message: 'Cần nhập số điện thoại.' },
         ].filter((d) => !dto[d.field as keyof CreateAccountRequest]),
-        'password, dob, gender, and phone are required to self-register.',
+        'Cần nhập đủ mật khẩu, ngày sinh, giới tính và số điện thoại để tự đăng ký.',
       );
     }
     const result = await this.registrationService.registerPatient(
@@ -235,7 +235,7 @@ export class AuthController {
   async createSessionRefresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const rawToken = req.cookies?.[REFRESH_COOKIE_NAME];
     if (!rawToken) {
-      throw new UnauthorizedAppError('AUTH_SESSION_EXPIRED', 'No active session.');
+      throw new UnauthorizedAppError('AUTH_SESSION_EXPIRED', 'Không có phiên đăng nhập nào đang hoạt động.');
     }
     const result = await this.authService.refresh(rawToken, true, {
       ip: req.ip,
@@ -296,7 +296,7 @@ export class AuthController {
     if (dto.password !== undefined) {
       const owner = await this.authService.findSessionOwnerPasswordHash(rawToken);
       if (!owner || !(await this.passwordService.verify(owner, dto.password))) {
-        throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Invalid password.');
+        throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Mật khẩu không đúng.');
       }
     }
     await this.authService.logout(rawToken, true, req.requestId);

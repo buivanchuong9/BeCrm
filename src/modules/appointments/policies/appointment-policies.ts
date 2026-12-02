@@ -47,7 +47,7 @@ export function resolveAppointmentListScope(
   if (hasRole(principal, 'patient')) {
     return { mode: 'patient' };
   }
-  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This role cannot list appointments.');
+  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò hiện tại không được xem danh sách lịch hẹn.');
 }
 
 /** docs/api.md APT-3: patient (self) or receptionist (must supply
@@ -55,7 +55,7 @@ export function resolveAppointmentListScope(
 export function assertCanBook(principal: AuthenticatedPrincipal): void {
   if (isSuperAdministrator(principal)) return;
   if (hasRole(principal, 'patient') || hasRole(principal, 'receptionist')) return;
-  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This role cannot book appointments.');
+  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò hiện tại không được đặt lịch hẹn.');
 }
 
 /** docs/api.md APT-4/5: cancel/reschedule — patient may only act on their own
@@ -69,7 +69,7 @@ export function assertCanModify(
   if (patientUserId !== null && patientUserId === principal.userId) return;
   if (organizationIdsForRole(principal, 'receptionist').includes(appointment.organizationId))
     return;
-  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Not authorized to modify this appointment.');
+  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không có quyền thay đổi lịch hẹn này.');
 }
 
 /** docs/api.md APT-6: only reception may mark a no-show. */
@@ -82,7 +82,7 @@ export function assertCanMarkMissed(
     return;
   throw new ForbiddenAppError(
     'AUTH_FORBIDDEN',
-    'Only reception may mark an appointment as missed.',
+    'Chỉ lễ tân mới được đánh dấu lịch hẹn là vắng mặt.',
   );
 }
 
@@ -108,5 +108,5 @@ export function assertCanRevokeCheckInToken(
   if (isSuperAdministrator(principal)) return;
   if (organizationIdsForRole(principal, 'receptionist').includes(appointment.organizationId))
     return;
-  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Only reception may revoke a check-in token.');
+  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Chỉ lễ tân mới được thu hồi mã check-in.');
 }

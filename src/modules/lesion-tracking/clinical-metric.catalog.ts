@@ -301,7 +301,7 @@ export function requireMetricDefinition(code: string): ClinicalMetricDefinition 
       {
         field: 'clinicalMetrics.code',
         code: 'UNSUPPORTED_CLINICAL_METRIC',
-        message: `Unsupported clinical metric code: ${code}.`,
+        message: `Mã chỉ số lâm sàng không được hỗ trợ: ${code}.`,
       },
     ]);
   }

@@ -17,7 +17,7 @@ export class ReadNotificationUseCase {
 
   async execute(principal: AuthenticatedPrincipal, id: string, context: RequestContext) {
     const row = await this.notifications.findById(id);
-    if (!row) throw new NotFoundAppError('Notification not found.');
+    if (!row) throw new NotFoundAppError('Không tìm thấy thông báo.');
     assertCanAccessNotification(principal, row);
 
     const updated = await this.notifications.markRead(id);

@@ -1,5 +1,5 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
-import { ErrorCode } from './error-codes';
+import { ERROR_CATALOG, ErrorCode, isRegisteredErrorCode } from './error-codes';
 
 export interface AppErrorDetail {
   field?: string;
@@ -16,16 +16,21 @@ export class AppError extends HttpException {
   constructor(
     public readonly code: ErrorCode | string,
     message: string,
-    status: HttpStatus = HttpStatus.BAD_REQUEST,
+    status?: HttpStatus,
     public readonly details: AppErrorDetail[] = [],
   ) {
-    super({ code, message, details }, status);
+    // Mã đã đăng ký trong ERROR_CATALOG tự dùng HTTP status chuẩn của nó.
+    super(
+      { code, message, details },
+      status ?? (isRegisteredErrorCode(code) ? ERROR_CATALOG[code].status : HttpStatus.BAD_REQUEST),
+    );
   }
 }
 
 export class NotFoundAppError extends AppError {
-  constructor(message = 'Resource not found') {
-    super('RESOURCE_NOT_FOUND', message, HttpStatus.NOT_FOUND);
+  /** `code` mặc định RESOURCE_NOT_FOUND; truyền mã riêng (vd. PATIENT_NOT_FOUND) khi FE cần phân biệt. */
+  constructor(message = 'Không tìm thấy dữ liệu được yêu cầu.', code: ErrorCode = 'RESOURCE_NOT_FOUND') {
+    super(code, message, HttpStatus.NOT_FOUND);
   }
 }
 
@@ -48,7 +53,10 @@ export class UnauthorizedAppError extends AppError {
 }
 
 export class ValidationAppError extends AppError {
-  constructor(details: AppErrorDetail[], message = 'Validation failed') {
+  constructor(
+    details: AppErrorDetail[],
+    message = 'Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại.',
+  ) {
     super('VALIDATION_ERROR', message, HttpStatus.BAD_REQUEST, details);
   }
 }

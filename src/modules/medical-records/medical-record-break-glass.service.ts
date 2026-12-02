@@ -56,13 +56,13 @@ export class MedicalRecordBreakGlassService {
     const encounter = await this.prisma.medicalEncounter.findUnique({
       where: { id: encounterId },
     });
-    if (!encounter) throw new NotFoundAppError('Encounter not found.');
+    if (!encounter) throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
 
     const inOrganization = principal.memberships.some(
       (m) => m.organizationId === encounter.organizationId && m.role !== 'patient',
     );
     if (!inOrganization) {
-      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Not a staff member of this organization.');
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không phải nhân viên của tổ chức này.');
     }
 
     const record = await this.prisma.medicalRecord.upsert({
@@ -107,7 +107,7 @@ export class MedicalRecordBreakGlassService {
       where: { id: grantId },
     });
     if (!grant || grant.grantedToUserId !== principal.userId) {
-      throw new NotFoundAppError('Break-glass grant not found.');
+      throw new NotFoundAppError('Không tìm thấy quyền truy cập khẩn cấp.');
     }
     if (grant.status !== 'active') {
       return { data: this.shape(grant) };

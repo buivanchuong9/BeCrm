@@ -30,14 +30,14 @@ export class AllergiesService {
       where: { id: patientId },
       select: { id: true, organizationId: true },
     });
-    if (!p) throw new AppError('PATIENT_NOT_FOUND', 'Patient not found.', HttpStatus.NOT_FOUND);
+    if (!p) throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
     return p;
   }
 
   private async assertAllergyBelongsToPatient(allergyId: string, patientId: string) {
     const row = await this.prisma.allergyIntolerance.findUnique({ where: { id: allergyId } });
     if (!row || row.patientId !== patientId) {
-      throw new AppError('ALLERGY_NOT_FOUND', 'Allergy not found.', HttpStatus.NOT_FOUND);
+      throw new AppError('ALLERGY_NOT_FOUND', 'Không tìm thấy bản ghi dị ứng.', HttpStatus.NOT_FOUND);
     }
     return row;
   }
@@ -101,7 +101,7 @@ export class AllergiesService {
     if (!isClinician(principal)) {
       throw new ForbiddenAppError(
         'CLINICIAN_REQUIRED',
-        'Only a clinician may verify an allergy record.',
+        'Chỉ nhân viên y tế mới được xác minh bản ghi dị ứng.',
       );
     }
 
@@ -114,7 +114,7 @@ export class AllergiesService {
     ) {
       throw new AppError(
         'ALLERGY_IMMUTABLE',
-        'This record has been superseded or marked entered-in-error and cannot be verified.',
+        'Bản ghi này đã bị thay thế hoặc đánh dấu nhập sai nên không thể xác minh.',
         HttpStatus.CONFLICT,
       );
     }
@@ -159,7 +159,7 @@ export class AllergiesService {
     if (!isClinician(principal)) {
       throw new ForbiddenAppError(
         'CLINICIAN_REQUIRED',
-        'Only a clinician may correct an allergy record.',
+        'Chỉ nhân viên y tế mới được chỉnh sửa bản ghi dị ứng.',
       );
     }
 
@@ -172,7 +172,7 @@ export class AllergiesService {
     ) {
       throw new AppError(
         'ALLERGY_IMMUTABLE',
-        'This record has already been superseded or marked entered-in-error.',
+        'Bản ghi này đã bị thay thế hoặc đã được đánh dấu nhập sai.',
         HttpStatus.CONFLICT,
       );
     }
@@ -243,7 +243,7 @@ export class AllergiesService {
     if (!isClinician(principal)) {
       throw new ForbiddenAppError(
         'CLINICIAN_REQUIRED',
-        'Only a clinician may mark a record as entered-in-error.',
+        'Chỉ nhân viên y tế mới được đánh dấu bản ghi là nhập sai.',
       );
     }
 
@@ -256,7 +256,7 @@ export class AllergiesService {
     ) {
       throw new AppError(
         'ALLERGY_ALREADY_RESOLVED',
-        'This record has already been superseded or marked entered-in-error.',
+        'Bản ghi này đã bị thay thế hoặc đã được đánh dấu nhập sai.',
         HttpStatus.CONFLICT,
       );
     }
@@ -300,7 +300,7 @@ export class AllergiesService {
       if (!isClinician(principal)) {
         throw new ForbiddenAppError(
           'CLINICIAN_REQUIRED',
-          'Only a clinician may assess allergy knowledge state.',
+          'Chỉ nhân viên y tế mới được đánh giá tình trạng hiểu biết về dị ứng.',
         );
       }
     }
@@ -319,7 +319,7 @@ export class AllergiesService {
       if (activeVerified > 0) {
         throw new AppError(
           'NKA_CONFLICT',
-          'Cannot record No Known Allergies — active clinician-verified allergies exist for this patient.',
+          'Không thể ghi nhận "không có dị ứng" vì bệnh nhân còn dị ứng đã được nhân viên y tế xác minh.',
           HttpStatus.CONFLICT,
         );
       }

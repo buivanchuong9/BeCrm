@@ -58,10 +58,10 @@ export function validateTerminalEdgeShape(
           {
             field: 'terminalEdges',
             code: 'VALIDATION_FAILED',
-            message: `Invalid terminal edge "${key}".`,
+            message: `Cạnh đầu/cuối "${key}" không hợp lệ.`,
           },
         ],
-        `Invalid terminal edge "${key}".`,
+        `Cạnh đầu/cuối "${key}" không hợp lệ.`,
       );
     }
     seen.add(key);
@@ -82,10 +82,10 @@ export function validatePublishableWorkflowGraph(
         {
           field: 'nodePositions',
           code: 'WORKFLOW_BOUNDARY_MISSING',
-          message: 'Start and End nodes are required.',
+          message: 'Cần có nút Bắt đầu và Kết thúc.',
         },
       ],
-      'Start and End nodes are required before publishing.',
+      'Cần có nút Bắt đầu và Kết thúc trước khi xuất bản.',
     );
   }
   const roots = steps
@@ -116,10 +116,10 @@ export function validatePublishableWorkflowGraph(
         {
           field: 'terminalEdges',
           code: 'WORKFLOW_BOUNDARY_INCOMPLETE',
-          message: `Unconnected roots: ${missingRoots.join(', ') || 'none'}; unconnected leaves: ${missingLeaves.join(', ') || 'none'}.`,
+          message: `Nút đầu chưa nối: ${missingRoots.join(', ') || 'không có'}; nút cuối chưa nối: ${missingLeaves.join(', ') || 'không có'}.`,
         },
       ],
-      'Every root must connect from Start and every leaf must connect to End.',
+      'Mọi nút đầu phải nối từ Bắt đầu và mọi nút cuối phải nối tới Kết thúc.',
     );
   }
 }
@@ -142,10 +142,10 @@ export function validateStepGraph(steps: WorkflowStepDefinition[]): void {
           {
             field: 'steps',
             code: 'VALIDATION_FAILED',
-            message: `Duplicate step code "${step.code}".`,
+            message: `Mã bước "${step.code}" bị trùng.`,
           },
         ],
-        `Duplicate step code "${step.code}".`,
+        `Mã bước "${step.code}" bị trùng.`,
       );
     }
     codes.add(step.code);
@@ -158,10 +158,10 @@ export function validateStepGraph(steps: WorkflowStepDefinition[]): void {
           {
             field: 'steps',
             code: 'VALIDATION_FAILED',
-            message: `Step "${step.code}" cannot depend on itself.`,
+            message: `Bước "${step.code}" không thể phụ thuộc vào chính nó.`,
           },
         ],
-        `Step "${step.code}" cannot depend on itself.`,
+        `Bước "${step.code}" không thể phụ thuộc vào chính nó.`,
       );
     }
     for (const prereq of step.prerequisiteStepCodes) {
@@ -171,10 +171,10 @@ export function validateStepGraph(steps: WorkflowStepDefinition[]): void {
             {
               field: 'steps',
               code: 'VALIDATION_FAILED',
-              message: `Unknown prerequisite step code "${prereq}".`,
+              message: `Mã bước tiên quyết "${prereq}" không tồn tại.`,
             },
           ],
-          `Unknown prerequisite step code "${prereq}".`,
+          `Mã bước tiên quyết "${prereq}" không tồn tại.`,
         );
       }
     }
@@ -190,7 +190,7 @@ export function validateStepGraph(steps: WorkflowStepDefinition[]): void {
     if (status === 'visiting') {
       throw new AppError(
         'WORKFLOW_CYCLE_DETECTED',
-        `Step dependencies form a cycle: ${[...path, code].join(' -> ')}.`,
+        `Các bước phụ thuộc tạo thành vòng lặp: ${[...path, code].join(' -> ')}.`,
         422,
         [{ field: 'steps', code: 'WORKFLOW_CYCLE_DETECTED' }],
       );
@@ -220,7 +220,7 @@ export function assertNoMandatoryStepRemoved(
     if (step.mandatory && !nextCodes.has(step.code)) {
       throw new AppError(
         'WORKFLOW_STEP_MANDATORY_CANNOT_MODIFY',
-        `Step "${step.code}" is mandatory and cannot be removed.`,
+        `Bước "${step.code}" là bắt buộc nên không thể xóa.`,
         409,
         [{ field: 'steps', code: 'WORKFLOW_STEP_MANDATORY_CANNOT_MODIFY' }],
       );

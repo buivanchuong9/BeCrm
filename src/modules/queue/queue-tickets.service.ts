@@ -83,7 +83,7 @@ export class QueueTicketsService {
       where: { id: query.clinicLocationId },
     });
     if (!clinicLocation) {
-      throw new NotFoundAppError('Clinic location not found.');
+      throw new NotFoundAppError('Không tìm thấy cơ sở khám.', 'CLINIC_LOCATION_NOT_FOUND');
     }
     assertClinicInScope(principal, STAFF_QUEUE_ROLES, clinicLocation.organizationId);
 
@@ -112,7 +112,7 @@ export class QueueTicketsService {
       where: { id: clinicLocationId },
     });
     if (!clinicLocation) {
-      throw new NotFoundAppError('Clinic location not found.');
+      throw new NotFoundAppError('Không tìm thấy cơ sở khám.', 'CLINIC_LOCATION_NOT_FOUND');
     }
     assertClinicInScope(principal, STAFF_QUEUE_ROLES, clinicLocation.organizationId);
 
@@ -132,7 +132,7 @@ export class QueueTicketsService {
       where: { id: dto.clinicLocationId },
     });
     if (!clinicLocation) {
-      throw new NotFoundAppError('Clinic location not found.');
+      throw new NotFoundAppError('Không tìm thấy cơ sở khám.', 'CLINIC_LOCATION_NOT_FOUND');
     }
     assertClinicInScope(principal, QUEUE_CONTROL_ROLES, clinicLocation.organizationId);
 
@@ -169,7 +169,7 @@ export class QueueTicketsService {
     });
 
     if (!called) {
-      throw new NotFoundAppError('No ticket is currently waiting in this department.');
+      throw new NotFoundAppError('Hiện không có bệnh nhân nào đang chờ ở khoa này.', 'QUEUE_EMPTY');
     }
     return { data: toQueueTicketResponse(called, { peopleAhead: 0, estimatedWaitMinutes: 0 }) };
   }
@@ -177,7 +177,7 @@ export class QueueTicketsService {
   private async loadTicketInScope(principal: AuthenticatedPrincipal, ticketId: string) {
     const ticket = await this.tickets.findById(ticketId);
     if (!ticket) {
-      throw new NotFoundAppError('Queue ticket not found.');
+      throw new NotFoundAppError('Không tìm thấy số thứ tự trong hàng đợi.', 'QUEUE_TICKET_NOT_FOUND');
     }
     assertClinicInScope(principal, QUEUE_CONTROL_ROLES, ticket.organizationId);
     return ticket;
@@ -293,7 +293,7 @@ export class QueueTicketsService {
   ) {
     const ticket = await this.loadTicketInScope(principal, ticketId);
     if (ticket.status !== 'in_service') {
-      throw new ConflictAppError('QUEUE_TICKET_NOT_WAITING', 'Ticket is not currently in service.');
+      throw new ConflictAppError('QUEUE_TICKET_NOT_WAITING', 'Số thứ tự này hiện không ở trạng thái đang phục vụ.');
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -305,7 +305,7 @@ export class QueueTicketsService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The ticket was modified by another request.',
+          'Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       let nextTicket = null;
@@ -362,7 +362,7 @@ export class QueueTicketsService {
     if (!fromStatuses.includes(ticket.status)) {
       throw new ConflictAppError(
         'QUEUE_TICKET_NOT_WAITING',
-        `Ticket is not in an expected state (current: ${ticket.status}).`,
+        `Số thứ tự không ở trạng thái phù hợp (trạng thái hiện tại: ${ticket.status}).`,
       );
     }
 
@@ -377,7 +377,7 @@ export class QueueTicketsService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The ticket was modified by another request.',
+          'Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(
@@ -407,7 +407,7 @@ export class QueueTicketsService {
       where: { id: clinicLocationId },
     });
     if (!clinicLocation) {
-      throw new NotFoundAppError('Clinic location not found.');
+      throw new NotFoundAppError('Không tìm thấy cơ sở khám.', 'CLINIC_LOCATION_NOT_FOUND');
     }
     assertClinicInScope(principal, RECEPTION_ROLES, clinicLocation.organizationId);
 
@@ -448,7 +448,7 @@ export class QueueTicketsService {
       where: { id: dto.clinicLocationId },
     });
     if (!clinicLocation) {
-      throw new NotFoundAppError('Clinic location not found.');
+      throw new NotFoundAppError('Không tìm thấy cơ sở khám.', 'CLINIC_LOCATION_NOT_FOUND');
     }
 
     const targetService = SERVICE_MAP[dto.serviceCode] ?? DEFAULT_SERVICE;

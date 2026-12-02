@@ -3,7 +3,12 @@ import { EncounterStatus } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
-import { ConflictAppError, ForbiddenAppError, NotFoundAppError } from '../../core/errors/app-error';
+import {
+  ConflictAppError,
+  ForbiddenAppError,
+  NotFoundAppError,
+  ValidationAppError,
+} from '../../core/errors/app-error';
 import { toOffsetPage, toCursorPage, decodeCursor } from '../../core/pagination/pagination.util';
 import { PatientsRepository } from '../patients/patients.repository';
 import { EncountersRepository } from './encounters.repository';
@@ -82,7 +87,7 @@ export class EncountersService {
   async getDetail(principal: AuthenticatedPrincipal, encounterId: string, context: RequestContext) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
 
     // Sensitive-access audit (docs/api.md section 15 item 4) — every detail
@@ -110,16 +115,16 @@ export class EncountersService {
     if (!principal.memberships.some((m) => m.role === 'patient')) {
       throw new ForbiddenAppError(
         'AUTH_FORBIDDEN',
-        'Only patients may look up their own active encounter.',
+        'Chỉ bệnh nhân mới được tra cứu lượt khám đang diễn ra của chính mình.',
       );
     }
     const patient = await this.patients.findByUserId(principal.userId);
     if (!patient) {
-      throw new NotFoundAppError('No active encounter found.');
+      throw new NotFoundAppError('Không có lượt khám nào đang diễn ra.', 'ENCOUNTER_NOT_FOUND');
     }
     const encounter = await this.encounters.findActiveForPatient(patient.id);
     if (!encounter) {
-      throw new NotFoundAppError('No active encounter found.');
+      throw new NotFoundAppError('Không có lượt khám nào đang diễn ra.', 'ENCOUNTER_NOT_FOUND');
     }
     return { data: toEncounterResponse(encounter) };
   }
@@ -131,11 +136,11 @@ export class EncountersService {
   ) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     const decoded = query.cursor ? decodeCursor(query.cursor) : null;
     if (query.cursor && !decoded) {
-      throw new ConflictAppError('VALIDATION_FAILED', 'Invalid cursor.');
+      throw new ValidationAppError([{ field: 'cursor', code: 'INVALID_FORMAT', message: 'Con trỏ phân trang (cursor) không hợp lệ.' }], 'Con trỏ phân trang (cursor) không hợp lệ.');
     }
     const rows = await this.encounters.listEvents(
       encounterId,
@@ -154,7 +159,7 @@ export class EncountersService {
     assertCanCreateEncounter(principal);
     const patient = await this.patients.findVisibleById(principal, dto.patientId);
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
 
     const created = await this.prisma.$transaction(async (tx) => {
@@ -197,7 +202,7 @@ export class EncountersService {
   ) {
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     assertTransitionAllowed(encounter.status, dto.toStatus);
     assertCanTransition(principal, encounter.status, dto.toStatus);
@@ -216,7 +221,7 @@ export class EncountersService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The encounter was modified by another request.',
+          'Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.encounters.addEvent(
@@ -259,7 +264,7 @@ export class EncountersService {
     assertCanCloseEncounter(principal);
     const encounter = await this.encounters.findVisibleById(principal, encounterId);
     if (!encounter) {
-      throw new NotFoundAppError('Encounter not found.');
+      throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     if (!canTransition(encounter.status, 'closed') || encounter.status !== 'record_signed') {
       // docs/api.md section 23: closing additionally requires
@@ -270,7 +275,7 @@ export class EncountersService {
       // itself specifies ("BE phải validate lại, không tin FE").
       throw new ConflictAppError(
         'ENCOUNTER_CLOSE_REQUIRES_SIGNED_RECORD',
-        'The encounter cannot be closed until its medical record has been signed.',
+        'Chưa thể đóng lượt khám vì bệnh án chưa được ký.',
       );
     }
     const signedRecord = await this.prisma.medicalRecord.findUnique({
@@ -285,7 +290,7 @@ export class EncountersService {
     ) {
       throw new ConflictAppError(
         'ENCOUNTER_CLOSE_REQUIRES_SIGNED_RECORD',
-        'The encounter cannot be closed until its medical record has been signed.',
+        'Chưa thể đóng lượt khám vì bệnh án chưa được ký.',
       );
     }
     const unacknowledgedCriticalResult = await this.prisma.clinicalResult.findFirst({
@@ -299,7 +304,7 @@ export class EncountersService {
     if (unacknowledgedCriticalResult) {
       throw new ConflictAppError(
         'ENCOUNTER_CLOSE_BLOCKED_BY_CRITICAL_RESULT',
-        'The encounter cannot be closed until every critical result has been acknowledged.',
+        'Chưa thể đóng lượt khám khi còn kết quả nguy hiểm chưa được xác nhận.',
       );
     }
 
@@ -311,7 +316,7 @@ export class EncountersService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The encounter was modified by another request.',
+          'Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.encounters.addEvent(tx, encounterId, 'Encounter closed', 'success');

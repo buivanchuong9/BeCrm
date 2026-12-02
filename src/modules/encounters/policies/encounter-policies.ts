@@ -51,7 +51,7 @@ export function resolveEncounterListScope(principal: AuthenticatedPrincipal): En
   if (hasRole(principal, 'patient')) {
     return { mode: 'self' };
   }
-  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This role cannot list encounters.');
+  throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò hiện tại không được xem danh sách lượt khám.');
 }
 
 /** Organization IDs where the principal holds a role that grants org-wide
@@ -77,7 +77,7 @@ export function viewOrgWideOrganizationIds(principal: AuthenticatedPrincipal): s
 export function assertCanCreateEncounter(principal: AuthenticatedPrincipal): void {
   const allowed = ['receptionist', 'doctor', 'medical_administrator'];
   if (!principal.memberships.some((m) => allowed.includes(m.role))) {
-    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This role cannot create encounters.');
+    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò hiện tại không được tạo lượt khám.');
   }
 }
 
@@ -99,7 +99,7 @@ export function assertCanTransition(
   if (!principal.memberships.some((m) => allowedRoles.includes(m.role))) {
     throw new ForbiddenAppError(
       'AUTH_FORBIDDEN',
-      `Your role cannot transition an encounter from "${from}" to "${to}".`,
+      `Vai trò của bạn không được chuyển lượt khám từ trạng thái "${from}" sang "${to}".`,
     );
   }
 }
@@ -112,7 +112,7 @@ export function assertCanCloseEncounter(principal: AuthenticatedPrincipal): void
   if (!principal.memberships.some((m) => allowed.includes(m.role))) {
     throw new ForbiddenAppError(
       'AUTH_FORBIDDEN',
-      'Only a doctor or medical administrator may close an encounter.',
+      'Chỉ bác sĩ hoặc quản trị y tế mới được đóng lượt khám.',
     );
   }
 }

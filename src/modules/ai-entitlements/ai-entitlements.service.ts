@@ -32,7 +32,7 @@ export class AiEntitlementsService {
 
   async getSelfSummary(principal: AuthenticatedPrincipal) {
     const patient = await this.patients.findByUserId(principal.userId);
-    if (!patient) throw new NotFoundAppError('Patient not found.');
+    if (!patient) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     return { data: await this.summary(patient.id) };
   }
 
@@ -139,13 +139,13 @@ export class AiEntitlementsService {
     context: RequestContext,
   ) {
     const patient = await this.patients.findByUserId(principal.userId);
-    if (!patient) throw new NotFoundAppError('Patient not found.');
+    if (!patient) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     if (credits < PURCHASE_MIN_CREDITS || credits > PURCHASE_MAX_CREDITS) {
       throw new ValidationAppError([
         {
           field: 'credits',
           code: 'VALIDATION_ERROR',
-          message: `Credits must be between ${PURCHASE_MIN_CREDITS} and ${PURCHASE_MAX_CREDITS}.`,
+          message: `Số lượt phải từ ${PURCHASE_MIN_CREDITS} đến ${PURCHASE_MAX_CREDITS}.`,
         },
       ]);
     }
@@ -153,7 +153,7 @@ export class AiEntitlementsService {
     if (entitlement.plan.monthlyIncludedCredits === null) {
       throw new ConflictAppError(
         'AI_PLAN_UNLIMITED',
-        'The current plan already includes unlimited AI analysis.',
+        'Gói hiện tại đã không giới hạn lượt phân tích AI.',
       );
     }
     const unitPriceVnd = entitlement.plan.extraCreditUnitPriceVnd;
@@ -197,14 +197,14 @@ export class AiEntitlementsService {
     context: RequestContext,
   ) {
     const patient = await this.patients.findByUserId(principal.userId);
-    if (!patient) throw new NotFoundAppError('Patient not found.');
+    if (!patient) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     const [entitlement, requestedPlan] = await Promise.all([
       this.ensureEntitlement(patient.id),
       this.prisma.aiPlan.findFirst({ where: { code: planCode, active: true } }),
     ]);
-    if (!requestedPlan) throw new NotFoundAppError('AI plan not found.');
+    if (!requestedPlan) throw new NotFoundAppError('Không tìm thấy gói AI.');
     if (requestedPlan.code === entitlement.planCode) {
-      throw new ConflictAppError('AI_PLAN_ALREADY_ACTIVE', 'This AI plan is already active.');
+      throw new ConflictAppError('AI_PLAN_ALREADY_ACTIVE', 'Gói AI này đang được áp dụng.');
     }
     const existing = await this.prisma.aiPlanChangeRequest.findFirst({
       where: { patientId: patient.id, status: 'pending' },
@@ -212,7 +212,7 @@ export class AiEntitlementsService {
     if (existing) {
       throw new ConflictAppError(
         'AI_PLAN_CHANGE_PENDING',
-        'A plan change request is already pending.',
+        'Đã có yêu cầu đổi gói đang chờ xử lý.',
       );
     }
     const request = await this.prisma.aiPlanChangeRequest.create({
@@ -283,7 +283,7 @@ export class AiEntitlementsService {
           if (entitlement.extraCreditBalance <= 0) {
             throw new AppError(
               'AI_QUOTA_EXHAUSTED',
-              'AI analysis quota is exhausted. Purchase additional credits or upgrade the plan.',
+              'Đã hết lượt phân tích AI. Vui lòng mua thêm lượt hoặc nâng cấp gói.',
               HttpStatus.PAYMENT_REQUIRED,
             );
           }
@@ -325,7 +325,7 @@ export class AiEntitlementsService {
     if (result.count !== 1) {
       throw new ConflictAppError(
         'AI_USAGE_RESERVATION_INVALID',
-        'AI usage reservation is no longer active.',
+        'Lượt dùng AI đã giữ chỗ không còn hiệu lực.',
       );
     }
   }
@@ -364,9 +364,9 @@ export class AiEntitlementsService {
   ) {
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.aiCreditPurchaseRequest.findUnique({ where: { id: requestId } });
-      if (!request) throw new NotFoundAppError('AI credit purchase request not found.');
+      if (!request) throw new NotFoundAppError('Không tìm thấy yêu cầu mua thêm lượt AI.');
       if (!(await this.patients.findVisibleById(principal, request.patientId))) {
-        throw new NotFoundAppError('AI credit purchase request not found.');
+        throw new NotFoundAppError('Không tìm thấy yêu cầu mua thêm lượt AI.');
       }
       const changed = await tx.aiCreditPurchaseRequest.updateMany({
         where: { id: requestId, status: 'pending' },
@@ -377,7 +377,7 @@ export class AiEntitlementsService {
         },
       });
       if (changed.count !== 1) {
-        throw new ConflictAppError('AI_REQUEST_ALREADY_DECIDED', 'Request was already decided.');
+        throw new ConflictAppError('AI_REQUEST_ALREADY_DECIDED', 'Yêu cầu này đã được xử lý trước đó.');
       }
       if (decision === 'approved') {
         await tx.patientAiEntitlement.upsert({
@@ -404,9 +404,9 @@ export class AiEntitlementsService {
   ) {
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.aiPlanChangeRequest.findUnique({ where: { id: requestId } });
-      if (!request) throw new NotFoundAppError('AI plan change request not found.');
+      if (!request) throw new NotFoundAppError('Không tìm thấy yêu cầu đổi gói AI.');
       if (!(await this.patients.findVisibleById(principal, request.patientId))) {
-        throw new NotFoundAppError('AI plan change request not found.');
+        throw new NotFoundAppError('Không tìm thấy yêu cầu đổi gói AI.');
       }
       const changed = await tx.aiPlanChangeRequest.updateMany({
         where: { id: requestId, status: 'pending' },
@@ -417,7 +417,7 @@ export class AiEntitlementsService {
         },
       });
       if (changed.count !== 1) {
-        throw new ConflictAppError('AI_REQUEST_ALREADY_DECIDED', 'Request was already decided.');
+        throw new ConflictAppError('AI_REQUEST_ALREADY_DECIDED', 'Yêu cầu này đã được xử lý trước đó.');
       }
       if (decision === 'approved') {
         await tx.patientAiEntitlement.upsert({

@@ -71,7 +71,7 @@ export class DoctorsService {
       .filter((m) => m.role === 'doctor')
       .map((m) => m.organizationId);
     if (organizationIds.length === 0) {
-      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This endpoint is only for doctors.');
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Chức năng này chỉ dành cho bác sĩ.');
     }
     return { organizationIds: [...new Set(organizationIds)] };
   }
@@ -195,7 +195,7 @@ export class DoctorsService {
       if (!allowed) {
         throw new ForbiddenAppError(
           'AUTH_FORBIDDEN',
-          `This action requires permission "${PERMISSIONS.PATIENT_READ_ORG}".`,
+          `Thao tác này yêu cầu quyền "${PERMISSIONS.PATIENT_READ_ORG}".`,
         );
       }
     }
@@ -413,7 +413,7 @@ export class DoctorsService {
       select: { id: true, organizationId: true },
     });
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
 
     const [allergies, medications, lastDiagnosis, lastEncounters, activeLesions, pendingAiReviews] =

@@ -32,7 +32,7 @@ export class CsrfOriginGuard implements CanActivate {
 
     throw new ForbiddenAppError(
       'AUTH_FORBIDDEN',
-      'Cross-site cookie-authenticated request was rejected.',
+      'Yêu cầu từ nguồn không được tin cậy đã bị từ chối.',
     );
   }
 }

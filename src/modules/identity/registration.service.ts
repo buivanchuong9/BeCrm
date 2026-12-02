@@ -37,14 +37,7 @@ export class RegistrationService {
     dto: RegisterPatientRequest,
     context: DeviceContext & { requestId?: string },
   ): Promise<LoginResult> {
-    try {
-      this.passwordService.assertAcceptablePassword(dto.password);
-    } catch (err) {
-      throw new ValidationAppError(
-        [{ field: 'password', code: 'VALIDATION_FAILED', message: (err as Error).message }],
-        (err as Error).message,
-      );
-    }
+    this.passwordService.assertAcceptablePassword(dto.password);
 
     const organization =
       dto.organizationId || dto.organizationCode
@@ -57,12 +50,12 @@ export class RegistrationService {
           })
         : await this.resolveOnlyActiveOrganization();
     if (!organization) {
-      throw new NotFoundAppError('Organization not found.');
+      throw new NotFoundAppError('Không tìm thấy tổ chức.', 'ORGANIZATION_NOT_FOUND');
     }
 
     const existing = await this.users.findByEmailWithMemberships(dto.email.toLowerCase());
     if (existing) {
-      throw new ConflictAppError('CONFLICT', 'An account with this email already exists.');
+      throw new ConflictAppError('CONFLICT', 'Email này đã được dùng cho một tài khoản khác.');
     }
 
     const passwordHash = await this.passwordService.hash(dto.password);
@@ -126,14 +119,14 @@ export class RegistrationService {
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictAppError('CONFLICT', 'An account with this email already exists.');
+        throw new ConflictAppError('CONFLICT', 'Email này đã được dùng cho một tài khoản khác.');
       }
       throw err;
     }
 
     const user = await this.users.findByIdWithMemberships(userId);
     if (!user) {
-      throw new NotFoundAppError('User not found.');
+      throw new NotFoundAppError('Không tìm thấy người dùng.', 'USER_NOT_FOUND');
     }
     return this.issueSession(user, context);
   }
@@ -146,7 +139,7 @@ export class RegistrationService {
     if (organizations.length !== 1) {
       throw new ValidationAppError(
         [{ field: 'organizationCode', code: 'VALIDATION_FAILED' }],
-        'organizationCode is required when more than one organization is available.',
+        'Cần nhập mã tổ chức vì bạn thuộc nhiều tổ chức.',
       );
     }
     return organizations[0];

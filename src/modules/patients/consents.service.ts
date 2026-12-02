@@ -48,7 +48,7 @@ export class ConsentsService {
   private async loadAuthorizedPatient(principal: AuthenticatedPrincipal, patientId: string) {
     const patient = await this.patients.findVisibleById(principal, patientId);
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
     return patient;
   }
@@ -60,7 +60,7 @@ export class ConsentsService {
   ) {
     const patient = await this.loadAuthorizedPatient(principal, patientId);
     if (!canViewConsentReadOnly(principal, patient)) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
     const rows = await this.consents.listByPatientId(patientId, query.type);
     const page = toOffsetPage(rows.map(toConsentResponse), rows.length, query.page, query.limit);
@@ -129,7 +129,7 @@ export class ConsentsService {
     const type = dto.type as ConsentType;
     const current = await this.consents.findCurrent(patientId, type);
     if (!current) {
-      throw new NotFoundAppError('Consent not found.');
+      throw new NotFoundAppError('Không tìm thấy bản đồng ý của bệnh nhân.');
     }
     const withdrawnAt = new Date();
 
@@ -192,7 +192,7 @@ export class ConsentsService {
         context,
       );
     }
-    if (!current) throw new NotFoundAppError('Consent not found.');
+    if (!current) throw new NotFoundAppError('Không tìm thấy bản đồng ý của bệnh nhân.');
     return this.withdraw(
       principal,
       patientId,

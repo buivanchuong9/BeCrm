@@ -42,7 +42,7 @@ describe('CsrfOriginGuard', () => {
     };
 
     expect(() => guard.canActivate(contextFor(request as Partial<Request>))).toThrow(
-      'Cross-site cookie-authenticated request was rejected.',
+      'Yêu cầu từ nguồn không được tin cậy đã bị từ chối.',
     );
   });
 

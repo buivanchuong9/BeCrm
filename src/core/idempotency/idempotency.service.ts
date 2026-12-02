@@ -45,7 +45,7 @@ export class IdempotencyService {
       if (existing.requestFingerprint !== fingerprint) {
         throw new ConflictAppError(
           'IDEMPOTENCY_KEY_REUSED',
-          'This idempotency key was already used with a different request body.',
+          'Idempotency-Key này đã được dùng với nội dung yêu cầu khác. Vui lòng tạo khóa mới.',
         );
       }
       if (existing.status === 'completed') {

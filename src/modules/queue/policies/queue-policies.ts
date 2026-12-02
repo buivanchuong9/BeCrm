@@ -52,7 +52,7 @@ export function assertQueueViewScope(
   if (isSuperAdministrator(principal)) return [];
   const orgIds = organizationIdsForRoles(principal, roles);
   if (orgIds.length === 0) {
-    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This role cannot access the queue.');
+    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò hiện tại không được truy cập hàng đợi.');
   }
   return orgIds;
 }
@@ -65,6 +65,6 @@ export function assertClinicInScope(
   if (isSuperAdministrator(principal)) return;
   const orgIds = organizationIdsForRoles(principal, roles);
   if (!orgIds.includes(organizationId)) {
-    throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'No membership in this organization.');
+    throw new ForbiddenAppError('CLINIC_SCOPE_DENIED', 'Bạn không thuộc tổ chức này.');
   }
 }

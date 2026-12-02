@@ -64,7 +64,7 @@ export class ConsentsRepository {
     if (result.count === 0) {
       throw new ConflictAppError(
         'OPTIMISTIC_LOCK_FAILED',
-        'Consent was modified by another request.',
+        'Bản đồng ý vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
       );
     }
     return tx.consent.findUniqueOrThrow({ where: { id: consentId } });

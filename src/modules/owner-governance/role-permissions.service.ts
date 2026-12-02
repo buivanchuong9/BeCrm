@@ -35,7 +35,7 @@ export class RolePermissionsService {
 
   async grant(role: UserRole, permissionCode: string, grantedBy: string, context: RequestContext) {
     const permission = await this.prisma.permission.findUnique({ where: { code: permissionCode } });
-    if (!permission) throw new NotFoundAppError(`Unknown permission "${permissionCode}".`);
+    if (!permission) throw new NotFoundAppError(`Không tìm thấy quyền "${permissionCode}".`);
     // Dangerous permissions are never a standing role grant — see
     // permissions.catalog.ts's PermissionDefinition.dangerous doc comment.
     // They're only ever exercised through DangerousActionsService's 2-of-4
@@ -44,7 +44,7 @@ export class RolePermissionsService {
     if (permission.dangerous) {
       throw new ForbiddenAppError(
         'AUTH_FORBIDDEN',
-        `"${permissionCode}" is quorum-controlled and cannot be granted as a standing role permission. Use the dangerous-actions workflow instead.`,
+        `Quyền "${permissionCode}" cần nhiều người cùng duyệt nên không thể cấp cố định cho vai trò. Vui lòng dùng quy trình thao tác nguy hiểm.`,
       );
     }
 

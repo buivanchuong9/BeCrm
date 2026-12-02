@@ -16,13 +16,13 @@ export function mapExclusionViolation(err: unknown): never {
   if (message.includes('excl_appointment_doctor_slot')) {
     throw new ConflictAppError(
       'APPOINTMENT_SLOT_UNAVAILABLE',
-      'The selected appointment slot is no longer available.',
+      'Khung giờ đã chọn không còn trống. Vui lòng chọn khung giờ khác.',
     );
   }
   if (message.includes('excl_appointment_patient_slot')) {
     throw new ConflictAppError(
       'APPOINTMENT_PATIENT_TIME_CONFLICT',
-      'You already have another appointment that overlaps this time.',
+      'Bạn đã có một lịch hẹn khác trùng thời gian này.',
     );
   }
   throw err as Error;

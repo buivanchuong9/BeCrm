@@ -43,7 +43,7 @@ export interface RequestContext {
 function authoringOrganizationId(principal: AuthenticatedPrincipal): string {
   const membership = principal.memberships.find((m) => TEMPLATE_AUTHOR_ROLES.includes(m.role));
   if (!membership) {
-    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This role cannot author workflow templates.');
+    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò hiện tại không được soạn mẫu quy trình.');
   }
   return membership.organizationId;
 }
@@ -110,7 +110,7 @@ export class WorkflowTemplatesService {
   ) {
     const template = await this.repo.findById(templateId);
     if (!template) {
-      throw new NotFoundAppError('Workflow template not found.');
+      throw new NotFoundAppError('Không tìm thấy mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     assertHasRole(
       principal,
@@ -128,7 +128,7 @@ export class WorkflowTemplatesService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The template was modified by another request.',
+          'Mẫu quy trình vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(
@@ -160,11 +160,11 @@ export class WorkflowTemplatesService {
   async recommend(principal: AuthenticatedPrincipal, specialty: string) {
     const organizationId = principal.memberships[0]?.organizationId;
     if (!organizationId) {
-      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'No organization membership.');
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Tài khoản chưa thuộc tổ chức nào.');
     }
     const match = await this.repo.recommend(organizationId, specialty);
     if (!match) {
-      throw new NotFoundAppError('No matching published workflow template found.');
+      throw new NotFoundAppError('Không có mẫu quy trình đã xuất bản nào phù hợp.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     return { data: toWorkflowTemplateResponse(match) };
   }
@@ -172,7 +172,7 @@ export class WorkflowTemplatesService {
   async listVersions(_principal: AuthenticatedPrincipal, templateId: string) {
     const template = await this.repo.findById(templateId);
     if (!template) {
-      throw new NotFoundAppError('Workflow template not found.');
+      throw new NotFoundAppError('Không tìm thấy mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     const rows = await this.repo.listVersions(templateId);
     return { data: rows.map(toWorkflowTemplateVersionResponse) };
@@ -181,7 +181,7 @@ export class WorkflowTemplatesService {
   async getVersion(_principal: AuthenticatedPrincipal, versionId: string) {
     const version = await this.repo.findVersionById(versionId);
     if (!version) {
-      throw new NotFoundAppError('Workflow template version not found.');
+      throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     return { data: toWorkflowTemplateVersionResponse(version) };
   }
@@ -193,23 +193,23 @@ export class WorkflowTemplatesService {
   ) {
     const template = await this.repo.findById(templateId);
     if (!template) {
-      throw new NotFoundAppError('Workflow template not found.');
+      throw new NotFoundAppError('Không tìm thấy mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     assertHasRole(
       principal,
       template.organizationId,
       TEMPLATE_AUTHOR_ROLES,
-      'This role cannot author workflow templates.',
+      'Vai trò hiện tại không được soạn mẫu quy trình.',
     );
     if (!template.latestPublishedVersionId) {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        'This template has no published version to branch from.',
+        'Mẫu quy trình chưa có phiên bản đã xuất bản để tạo nhánh.',
       );
     }
     const published = await this.repo.findVersionById(template.latestPublishedVersionId);
     if (!published) {
-      throw new NotFoundAppError('Published version not found.');
+      throw new NotFoundAppError('Không tìm thấy phiên bản đã xuất bản.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     const nextNumber = await this.repo.nextVersionNumber(templateId);
 
@@ -245,11 +245,11 @@ export class WorkflowTemplatesService {
   private async loadDraftVersionForEdit(principal: AuthenticatedPrincipal, versionId: string) {
     const version = await this.repo.findVersionById(versionId);
     if (!version) {
-      throw new NotFoundAppError('Workflow template version not found.');
+      throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     const template = await this.repo.findById(version.templateId);
     if (!template) {
-      throw new NotFoundAppError('Workflow template not found.');
+      throw new NotFoundAppError('Không tìm thấy mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     assertHasRole(
       principal,
@@ -258,7 +258,7 @@ export class WorkflowTemplatesService {
       'This role cannot edit workflow templates.',
     );
     if (version.status !== 'draft') {
-      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Only a draft version can be edited.');
+      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Chỉ chỉnh sửa được phiên bản nháp.');
     }
     return { version, template };
   }
@@ -296,7 +296,7 @@ export class WorkflowTemplatesService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The draft was modified by another request.',
+          'Bản nháp vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(
@@ -327,7 +327,7 @@ export class WorkflowTemplatesService {
     context: RequestContext,
   ) {
     const current = await this.repo.findVersionById(versionId);
-    if (!current) throw new NotFoundAppError('Workflow template version not found.');
+    if (!current) throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     return this.replaceSteps(
       principal,
       versionId,
@@ -347,10 +347,10 @@ export class WorkflowTemplatesService {
     context: RequestContext,
   ) {
     const current = await this.repo.findVersionById(versionId);
-    if (!current) throw new NotFoundAppError('Workflow template version not found.');
+    if (!current) throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     const steps = current.steps as unknown as WorkflowStepDefinition[];
     if (!steps.some((step) => step.code === code))
-      throw new NotFoundAppError('Workflow step not found.');
+      throw new NotFoundAppError('Không tìm thấy bước trong quy trình.');
     return this.replaceSteps(
       principal,
       versionId,
@@ -371,10 +371,10 @@ export class WorkflowTemplatesService {
     context: RequestContext,
   ) {
     const current = await this.repo.findVersionById(versionId);
-    if (!current) throw new NotFoundAppError('Workflow template version not found.');
+    if (!current) throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     const steps = current.steps as unknown as WorkflowStepDefinition[];
     if (!steps.some((step) => step.code === code))
-      throw new NotFoundAppError('Workflow step not found.');
+      throw new NotFoundAppError('Không tìm thấy bước trong quy trình.');
     return this.replaceSteps(
       principal,
       versionId,
@@ -400,7 +400,7 @@ export class WorkflowTemplatesService {
     context: RequestContext,
   ) {
     const current = await this.repo.findVersionById(versionId);
-    if (!current) throw new NotFoundAppError('Workflow template version not found.');
+    if (!current) throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     const steps = current.steps as unknown as WorkflowStepDefinition[];
     if (
       orderedCodes.length !== steps.length ||
@@ -411,7 +411,7 @@ export class WorkflowTemplatesService {
         {
           field: 'orderedCodes',
           code: 'VALIDATION_FAILED',
-          message: 'orderedCodes must contain every step exactly once.',
+          message: 'Danh sách thứ tự phải chứa mỗi bước đúng một lần.',
         },
       ]);
     const byCode = new Map(steps.map((step) => [step.code, step]));
@@ -432,13 +432,13 @@ export class WorkflowTemplatesService {
     context: RequestContext,
   ) {
     const current = await this.repo.findVersionById(versionId);
-    if (!current) throw new NotFoundAppError('Workflow template version not found.');
+    if (!current) throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     const steps = current.steps as unknown as WorkflowStepDefinition[];
     if (
       !steps.some((step) => step.code === sourceCode) ||
       !steps.some((step) => step.code === targetCode)
     )
-      throw new NotFoundAppError('Workflow step not found.');
+      throw new NotFoundAppError('Không tìm thấy bước trong quy trình.');
     const next = steps.map((step) =>
       step.code !== targetCode
         ? step
@@ -501,7 +501,7 @@ export class WorkflowTemplatesService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The graph was modified by another request.',
+          'Sơ đồ quy trình vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(
@@ -531,11 +531,11 @@ export class WorkflowTemplatesService {
   ) {
     const version = await this.repo.findVersionById(versionId);
     if (!version) {
-      throw new NotFoundAppError('Workflow template version not found.');
+      throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     const template = await this.repo.findById(version.templateId);
     if (!template) {
-      throw new NotFoundAppError('Workflow template not found.');
+      throw new NotFoundAppError('Không tìm thấy mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     assertHasRole(
       principal,
@@ -546,14 +546,14 @@ export class WorkflowTemplatesService {
     if (version.status !== 'draft') {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
-        'Only a draft version can be published.',
+        'Chỉ xuất bản được phiên bản nháp.',
       );
     }
     const steps = version.steps as unknown as WorkflowStepDefinition[];
     if (steps.length === 0) {
       throw new ValidationAppError(
         [{ field: 'steps', code: 'VALIDATION_FAILED' }],
-        'A version needs at least one step to publish.',
+        'Phiên bản cần có ít nhất một bước trước khi xuất bản.',
       );
     }
     validatePublishableWorkflowGraph(
@@ -570,7 +570,7 @@ export class WorkflowTemplatesService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The version was modified by another request.',
+          'Phiên bản vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       if (template.latestPublishedVersionId) {
@@ -608,11 +608,11 @@ export class WorkflowTemplatesService {
   ) {
     const version = await this.repo.findVersionById(versionId);
     if (!version) {
-      throw new NotFoundAppError('Workflow template version not found.');
+      throw new NotFoundAppError('Không tìm thấy phiên bản của mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     const template = await this.repo.findById(version.templateId);
     if (!template) {
-      throw new NotFoundAppError('Workflow template not found.');
+      throw new NotFoundAppError('Không tìm thấy mẫu quy trình.', 'WORKFLOW_TEMPLATE_NOT_FOUND');
     }
     assertHasRole(
       principal,
@@ -628,7 +628,7 @@ export class WorkflowTemplatesService {
       if (result.count === 0) {
         throw new ConflictAppError(
           'OPTIMISTIC_LOCK_FAILED',
-          'The version was modified by another request.',
+          'Phiên bản vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
       await this.audit.write(
@@ -655,7 +655,7 @@ export class WorkflowTemplatesService {
 function authoringOrganizationIdForRead(principal: AuthenticatedPrincipal): string {
   const orgId = principal.memberships[0]?.organizationId;
   if (!orgId) {
-    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'No organization membership.');
+    throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Tài khoản chưa thuộc tổ chức nào.');
   }
   return orgId;
 }

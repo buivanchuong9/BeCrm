@@ -24,7 +24,7 @@ export class HealthController {
     } catch {
       throw new AppError(
         'DEPENDENCY_UNAVAILABLE',
-        'Database readiness check failed.',
+        'Không kết nối được cơ sở dữ liệu. Vui lòng thử lại sau.',
         HttpStatus.SERVICE_UNAVAILABLE,
       );
     }

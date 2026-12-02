@@ -13,9 +13,9 @@ export class RejectBlankStringsPipe implements PipeTransform {
         blankFields.map((field) => ({
           field,
           code: 'VALIDATION_ERROR',
-          message: `${field} must not be blank.`,
+          message: `${field} không được để trống.`,
         })),
-        `${blankFields[0]} must not be blank.`,
+        `${blankFields[0]} không được để trống.`,
       );
     }
     return value;

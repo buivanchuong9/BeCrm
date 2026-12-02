@@ -41,7 +41,7 @@ export function assertTaskTransitionAllowed(
   if (!canTransitionTask(from, to)) {
     throw new ConflictAppError(
       'INVALID_STATE_TRANSITION',
-      `Cannot transition workflow task from "${from}" to "${to}".`,
+      `Không thể chuyển công việc từ trạng thái "${from}" sang "${to}".`,
     );
   }
 }

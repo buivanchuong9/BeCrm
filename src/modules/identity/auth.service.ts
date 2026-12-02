@@ -55,13 +55,13 @@ export class AuthService {
         userAgent: context.userAgent ?? null,
         requestId: context.requestId ?? null,
       });
-      throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Invalid email or password.');
+      throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
     }
 
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
       throw new UnauthorizedAppError(
         'AUTH_ACCOUNT_LOCKED',
-        'Account temporarily locked. Try again later.',
+        'Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.',
       );
     }
 
@@ -82,7 +82,7 @@ export class AuthService {
         userAgent: context.userAgent ?? null,
         requestId: context.requestId ?? null,
       });
-      throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Invalid email or password.');
+      throw new UnauthorizedAppError('AUTH_INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
     }
 
     await this.users.resetFailedLogin(user.id);
@@ -128,7 +128,7 @@ export class AuthService {
     if (!session) {
       throw new UnauthorizedAppError(
         'AUTH_SESSION_EXPIRED',
-        'Session expired. Please log in again.',
+        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
       );
     }
 
@@ -147,14 +147,14 @@ export class AuthService {
       });
       throw new UnauthorizedAppError(
         'AUTH_REFRESH_REUSED',
-        'Session invalidated. Please log in again.',
+        'Phiên đăng nhập không còn an toàn và đã bị hủy. Vui lòng đăng nhập lại.',
       );
     }
 
     if (session.expiresAt.getTime() < Date.now()) {
       throw new UnauthorizedAppError(
         'AUTH_SESSION_EXPIRED',
-        'Session expired. Please log in again.',
+        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
       );
     }
 
@@ -163,7 +163,7 @@ export class AuthService {
       await this.refreshSessions.revoke(session.id, 'user_inactive');
       throw new UnauthorizedAppError(
         'AUTH_SESSION_EXPIRED',
-        'Session expired. Please log in again.',
+        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
       );
     }
 
@@ -193,7 +193,7 @@ export class AuthService {
       });
       throw new UnauthorizedAppError(
         'AUTH_REFRESH_REUSED',
-        'Session invalidated. Please log in again.',
+        'Phiên đăng nhập không còn an toàn và đã bị hủy. Vui lòng đăng nhập lại.',
       );
     }
 

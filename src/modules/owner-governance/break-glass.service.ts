@@ -43,7 +43,7 @@ export class BreakGlassService {
 
     const patient = await this.prisma.patient.findUnique({ where: { id: dto.patientId } });
     if (!patient) {
-      throw new NotFoundAppError('Patient not found.');
+      throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
     }
     await this.featureFlags.assertEnabled(
       FEATURE_FLAGS.BREAK_GLASS_ACCESS,
@@ -82,7 +82,7 @@ export class BreakGlassService {
   async end(principal: AuthenticatedPrincipal, grantId: string, context: RequestContext) {
     const grant = await this.prisma.breakGlassGrant.findUnique({ where: { id: grantId } });
     if (!grant || grant.granteeId !== principal.userId) {
-      throw new NotFoundAppError('Break-glass grant not found.');
+      throw new NotFoundAppError('Không tìm thấy quyền truy cập khẩn cấp.');
     }
     if (grant.status !== 'active') return grant;
 

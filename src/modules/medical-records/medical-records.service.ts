@@ -44,17 +44,17 @@ export class MedicalRecordsService {
    * flagged as follow-up rather than guessed. */
   private requireStaffRole(p: AuthenticatedPrincipal) {
     if (!p.memberships.some((m) => m.role !== 'patient')) {
-      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'This action requires a staff role.');
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Thao tác này chỉ dành cho nhân viên.');
     }
   }
   private async visible(p: AuthenticatedPrincipal, encounterId: string) {
     const e = await this.encounters.findVisibleById(p, encounterId);
-    if (!e) throw new NotFoundAppError('Encounter not found.');
+    if (!e) throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     return e;
   }
   private async recordVisible(p: AuthenticatedPrincipal, recordId: string) {
     const record = await this.prisma.medicalRecord.findUnique({ where: { id: recordId } });
-    if (!record) throw new NotFoundAppError('Medical record not found.');
+    if (!record) throw new NotFoundAppError('Không tìm thấy bệnh án.', 'MEDICAL_RECORD_NOT_FOUND');
     const encounter = await this.visible(p, record.encounterId);
     return { record, encounter };
   }
@@ -110,9 +110,9 @@ export class MedicalRecordsService {
     let grant = null;
     if (!visible) {
       const raw = await this.encounters.findById(encounterId);
-      if (!raw) throw new NotFoundAppError('Encounter not found.');
+      if (!raw) throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
       grant = await this.breakGlass.findActiveGrant(p.userId, encounterId);
-      if (!grant) throw new NotFoundAppError('Encounter not found.');
+      if (!grant) throw new NotFoundAppError('Không tìm thấy lượt khám.', 'ENCOUNTER_NOT_FOUND');
     }
     const record = await this.prisma.medicalRecord.upsert({
       where: { encounterId },
@@ -152,7 +152,7 @@ export class MedicalRecordsService {
       if (['signed', 'amended'].includes(record.status))
         throw new ConflictAppError(
           'MEDICAL_RECORD_ALREADY_SIGNED',
-          'Signed records cannot be changed.',
+          'Bệnh án đã ký không thể thay đổi.',
         );
       const prescription = await tx.prescription.create({
         data: {
@@ -217,7 +217,7 @@ export class MedicalRecordsService {
     this.requireRole(p, allowedRoles);
     const order = await this.prisma.medicationOrder.findUnique({ where: { id: orderId } });
     if (!order) {
-      throw new NotFoundAppError('Medication order not found.');
+      throw new NotFoundAppError('Không tìm thấy y lệnh thuốc.');
     }
     const e = await this.visible(p, order.encounterId);
     const result = await this.prisma.$transaction(async (tx) => {
@@ -319,30 +319,30 @@ export class MedicalRecordsService {
   ) {
     const e = await this.visible(p, encounterId);
     const upload = await this.prisma.uploadObject.findUnique({ where: { id: dto.fileId } });
-    if (!upload) throw new NotFoundAppError('Upload not found.');
+    if (!upload) throw new NotFoundAppError('Không tìm thấy tệp tải lên.', 'UPLOAD_NOT_FOUND');
     if (upload.ownerId !== p.userId) {
-      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Upload belongs to a different user.');
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Tệp này do người dùng khác tải lên.');
     }
     if (upload.status !== 'confirmed' || !upload.fileHash) {
-      throw new ConflictAppError('UPLOAD_NOT_CONFIRMED', 'Upload must be confirmed first.');
+      throw new ConflictAppError('UPLOAD_NOT_CONFIRMED', 'Cần xác nhận tệp tải lên trước.');
     }
     const alreadyLinked = await this.prisma.clinicalDocument.findFirst({
       where: { fileId: dto.fileId },
     });
     if (alreadyLinked) {
-      throw new ConflictAppError('CONFLICT', 'This file is already linked to a document.');
+      throw new ConflictAppError('CONFLICT', 'Tệp này đã được gắn vào một tài liệu khác.');
     }
     if (dto.workflowTaskId) {
       const task = await this.prisma.workflowTask.findFirst({
         where: { id: dto.workflowTaskId, encounterId },
       });
-      if (!task) throw new NotFoundAppError('Workflow task not found for this encounter.');
+      if (!task) throw new NotFoundAppError('Không tìm thấy công việc quy trình thuộc lượt khám này.', 'WORKFLOW_TASK_NOT_FOUND');
     }
     if (dto.clinicalOrderId) {
       const order = await this.prisma.clinicalOrder.findFirst({
         where: { id: dto.clinicalOrderId, encounterId },
       });
-      if (!order) throw new NotFoundAppError('Clinical order not found for this encounter.');
+      if (!order) throw new NotFoundAppError('Không tìm thấy chỉ định thuộc lượt khám này.', 'CLINICAL_ORDER_NOT_FOUND');
     }
     const fileHash = upload.fileHash;
     const doc = await this.prisma.$transaction(async (tx) => {
@@ -383,7 +383,7 @@ export class MedicalRecordsService {
     const diagnosis = await this.prisma.doctorDiagnosis.findFirst({
       where: { id: dto.diagnosisId, encounterId, status: { in: ['confirmed', 'revised'] } },
     });
-    if (!diagnosis) throw new NotFoundAppError('Confirmed diagnosis not found.');
+    if (!diagnosis) throw new NotFoundAppError('Không tìm thấy chẩn đoán đã xác nhận.');
     const record = await this.prisma.medicalRecord.upsert({
       where: { encounterId },
       update: {},
@@ -394,7 +394,7 @@ export class MedicalRecordsService {
       data: { diagnosisId: dto.diagnosisId, status: 'in_review', version: { increment: 1 } },
     });
     if (!result.count)
-      throw new ConflictAppError('OPTIMISTIC_LOCK_FAILED', 'Medical record changed.');
+      throw new ConflictAppError('OPTIMISTIC_LOCK_FAILED', 'Bệnh án vừa được người khác thay đổi. Vui lòng tải lại và thử lại.');
     await this.audit.write({
       actorId: p.userId,
       action: 'medical_record.diagnosis_attached',
@@ -430,7 +430,7 @@ export class MedicalRecordsService {
       },
     });
     if (!changed.count)
-      throw new ConflictAppError('OPTIMISTIC_LOCK_FAILED', 'Medical record changed.');
+      throw new ConflictAppError('OPTIMISTIC_LOCK_FAILED', 'Bệnh án vừa được người khác thay đổi. Vui lòng tải lại và thử lại.');
     await this.audit.write({
       actorId: p.userId,
       action: 'medical_record.discharge_updated',
@@ -474,7 +474,7 @@ export class MedicalRecordsService {
     this.requireRole(p, DOCTOR);
     const { record, encounter: e } = await this.recordVisible(p, recordId);
     if (['signed', 'amended'].includes(record.status))
-      throw new ConflictAppError('MEDICAL_RECORD_ALREADY_SIGNED', 'Record is already signed.');
+      throw new ConflictAppError('MEDICAL_RECORD_ALREADY_SIGNED', 'Bệnh án đã được ký trước đó.');
     const check = await this.completionCheck(p, recordId);
     if (!check.data.ok)
       throw new ConflictAppError(
@@ -511,7 +511,7 @@ export class MedicalRecordsService {
     this.requireRole(p, DOCTOR);
     const { record, encounter: e } = await this.recordVisible(p, recordId);
     if (!['signed', 'amended'].includes(record.status))
-      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Addenda require a signed record.');
+      throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Chỉ bổ sung được vào bệnh án đã ký.');
     await this.prisma.$transaction(async (tx) => {
       await tx.medicalRecordAddendum.create({
         data: { recordId, text, addedBy: p.userId },
@@ -566,7 +566,7 @@ export class MedicalRecordsService {
   async reviewDocument(p: AuthenticatedPrincipal, id: string, c: Context) {
     this.requireStaffRole(p);
     const doc = await this.prisma.clinicalDocument.findUnique({ where: { id } });
-    if (!doc) throw new NotFoundAppError('Document not found.');
+    if (!doc) throw new NotFoundAppError('Không tìm thấy tài liệu.');
     const e = await this.visible(p, doc.encounterId);
     const row = await this.prisma.clinicalDocument.update({
       where: { id },
@@ -587,7 +587,7 @@ export class MedicalRecordsService {
   async flagDocument(p: AuthenticatedPrincipal, id: string, reason: string, c: Context) {
     this.requireStaffRole(p);
     const doc = await this.prisma.clinicalDocument.findUnique({ where: { id } });
-    if (!doc) throw new NotFoundAppError('Document not found.');
+    if (!doc) throw new NotFoundAppError('Không tìm thấy tài liệu.');
     const e = await this.visible(p, doc.encounterId);
     const row = await this.prisma.clinicalDocument.update({
       where: { id },

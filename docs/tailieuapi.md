@@ -71,20 +71,25 @@ https://api.dermahealth.vn/v1/...
 }
 ```
 
-**Lỗi:**
+**Lỗi (hợp đồng thực tế từ v2.9.0):**
 ```json
 {
   "success": false,
-  "error": {
-    "code": "INVALID_TRANSITION",
-    "message": "Không thể chuyển trạng thái từ \"under_doctor_review\" sang \"closed\".",
-    "details": { "from": "under_doctor_review", "to": "closed" }
-  },
-  "meta": { "requestId": "req_8f2a1c" }
+  "statusCode": 409,
+  "code": "INVALID_STATE_TRANSITION",
+  "message": "Không thể chuyển lượt khám từ trạng thái \"under_doctor_review\" sang \"closed\".",
+  "errors": {},
+  "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "timestamp": "2026-12-01T15:00:00.000Z",
+  "path": "/api/v1/encounters/3fa85f64-5717-4562-b3fc-2c963f66afa6/transitions"
 }
 ```
+- `code` ổn định để FE rẽ nhánh; `message` tiếng Việt hiển thị trực tiếp; `errors` = `{ tênField: lýDo }` cho lỗi validation.
+- Danh mục mã lỗi + cách FE xử lý: [`error-codes.md`](./error-codes.md). Lỗi thực tế của từng endpoint: [`error-coverage.md`](./error-coverage.md). Cả hai tự sinh bằng `npm run docs:errors`.
 
 ### 2.3 Mã lỗi chuẩn hoá từ business exception hiện có trong FE
+
+> ⚠️ Bảng dưới là **kế hoạch ban đầu** và đã lỗi thời. Mã lỗi thực tế xem [`error-codes.md`](./error-codes.md).
 
 FE hiện có 2 exception class dùng xuyên suốt toàn bộ service layer (`src/domain/guards.ts`) — BE cần map 1:1 sang HTTP status + error code để FE giữ nguyên UX xử lý lỗi hiện tại:
 
