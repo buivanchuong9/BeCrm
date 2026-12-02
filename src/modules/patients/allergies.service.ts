@@ -2,7 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
-import { AppError, ForbiddenAppError } from '../../core/errors/app-error';
+import { AppError, ForbiddenAppError, ValidationAppError } from '../../core/errors/app-error';
 import {
   CreateAllergyDto,
   CorrectAllergyDto,
@@ -10,6 +10,7 @@ import {
   AllergyKnowledgeAssessmentDto,
 } from './dto/allergy.dto';
 import { toAllergyDto } from './lifetime-medical-record.mapper';
+import { PatientsRepository } from './patients.repository';
 
 // Roles allowed to clinically verify or correct allergy records.
 const CLINICIAN_ROLES = new Set(['doctor', 'nurse', 'admin', 'staff']);
@@ -23,15 +24,76 @@ export class AllergiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly patients: PatientsRepository,
   ) {}
 
-  private async assertPatientExists(patientId: string) {
-    const p = await this.prisma.patient.findUnique({
-      where: { id: patientId },
-      select: { id: true, organizationId: true },
-    });
-    if (!p) throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
-    return p;
+  /** Same visibility rule as every other patient-scoped endpoint. A patient the
+   * caller cannot see is reported as missing so ids cannot be probed. */
+  private async loadVisiblePatient(principal: AuthenticatedPrincipal, patientId: string) {
+    const patient = await this.patients.findVisibleById(principal, patientId);
+    if (!patient) {
+      throw new AppError('PATIENT_NOT_FOUND', 'Không tìm thấy bệnh nhân.', HttpStatus.NOT_FOUND);
+    }
+    return patient;
+  }
+
+  /** Visibility alone is read access (receptionists and administrators can see
+   * patients they must not author clinical history for). */
+  private assertCanRecordFor(
+    principal: AuthenticatedPrincipal,
+    patient: { userId: string | null },
+  ): void {
+    const isSelf = patient.userId !== null && patient.userId === principal.userId;
+    if (isSelf || isClinician(principal)) return;
+    throw new ForbiddenAppError(
+      'AUTH_FORBIDDEN',
+      'Chỉ chính bệnh nhân hoặc nhân viên y tế mới được ghi nhận thông tin dị ứng.',
+    );
+  }
+
+  /** Body references must point at this patient's own data, otherwise a caller
+   * could attach records to someone else's encounter or another tenant's clinic. */
+  private async assertReferencesBelongToPatient(
+    patient: { id: string; organizationId: string },
+    refs: { encounterId?: string; clinicLocationId?: string },
+  ): Promise<void> {
+    const [encounter, clinicLocation] = await Promise.all([
+      refs.encounterId
+        ? this.prisma.medicalEncounter.findFirst({
+            where: { id: refs.encounterId, patientId: patient.id },
+            select: { id: true },
+          })
+        : null,
+      refs.clinicLocationId
+        ? this.prisma.clinicLocation.findFirst({
+            where: { id: refs.clinicLocationId, organizationId: patient.organizationId },
+            select: { id: true },
+          })
+        : null,
+    ]);
+    const details = [
+      ...(refs.encounterId && !encounter
+        ? [
+            {
+              field: 'encounterId',
+              code: 'REFERENCE_NOT_OWNED',
+              message: 'Lượt khám không thuộc bệnh nhân này.',
+            },
+          ]
+        : []),
+      ...(refs.clinicLocationId && !clinicLocation
+        ? [
+            {
+              field: 'clinicLocationId',
+              code: 'REFERENCE_NOT_OWNED',
+              message: 'Cơ sở khám không thuộc tổ chức của bệnh nhân này.',
+            },
+          ]
+        : []),
+    ];
+    if (details.length > 0) {
+      throw new ValidationAppError(details, 'Dữ liệu tham chiếu không thuộc bệnh nhân này.');
+    }
   }
 
   private async assertAllergyBelongsToPatient(allergyId: string, patientId: string) {
@@ -42,8 +104,8 @@ export class AllergiesService {
     return row;
   }
 
-  async list(_principal: AuthenticatedPrincipal, patientId: string) {
-    await this.assertPatientExists(patientId);
+  async list(principal: AuthenticatedPrincipal, patientId: string) {
+    await this.loadVisiblePatient(principal, patientId);
     const rows = await this.prisma.allergyIntolerance.findMany({
       where: { patientId },
       orderBy: [{ active: 'desc' }, { recordedAt: 'desc' }],
@@ -52,7 +114,9 @@ export class AllergiesService {
   }
 
   async create(principal: AuthenticatedPrincipal, patientId: string, dto: CreateAllergyDto) {
-    const patient = await this.assertPatientExists(patientId);
+    const patient = await this.loadVisiblePatient(principal, patientId);
+    this.assertCanRecordFor(principal, patient);
+    await this.assertReferencesBelongToPatient(patient, dto);
 
     // Check for NKA conflict: if there is an existing NKA assessment, adding
     // a new allergy is a safety conflict. We record it anyway but emit a
@@ -105,7 +169,7 @@ export class AllergiesService {
       );
     }
 
-    const patient = await this.assertPatientExists(patientId);
+    const patient = await this.loadVisiblePatient(principal, patientId);
     const existing = await this.assertAllergyBelongsToPatient(allergyId, patientId);
 
     if (
@@ -163,8 +227,9 @@ export class AllergiesService {
       );
     }
 
-    const patient = await this.assertPatientExists(patientId);
+    const patient = await this.loadVisiblePatient(principal, patientId);
     const existing = await this.assertAllergyBelongsToPatient(allergyId, patientId);
+    await this.assertReferencesBelongToPatient(patient, dto);
 
     if (
       existing.verificationStatus === 'superseded' ||
@@ -247,7 +312,7 @@ export class AllergiesService {
       );
     }
 
-    const patient = await this.assertPatientExists(patientId);
+    const patient = await this.loadVisiblePatient(principal, patientId);
     const existing = await this.assertAllergyBelongsToPatient(allergyId, patientId);
 
     if (
@@ -305,7 +370,9 @@ export class AllergiesService {
       }
     }
 
-    const patient = await this.assertPatientExists(patientId);
+    const patient = await this.loadVisiblePatient(principal, patientId);
+    this.assertCanRecordFor(principal, patient);
+    await this.assertReferencesBelongToPatient(patient, dto);
 
     // Safety check: recording NKA when verified allergies exist is a conflict.
     if (dto.knowledgeState === 'no_known_allergies') {
