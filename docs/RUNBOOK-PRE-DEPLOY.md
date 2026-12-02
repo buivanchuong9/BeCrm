@@ -70,3 +70,27 @@ Kiểm thêm: (a) token của cổng này gọi route của cổng kia → 403 `
   Cảnh báo: mọi ghi nhận sau thời điểm dump sẽ mất; cân nhắc xuất riêng dữ liệu mới trước khi khôi phục.
 - Nếu chỉ cần gỡ ràng buộc cột: không làm trong lúc sự cố; cột và CHECK vô hại với mã cũ.
 - Sau hoàn tác, chạy lại smoke test đăng nhập của phiên bản cũ (mỗi vai trò, một cổng).
+
+## 7. Lưu giữ dữ liệu idempotency và ảnh tự phân tích
+
+### Biến môi trường (đều có mặc định)
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `IDEMPOTENCY_TTL_MS` | `86400000` (24 giờ) | Thời gian sống của bản ghi ở route thường |
+| `IDEMPOTENCY_CLINICAL_TTL_MS` | `604800000` (7 ngày) | Thời gian sống của bản ghi ở route lâm sàng |
+| `IDEMPOTENCY_IN_PROGRESS_TTL_MS` | `180000` | Thời gian giữ khóa của request đang chạy; phải lớn hơn `AI_TIMEOUT_MS` |
+| `SELF_SKIN_IMAGE_RETENTION_DAYS` | `30` | Số ngày giữ ảnh tự phân tích |
+
+Hai TTL phải lớn hơn `IDEMPOTENCY_IN_PROGRESS_TTL_MS`, nếu không ứng dụng không khởi động.
+
+### Hành vi sau khi triển khai
+- Bản ghi hết hạn không còn được replay: cùng khóa được coi là request mới (có thể thực hiện lại thao tác).
+- Tác vụ chạy mỗi giờ **xóa mọi bản ghi đã hết hạn**, kể cả bản ghi cũ trước đợt này. Lần chạy đầu có thể xóa nhiều dòng; không hoàn tác được, nên sao lưu trước (mục 1).
+- Ảnh tự phân tích quá hạn bị xóa lúc 3 giờ sáng.
+
+### Script một lần: làm rỗng response đã lưu của bản ghi cũ
+`.ai/proposals/minimise-stored-responses.proposed.ts` (đề xuất, chưa chạy). Bản ghi cũ của `POST /ai/skin-analysis-cases` và `POST /uploads` chưa hết hạn còn chứa nguyên response, có ảnh; tác vụ dọn chỉ xóa chúng khi hết hạn (tối đa 7 ngày). Script làm rỗng `response_body` ngay.
+1. Chép sang `scripts/` sau khi được duyệt. Ghi lại thời điểm bản mới chạy (`ROLLOUT_AT`, dạng ISO).
+2. Chạy thử trên bản sao DB: `ROLLOUT_AT=... npx ts-node -r tsconfig-paths/register scripts/minimise-stored-responses.proposed.ts` (chỉ đếm, rồi rollback).
+3. Ghi thật: thêm `--apply` và `CONFIRM_DB=<host/db đúng như script in ra>`.
+Rủi ro: không hoàn tác được; bản sao lưu cũ vẫn còn dữ liệu, cần áp thời hạn lưu giữ cho cả backup.
