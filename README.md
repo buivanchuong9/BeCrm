@@ -119,6 +119,30 @@ Dừng môi trường local:
 docker compose down
 ```
 
+### Nạp dữ liệu demo để thử giao diện
+
+Sau khi PostgreSQL local và API đã khởi động, từ thư mục `be` chạy:
+
+```sh
+# Nếu chưa có .env: tạo cấu hình local từ mẫu
+cp .env.example .env
+npm install
+npm run db:seed:demo
+```
+
+Backend yêu cầu Node.js 22 (`node -v`). Mẫu `.env.example` đã có
+`DATABASE_URL` cho PostgreSQL local trong Docker Compose (`127.0.0.1:5442`).
+Nếu dùng database khác, sửa `DATABASE_URL` trong `.env` cho đúng. Đừng chạy
+seed với URL database production.
+
+Lệnh này tạo dữ liệu hư cấu cho môi trường local gồm tổ chức/phòng khám, 6
+bác sĩ và 8 bệnh nhân với lịch hẹn, hồ sơ khám, đơn thuốc và vé hàng chờ ở
+nhiều trạng thái. Có thể chạy lại để bổ sung dữ liệu còn thiếu. Script dùng
+`DATABASE_URL` và `ORG_CODE` trong `.env` (mặc định mã tổ chức là `dermahealth`),
+vì vậy hãy bảo đảm `.env` đang trỏ tới database local trước khi chạy.
+
+`npm run db:seed` chỉ khởi tạo metadata nền tảng và không tạo dữ liệu demo.
+
 ## Bộ lệnh thường dùng
 
 ```sh

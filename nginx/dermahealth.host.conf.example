@@ -28,7 +28,7 @@ upstream dermahealth_be_host {
 server {
     listen 80;
     listen [::]:80;
-    server_name dermahealth.fitdnu.id.vn admin.dermahealth.fitdnu.id.vn;
+    server_name dermahealth.fitdnu.id.vn admin-dermahealth.fitdnu.id.vn;
     server_tokens off;
 
     # Keep only ACME reachable over cleartext. Every application/API request,
@@ -46,7 +46,7 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name dermahealth.fitdnu.id.vn admin.dermahealth.fitdnu.id.vn;
+    server_name dermahealth.fitdnu.id.vn admin-dermahealth.fitdnu.id.vn;
 
     # ssl_certificate     /etc/letsencrypt/live/dermahealth.fitdnu.id.vn/fullchain.pem;
     # ssl_certificate_key /etc/letsencrypt/live/dermahealth.fitdnu.id.vn/privkey.pem;
