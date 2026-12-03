@@ -1,0 +1,97 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ChatConversationStatus } from '@prisma/client';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { CursorPaginationQuery } from '../../../core/pagination/pagination.dto';
+
+export const MAX_MESSAGE_LENGTH = 4000;
+export const MAX_IMAGES_PER_MESSAGE = 5;
+
+export class StartConversationRequest {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  organizationId!: string;
+}
+
+export class SendMessageRequest {
+  @ApiPropertyOptional({
+    maxLength: MAX_MESSAGE_LENGTH,
+    description: 'Văn bản thuần, không phải HTML.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_MESSAGE_LENGTH)
+  body?: string;
+
+  @ApiProperty({ format: 'uuid', description: 'Do client sinh; dùng lại khi gửi lại đúng tin đó.' })
+  @IsUUID()
+  clientMessageId!: string;
+
+  @ApiPropertyOptional({ type: [String], maxItems: MAX_IMAGES_PER_MESSAGE })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_IMAGES_PER_MESSAGE)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  attachmentIds?: string[];
+}
+
+export class ListMessagesQuery {
+  @ApiPropertyOptional({ default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  afterSeq = 0;
+
+  @ApiPropertyOptional({ default: 50, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit = 50;
+}
+
+export class MarkReadRequest {
+  @ApiProperty({ minimum: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(2_147_483_647)
+  lastReadSeq!: number;
+}
+
+export class ListInboxQuery extends CursorPaginationQuery {
+  @ApiPropertyOptional({ enum: ChatConversationStatus })
+  @IsOptional()
+  @IsEnum(ChatConversationStatus)
+  status?: ChatConversationStatus;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  // Query strings arrive as text; implicit conversion would turn "false" into true.
+  @Transform(({ obj }) =>
+    obj.unread === 'true' ? true : obj.unread === 'false' ? false : obj.unread,
+  )
+  @IsBoolean()
+  unread?: boolean;
+}
+
+export class TransferConversationRequest {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  staffUserId!: string;
+}

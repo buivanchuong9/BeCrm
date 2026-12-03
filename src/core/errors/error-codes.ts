@@ -44,6 +44,14 @@ export interface ErrorCodeMeta {
 }
 
 export const ERROR_CODES = {
+  CHAT_CARE_RELATIONSHIP_REQUIRED: 'CHAT_CARE_RELATIONSHIP_REQUIRED',
+  CHAT_CONVERSATION_CLOSED: 'CHAT_CONVERSATION_CLOSED',
+  CHAT_NOT_ASSIGNED: 'CHAT_NOT_ASSIGNED',
+  CHAT_ALREADY_CLAIMED: 'CHAT_ALREADY_CLAIMED',
+  CHAT_ATTACHMENT_UNAVAILABLE: 'CHAT_ATTACHMENT_UNAVAILABLE',
+  CHAT_TOO_MANY_PENDING_IMAGES: 'CHAT_TOO_MANY_PENDING_IMAGES',
+  CHAT_IMAGE_INVALID: 'CHAT_IMAGE_INVALID',
+  CHAT_IMAGE_HEIC_UNSUPPORTED: 'CHAT_IMAGE_HEIC_UNSUPPORTED',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   INVALID_REQUEST_BODY: 'INVALID_REQUEST_BODY',
   INVALID_REQUEST_PARAMETER: 'INVALID_REQUEST_PARAMETER',
@@ -252,6 +260,46 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCodeMeta> = {
     status: 409,
     message: 'Thao tác xung đột với trạng thái hiện tại của dữ liệu.',
     frontend: 'RELOAD_RETRY',
+  },
+  CHAT_CARE_RELATIONSHIP_REQUIRED: {
+    status: 403,
+    message: 'Bạn cần có lịch hẹn hoặc lượt khám tại phòng khám trước khi nhắn tin.',
+    frontend: 'SHOW_MESSAGE',
+  },
+  CHAT_CONVERSATION_CLOSED: {
+    status: 409,
+    message: 'Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.',
+    frontend: 'STATE_NOTICE',
+  },
+  CHAT_NOT_ASSIGNED: {
+    status: 409,
+    message: 'Bạn cần nhận hội thoại này trước khi trả lời.',
+    frontend: 'STATE_NOTICE',
+  },
+  CHAT_ALREADY_CLAIMED: {
+    status: 409,
+    message: 'Hội thoại đã có người khác tiếp nhận.',
+    frontend: 'RELOAD_RETRY',
+  },
+  CHAT_ATTACHMENT_UNAVAILABLE: {
+    status: 409,
+    message: 'Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại.',
+    frontend: 'SHOW_MESSAGE',
+  },
+  CHAT_TOO_MANY_PENDING_IMAGES: {
+    status: 409,
+    message: 'Bạn có quá nhiều ảnh đã tải lên nhưng chưa gửi.',
+    frontend: 'SHOW_MESSAGE',
+  },
+  CHAT_IMAGE_INVALID: {
+    status: 400,
+    message: 'Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ.',
+    frontend: 'SHOW_MESSAGE',
+  },
+  CHAT_IMAGE_HEIC_UNSUPPORTED: {
+    status: 415,
+    message: 'Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP.',
+    frontend: 'SHOW_MESSAGE',
   },
   DUPLICATE_RESOURCE: {
     status: 409,

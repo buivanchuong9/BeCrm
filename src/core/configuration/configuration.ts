@@ -94,6 +94,10 @@ export function buildConfiguration(env: EnvConfig) {
       maxResponseBytes: env.AI_MAX_RESPONSE_BYTES,
       selfImageRetentionDays: env.SELF_SKIN_IMAGE_RETENTION_DAYS,
     },
+    chat: {
+      imageRetentionDays: env.CHAT_IMAGE_RETENTION_DAYS,
+      expectedResponseHours: env.CHAT_EXPECTED_RESPONSE_HOURS ?? null,
+    },
     logLevel: env.LOG_LEVEL,
     lesionTracking: {
       analysisAdapter: env.DERMA_TIMELINE_ANALYSIS_ADAPTER,

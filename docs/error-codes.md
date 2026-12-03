@@ -28,6 +28,7 @@
 | Mã lỗi | Thông điệp mặc định | Cách FE xử lý |
 |---|---|---|
 | `AI_IMAGE_REJECTED` | Ảnh không đạt yêu cầu để AI phân tích. Vui lòng chụp lại ảnh rõ hơn. | `SHOW_MESSAGE` |
+| `CHAT_IMAGE_INVALID` | Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ. | `SHOW_MESSAGE` |
 | `DIAGNOSIS_RATIONALE_REQUIRED` | Cần nhập lý do chuyên môn khi thay đổi chẩn đoán của AI. | `FIELD_ERRORS` |
 | `HTTP_ERROR` | Yêu cầu không hợp lệ. | `FIX_REQUEST` |
 | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này. | `FIX_REQUEST` |
@@ -65,6 +66,7 @@
 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | `FORBIDDEN_NOTICE` |
 | `BREAK_GLASS_GRANT_REQUIRED` | Cần được cấp quyền truy cập khẩn cấp còn hiệu lực. | `FORBIDDEN_NOTICE` |
 | `BREAK_GLASS_REASON_REQUIRED` | Cần nhập lý do truy cập khẩn cấp. | `FIELD_ERRORS` |
+| `CHAT_CARE_RELATIONSHIP_REQUIRED` | Bạn cần có lịch hẹn hoặc lượt khám tại phòng khám trước khi nhắn tin. | `SHOW_MESSAGE` |
 | `CLINICAL_AUTHORSHIP_REQUIRED` | Chỉ bác sĩ phụ trách mới được ghi nhận nội dung chuyên môn này. | `FORBIDDEN_NOTICE` |
 | `CLINICIAN_REQUIRED` | Chỉ nhân viên y tế mới được thực hiện thao tác này. | `FORBIDDEN_NOTICE` |
 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc cơ sở hoặc tổ chức được yêu cầu. | `FORBIDDEN_NOTICE` |
@@ -128,6 +130,11 @@
 | `APPOINTMENT_PATIENT_TIME_CONFLICT` | Bạn đã có lịch hẹn khác trùng thời gian này. | `STATE_NOTICE` |
 | `APPOINTMENT_SLOT_UNAVAILABLE` | Khung giờ này không còn trống. Vui lòng chọn khung giờ khác. | `STATE_NOTICE` |
 | `AUTH_RESET_TOKEN_INVALID` | Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. | `SHOW_MESSAGE` |
+| `CHAT_ALREADY_CLAIMED` | Hội thoại đã có người khác tiếp nhận. | `RELOAD_RETRY` |
+| `CHAT_ATTACHMENT_UNAVAILABLE` | Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại. | `SHOW_MESSAGE` |
+| `CHAT_CONVERSATION_CLOSED` | Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. | `STATE_NOTICE` |
+| `CHAT_NOT_ASSIGNED` | Bạn cần nhận hội thoại này trước khi trả lời. | `STATE_NOTICE` |
+| `CHAT_TOO_MANY_PENDING_IMAGES` | Bạn có quá nhiều ảnh đã tải lên nhưng chưa gửi. | `SHOW_MESSAGE` |
 | `CLINICAL_ORDER_INVALID_TRANSITION` | Chỉ định ở trạng thái hiện tại không thể thực hiện thao tác này. | `STATE_NOTICE` |
 | `CLINICAL_PLAN_REQUIRED_FOR_ACTIVATION` | Cần có kế hoạch điều trị đã duyệt trước khi kích hoạt quy trình. | `STATE_NOTICE` |
 | `COMPARISON_CONCURRENTLY_REVIEWED` | Phép so sánh vừa được thay đổi bởi người khác. Vui lòng tải lại. | `RELOAD_RETRY` |
@@ -182,6 +189,7 @@
 
 | Mã lỗi | Thông điệp mặc định | Cách FE xử lý |
 |---|---|---|
+| `CHAT_IMAGE_HEIC_UNSUPPORTED` | Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP. | `SHOW_MESSAGE` |
 | `UNSUPPORTED_MEDIA_TYPE` | Định dạng nội dung (Content-Type) không được hỗ trợ. | `FIX_REQUEST` |
 
 ## 422 — Vi phạm quy tắc nghiệp vụ

@@ -49,6 +49,7 @@ import { ObjectStorageModule } from './core/storage/object-storage.module';
 import { DomainEventsModule } from './core/domain-events/domain-events.module';
 import { LesionTrackingModule } from './modules/lesion-tracking/lesion-tracking.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
+import { ChatModule } from './modules/chat/chat.module';
 
 @Module({
   imports: [
@@ -135,6 +136,7 @@ import { DoctorsModule } from './modules/doctors/doctors.module';
     CarePlansModule,
     LesionTrackingModule,
     DoctorsModule,
+    ChatModule,
     HealthModule,
   ],
   providers: [

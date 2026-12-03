@@ -1,11 +1,9 @@
 import {
   Body,
   Controller,
-  ExecutionContext,
   Get,
   HttpCode,
   HttpStatus,
-  Injectable,
   Param,
   ParseUUIDPipe,
   Post,
@@ -16,9 +14,10 @@ import {
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { RequireIdempotencyKey } from '../../core/idempotency/idempotency-key.decorator';
+import { AccountThrottlerGuard } from '../../core/security/account-throttler.guard';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { CurrentUser } from '../../core/security/current-user.decorator';
 import { Portal } from '../../core/security/portal.decorator';
@@ -28,18 +27,6 @@ import { SelfSkinAnalysisService } from './self-skin-analysis.service';
 import { SkinCaseFiles } from './skin-analysis-case.service';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-
-/** Counts requests per signed-in account, in addition to the global per-IP limit. */
-@Injectable()
-export class AccountThrottlerGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, any>): Promise<string> {
-    return `account:${req.user?.userId ?? req.ip}`;
-  }
-
-  protected generateKey(context: ExecutionContext, tracker: string, name: string): string {
-    return `account-${super.generateKey(context, tracker, name)}`;
-  }
-}
 
 /** Open to every signed-in account on both portals; no role restriction by design. */
 @ApiTags('ai-assessment')
