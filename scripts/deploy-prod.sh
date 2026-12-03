@@ -127,11 +127,11 @@ fi
 
 # ---------------------------------------------------------------- chuan bi
 step "Cai dependency tu lockfile"
-npm ci
+npm ci --include=dev  # server co the dat NODE_ENV=production; build can tsc, nest
 npm run db:generate
 
 step "Kiem tra kieu (typecheck)"
-PATH="$ROOT_DIR/node_modules/.bin:$PATH" npm run typecheck
+npm run typecheck
 
 # ---------------------------------------------------------------- backup DB
 step "Backup database"
