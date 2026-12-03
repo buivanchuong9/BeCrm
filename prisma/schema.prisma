@@ -81,6 +81,7 @@ model Organization {
   patientProfileNarratives      PatientProfileNarrative[]
   problemListEntries            PatientProblemListEntry[]
   currentMedications            PatientCurrentMedication[]
+  chatConversations             ChatConversation[]
 
   @@map("organizations")
 }
@@ -108,6 +109,7 @@ model ClinicLocation {
   allergyIntolerances           AllergyIntolerance[]
   allergyKnowledgeAssessments   AllergyKnowledgeAssessment[]
   vitalObservations             VitalObservation[]
+  chatConversations             ChatConversation[]
 
   @@unique([organizationId, code])
   @@index([organizationId])
@@ -168,6 +170,8 @@ model User {
   updatedNarratives           PatientProfileNarrative[]    @relation("NarrativeUpdater")
   addedProblemListEntries     PatientProblemListEntry[]    @relation("ProblemListEntryAdder")
   addedCurrentMedications     PatientCurrentMedication[]  @relation("CurrentMedicationAdder")
+  assignedChatConversations   ChatConversation[]           @relation("ChatAssignee")
+  chatParticipations          ChatParticipant[]
 
   @@map("users")
 }
@@ -446,6 +450,7 @@ model Patient {
   profileNarrative            PatientProfileNarrative?
   problemListEntries          PatientProblemListEntry[]
   currentMedications          PatientCurrentMedication[]
+  chatConversations           ChatConversation[]
 
   @@unique([organizationId, code])
   @@index([organizationId])
@@ -2854,4 +2859,123 @@ model AISkinAnalysisArtifact {
   @@unique([caseId, role, kind])
   @@index([caseId])
   @@map("ai_skin_analysis_artifacts")
+}
+
+// ---------------------------------------------------------------------------
+// Patient <-> clinic chat. One conversation per (patient, organization).
+// "Clinic" is the Organization; clinicLocationId narrows it when known.
+// ---------------------------------------------------------------------------
+
+enum ChatConversationStatus {
+  open
+  waiting_patient
+  waiting_staff
+  closed
+
+  @@map("chat_conversation_status")
+}
+
+enum ChatAttachmentStatus {
+  processing
+  ready
+  rejected
+
+  @@map("chat_attachment_status")
+}
+
+model ChatConversation {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  patientId        String                 @map("patient_id") @db.Uuid
+  organizationId   String                 @map("organization_id") @db.Uuid
+  clinicLocationId String?                @map("clinic_location_id") @db.Uuid
+  assignedStaffId  String?                @map("assigned_staff_id") @db.Uuid
+  // Plain references, kept for context only; they grant no access by themselves.
+  appointmentId    String?                @map("appointment_id") @db.Uuid
+  encounterId      String?                @map("encounter_id") @db.Uuid
+  status           ChatConversationStatus @default(open)
+  /// Highest message seq handed out; incremented under the row lock.
+  lastSeq          Int                    @default(0) @map("last_seq")
+  lastMessageAt    DateTime               @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+
+  patient        Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  clinicLocation ClinicLocation?   @relation(fields: [clinicLocationId], references: [id], onDelete: SetNull)
+  assignedStaff  User?             @relation("ChatAssignee", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  messages       ChatMessage[]
+  attachments    ChatAttachment[]
+  participants   ChatParticipant[]
+
+  @@unique([patientId, organizationId])
+  @@index([organizationId, lastMessageAt(sort: Desc), id])
+  @@index([organizationId, status, lastMessageAt(sort: Desc)])
+  @@index([assignedStaffId, status])
+  @@map("conversations")
+}
+
+model ChatMessage {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId  String    @map("conversation_id") @db.Uuid
+  senderId        String    @map("sender_id") @db.Uuid
+  senderRole      UserRole  @map("sender_role")
+  seq             Int
+  /// Plain text only. Empty for an image-only message.
+  body            String
+  clientMessageId String    @map("client_message_id") @db.Uuid
+  /// SHA-256 of body + attachment ids, to tell a retry from a reused key.
+  contentHash     String    @map("content_hash")
+  /// Kept so a message still shows it had images after retention removed them.
+  attachmentCount Int       @default(0) @map("attachment_count")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  attachments  ChatAttachment[]
+
+  // Also the (conversationId, seq) index used by polling.
+  @@unique([conversationId, seq])
+  @@unique([conversationId, clientMessageId])
+  @@map("messages")
+}
+
+model ChatAttachment {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String               @map("conversation_id") @db.Uuid
+  messageId      String?              @map("message_id") @db.Uuid
+  uploaderId     String               @map("uploader_id") @db.Uuid
+  kind           String               @default("image")
+  originalMime   String               @map("original_mime")
+  /// Bytes of the stored (re-encoded) image.
+  size           Int
+  width          Int
+  height         Int
+  storageKey     String               @unique @map("storage_key")
+  thumbKey       String               @unique @map("thumb_key")
+  sha256         String
+  status         ChatAttachmentStatus @default(processing)
+  expiresAt      DateTime             @map("expires_at") @db.Timestamptz
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message      ChatMessage?     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, uploaderId])
+  @@index([messageId])
+  @@index([expiresAt])
+  @@map("message_attachments")
+}
+
+model ChatParticipant {
+  conversationId String   @map("conversation_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  lastReadSeq    Int      @default(0) @map("last_read_seq")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
 }
