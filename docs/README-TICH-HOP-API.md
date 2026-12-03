@@ -1,18 +1,91 @@
-# Hướng dẫn tích hợp API DermaHealth (dành cho team FE) — v2.9.1
+# Hướng dẫn tích hợp API DermaHealth (dành cho team FE) — v2.9.2
 
 Tài liệu này hướng dẫn gắn API backend vào frontend và cách xử lý lỗi theo hợp đồng lỗi mới.
 Tài liệu tham chiếu chi tiết (tự sinh, luôn đúng với code):
 
 | Cần gì | Xem ở đâu |
 |---|---|
-| Swagger UI (bản mới nhất) | `/api/docs` (đường dẫn cố định), hoặc `/api/docs/2.9.1` |
+| Swagger UI (bản mới nhất) | `/api/docs` (đường dẫn cố định), hoặc `/api/docs/2.9.2` |
 | File OpenAPI | `/api/docs/openapi.json` · bản lưu trong repo: [openapi.json](openapi.json) |
 | Mọi mã lỗi + cách FE xử lý | [error-codes.md](error-codes.md) |
 | Lỗi có thể xảy ra của từng endpoint | [error-coverage.md](error-coverage.md) |
 | Hợp đồng API bác sĩ (phía FE đề xuất) | `dermahealth/docs/doctor-backend-api.md` |
 
-> Swagger trên server chỉ hiện 2.9.1 sau khi BE build và deploy bản mới.
-> Trong Swagger, endpoint mới có tiền tố `[v2.9.1 NEW]` ở phần summary.
+> Swagger trên server chỉ hiện 2.9.2 sau khi BE build và deploy bản mới.
+> Trong Swagger, endpoint mới có tiền tố `[v2.9.2 NEW]` ở phần summary.
+
+---
+
+## Mới ở v2.9.2: chat bệnh nhân ↔ phòng khám
+
+Chữ và ảnh. Chưa có WebSocket, video, thông báo đẩy/email. Mọi đường dẫn dưới đây có tiền tố `/api/v1`; dữ liệu nằm trong `data`.
+
+### Bệnh nhân (chỉ cổng bệnh nhân)
+
+| Method | Đường dẫn | Dùng để |
+|---|---|---|
+| GET | `/chat/my/clinics` | Phòng khám được phép nhắn: `[{ organizationId, name }]`, có thể rỗng |
+| GET | `/chat/my/conversations` | Danh sách hội thoại của mình (mảng) |
+| POST | `/chat/my/conversations` | Body `{ organizationId }`. Lấy hoặc tạo hội thoại, trả `200` kèm chi tiết |
+
+### Nhân viên (chỉ cổng quản trị)
+
+| Method | Đường dẫn | Dùng để |
+|---|---|---|
+| GET | `/chat/inbox?status=&unread=&cursor=&limit=` | Hộp thư: `{ items, nextCursor }` |
+| POST | `/chat/conversations/{id}/claim` | Nhận hội thoại (bắt buộc trước khi trả lời) |
+| GET | `/chat/conversations/{id}/transfer-targets` | `[{ id, displayName }]` |
+| POST | `/chat/conversations/{id}/transfer` | Body `{ staffUserId }`, trả `{ id, assignedStaffId }` |
+| POST | `/chat/conversations/{id}/close` · `/reopen` | Đóng, mở lại |
+
+### Cả hai cổng
+
+| Method | Đường dẫn | Dùng để |
+|---|---|---|
+| GET | `/chat/conversations/{id}` | Chi tiết hội thoại |
+| GET | `/chat/conversations/{id}/messages?afterSeq=0&limit=50` | `{ items, hasMore, status, lastSeq, assignedStaffId }`, `limit` tối đa 100 |
+| POST | `/chat/conversations/{id}/messages` | Body `{ clientMessageId, body?, attachmentIds? }`, trả `201` |
+| POST | `/chat/conversations/{id}/read` | Body `{ lastReadSeq }` |
+| POST | `/chat/conversations/{id}/attachments` | `multipart/form-data`, field `file`, trả `201 { id, width, height }` |
+| GET | `/chat/attachments/{attachmentId}/content?variant=thumb` | Byte ảnh WebP (bỏ `variant` để lấy ảnh lớn) |
+| DELETE | `/chat/attachments/{attachmentId}` | Xóa ảnh đã tải lên nhưng chưa gửi |
+
+### Dạng dữ liệu
+
+```text
+Hội thoại: { id, status, lastSeq, lastMessageAt, unreadCount, clinic: { id, name }, assignedStaff: { id, name } | null }
+  status: open | waiting_patient | waiting_staff | closed
+  Nhân viên thấy thêm: assignedToMe, patient: { id, code, name, dob, gender }
+  Chi tiết thêm: canManage, workingHours: [{ dayOfWeek (0 = Chủ nhật), startMinute, endMinute }], expectedResponseHours
+Tin nhắn:  { id, seq, senderRole, senderName, mine, clientMessageId, body, createdAt, deleted,
+             attachmentCount, attachments: [{ id, width, height }] }
+```
+
+### Quy tắc khi gắn
+
+- **Origin:** mọi request `POST`/`DELETE` phải đến từ đúng origin của cổng đã đăng nhập, nếu không trả `403 PORTAL_MISMATCH`. Client không gửi `Origin` (ví dụ app mobile) hiện chưa gọi được các API ghi; cần trao đổi với BE trước.
+- **Gửi tin:** `clientMessageId` là UUID do client sinh. Gửi lại đúng tin đó thì giữ nguyên ID và nội dung. `body` là văn bản thuần, tối đa 4000 ký tự (không render HTML). Tối đa 5 ảnh mỗi tin.
+- **Ảnh:** tải lên trước (mỗi request một ảnh), rồi đưa `id` vào `attachmentIds`. Chỉ nhận JPEG/PNG/WebP, tối đa 10 MB; HEIC bị từ chối. URL ảnh không công khai: `fetch` kèm Bearer rồi tạo blob URL.
+- **Polling:** gọi `messages?afterSeq=<seq lớn nhất đã có>` mỗi 5–10 giây, chỉ khi màn hình đang hiển thị; `hasMore = true` thì gọi tiếp. Dừng khi gặp `401` (sau khi refresh không được), `403`, `404`.
+- **Trạng thái:** bệnh nhân nhắn vào hội thoại đã đóng thì hội thoại mở lại. Chuyển, đóng, mở lại chỉ dành cho người phụ trách hoặc `medical_administrator` (xem `canManage`).
+- **Quyền:** bệnh nhân cần có lịch hẹn hoặc lượt khám tại phòng khám. Nhân viên chat là `doctor`/`nurse` có quan hệ điều trị, hoặc `medical_administrator`. `super_administrator` luôn nhận `403`.
+- **Giới hạn:** 60 tin/phút, 30 ảnh/phút.
+
+### Mã lỗi riêng
+
+| Status | Mã | Xử lý gợi ý |
+|---|---|---|
+| 403 | `CHAT_CARE_RELATIONSHIP_REQUIRED` | Mời bệnh nhân đặt lịch trước |
+| 409 | `CHAT_CONVERSATION_CLOSED` | Nhân viên mở lại rồi gửi |
+| 409 | `CHAT_NOT_ASSIGNED` | Hiện nút nhận hội thoại |
+| 409 | `CHAT_ALREADY_CLAIMED` | Tải lại hội thoại |
+| 409 | `CHAT_ATTACHMENT_UNAVAILABLE` | Chọn và tải ảnh lại |
+| 409 | `CHAT_TOO_MANY_PENDING_IMAGES` | Gửi hoặc xóa bớt ảnh chờ |
+| 400 | `CHAT_IMAGE_INVALID` | Chọn ảnh khác |
+| 415 | `CHAT_IMAGE_HEIC_UNSUPPORTED` | Đổi sang JPEG/PNG |
+| 413 | `PAYLOAD_TOO_LARGE` | Ảnh quá 10 MB |
+| 422 | `IDEMPOTENCY_PAYLOAD_MISMATCH` | Đã dùng `clientMessageId` cho nội dung khác: sinh ID mới |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Chờ một chút rồi gửi lại |
 
 ---
 
@@ -182,7 +255,7 @@ Chính xác từng endpoint xem [error-coverage.md](error-coverage.md) (module `
 
 ## 4. Quy trình gắn API (checklist cho FE)
 
-1. Mở Swagger `/api/docs`, tìm endpoint theo tag; endpoint mới nhất có tiền tố `[v2.9.1 NEW]`.
+1. Mở Swagger `/api/docs`, tìm endpoint theo tag; endpoint mới nhất có tiền tố `[v2.9.2 NEW]`.
 2. Bấm **Authorize**, dán `accessToken` lấy từ `POST /auth/sessions` để thử trực tiếp.
 3. Gọi qua hàm `request()` trong [http.ts](../../dermahealth/src/api/http.ts) (đã có Bearer, refresh, Idempotency-Key).
 4. Khai báo type theo schema trong Swagger (mục Schemas).
