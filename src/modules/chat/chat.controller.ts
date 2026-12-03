@@ -53,20 +53,20 @@ export class PatientChatController {
   constructor(private readonly conversations: ChatConversationsService) {}
 
   @Get('clinics')
-  @ApiOperation({ summary: 'Phòng khám mà bệnh nhân được phép nhắn tin' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Phòng khám mà bệnh nhân được phép nhắn tin' })
   clinics(@CurrentUser() principal: AuthenticatedPrincipal) {
     return this.conversations.eligibleClinics(principal);
   }
 
   @Get('conversations')
-  @ApiOperation({ summary: 'Hội thoại của chính bệnh nhân' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Hội thoại của chính bệnh nhân' })
   list(@CurrentUser() principal: AuthenticatedPrincipal) {
     return this.conversations.listMine(principal);
   }
 
   @Post('conversations')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Lấy hoặc tạo hội thoại với phòng khám' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Lấy hoặc tạo hội thoại với phòng khám' })
   start(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Body() dto: StartConversationRequest,
@@ -85,14 +85,14 @@ export class StaffChatController {
   constructor(private readonly conversations: ChatConversationsService) {}
 
   @Get('inbox')
-  @ApiOperation({ summary: 'Hộp thư bệnh nhân của nhân viên' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Hộp thư bệnh nhân của nhân viên' })
   inbox(@CurrentUser() principal: AuthenticatedPrincipal, @Query() query: ListInboxQuery) {
     return this.conversations.inbox(principal, query);
   }
 
   @Post('conversations/:conversationId/claim')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Nhận hội thoại chưa có người phụ trách' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Nhận hội thoại chưa có người phụ trách' })
   claim(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -102,7 +102,7 @@ export class StaffChatController {
   }
 
   @Get('conversations/:conversationId/transfer-targets')
-  @ApiOperation({ summary: 'Nhân viên có thể nhận chuyển hội thoại' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Nhân viên có thể nhận chuyển hội thoại' })
   targets(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -112,7 +112,7 @@ export class StaffChatController {
 
   @Post('conversations/:conversationId/transfer')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Chuyển hội thoại cho nhân viên khác' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Chuyển hội thoại cho nhân viên khác' })
   transfer(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -124,7 +124,7 @@ export class StaffChatController {
 
   @Post('conversations/:conversationId/close')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Đóng hội thoại' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Đóng hội thoại' })
   close(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -135,7 +135,7 @@ export class StaffChatController {
 
   @Post('conversations/:conversationId/reopen')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Mở lại hội thoại' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Mở lại hội thoại' })
   reopen(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -159,7 +159,7 @@ export class ChatController {
   ) {}
 
   @Get('conversations/:conversationId')
-  @ApiOperation({ summary: 'Thông tin một hội thoại' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Thông tin một hội thoại' })
   detail(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -168,7 +168,7 @@ export class ChatController {
   }
 
   @Get('conversations/:conversationId/messages')
-  @ApiOperation({ summary: 'Tin nhắn sau số thứ tự afterSeq (dùng để polling)' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Tin nhắn sau số thứ tự afterSeq (dùng để polling)' })
   list(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -180,7 +180,7 @@ export class ChatController {
   @Post('conversations/:conversationId/messages')
   @UseGuards(AccountThrottlerGuard)
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Gửi tin nhắn (clientMessageId chống gửi trùng)' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Gửi tin nhắn (clientMessageId chống gửi trùng)' })
   send(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -191,7 +191,7 @@ export class ChatController {
 
   @Post('conversations/:conversationId/read')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Đánh dấu đã đọc' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Đánh dấu đã đọc' })
   read(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -203,7 +203,7 @@ export class ChatController {
   @Post('conversations/:conversationId/attachments')
   @UseGuards(AccountThrottlerGuard)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Tải lên một ảnh JPEG/PNG/WebP, tối đa 10 MB' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Tải lên một ảnh JPEG/PNG/WebP, tối đa 10 MB' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -227,7 +227,7 @@ export class ChatController {
   }
 
   @Get('attachments/:attachmentId/content')
-  @ApiOperation({ summary: 'Nội dung ảnh (thành viên hội thoại); ?variant=thumb' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Nội dung ảnh (thành viên hội thoại); ?variant=thumb' })
   async content(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('attachmentId', ParseUUIDPipe) id: string,
@@ -245,7 +245,7 @@ export class ChatController {
   }
 
   @Delete('attachments/:attachmentId')
-  @ApiOperation({ summary: 'Xóa ảnh đã tải lên nhưng chưa gửi' })
+  @ApiOperation({ summary: '[v2.9.2 NEW] Xóa ảnh đã tải lên nhưng chưa gửi' })
   discard(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('attachmentId', ParseUUIDPipe) id: string,
