@@ -4,44 +4,32 @@ import { PrismaService } from '../../core/database/prisma.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ForbiddenAppError } from '../../core/errors/app-error';
 
-const CACHE_TTL_MS = 5 * 60_000;
+export interface RoleGrant {
+  role: UserRole;
+  permissionCode: string;
+}
 
 /**
  * The "Role + Permission" half of the authorization decision in the
  * permission model (Resource Scope stays in each module's own policy
  * functions — ownership/membership checks vary too much per resource to
- * generalize here; Feature Flag is FeatureFlagsService). RolePermission rows
- * are cached in-process because they change rarely (an Owner action, not a
- * per-request event) — `invalidate()` is called by whatever mutates the
- * table so a grant/revoke is visible immediately on this instance, with a
- * 5-minute TTL as a backstop for other instances in a multi-node deployment.
+ * generalize here; Feature Flag is FeatureFlagsService).
+ *
+ * The matrix is read from the database on every check, never from the token and
+ * never from a cache, so a grant or revoke applies to the very next request on
+ * every instance. Both queries are served by the (role, permission_code) key.
  */
 @Injectable()
 export class PolicyEngineService {
-  private cache: Map<string, Set<UserRole>> | null = null;
-  private cachedAt = 0;
-
   constructor(private readonly prisma: PrismaService) {}
 
-  invalidate(): void {
-    this.cache = null;
-  }
-
-  private async rolesFor(permissionCode: string): Promise<Set<UserRole>> {
-    if (!this.cache || Date.now() - this.cachedAt > CACHE_TTL_MS) {
-      const rows = await this.prisma.rolePermission.findMany({
-        select: { role: true, permissionCode: true },
-      });
-      const next = new Map<string, Set<UserRole>>();
-      for (const row of rows) {
-        const set = next.get(row.permissionCode) ?? new Set<UserRole>();
-        set.add(row.role);
-        next.set(row.permissionCode, set);
-      }
-      this.cache = next;
-      this.cachedAt = Date.now();
-    }
-    return this.cache.get(permissionCode) ?? new Set<UserRole>();
+  /** Every permission currently granted to any role the caller holds. */
+  grantsFor(principal: AuthenticatedPrincipal): Promise<RoleGrant[]> {
+    return this.prisma.rolePermission.findMany({
+      where: { role: { in: [...new Set(principal.memberships.map((m) => m.role))] } },
+      select: { role: true, permissionCode: true },
+      orderBy: [{ role: 'asc' }, { permissionCode: 'asc' }],
+    });
   }
 
   /** Optionally narrow to roles held within `organizationId` — pass it
@@ -58,11 +46,11 @@ export class PolicyEngineService {
         .map((m) => m.role),
     );
     if (heldRoles.size === 0) return false;
-    const grantedRoles = await this.rolesFor(permissionCode);
-    for (const role of heldRoles) {
-      if (grantedRoles.has(role)) return true;
-    }
-    return false;
+    const grants = await this.prisma.rolePermission.findMany({
+      where: { permissionCode, role: { in: [...heldRoles] } },
+      select: { role: true, permissionCode: true },
+    });
+    return grants.some((g) => g.permissionCode === permissionCode && heldRoles.has(g.role));
   }
 
   /** Organizations in which the caller's own roles grant the permission, or null
@@ -98,8 +86,8 @@ export class PolicyEngineService {
   ): Promise<void> {
     if (!(await this.can(principal, permissionCode, organizationId))) {
       throw new ForbiddenAppError(
-        'AUTH_FORBIDDEN',
-        `Thao tác này yêu cầu quyền "${permissionCode}".`,
+        'PERMISSION_DENIED',
+        'Bạn không còn quyền thực hiện thao tác này.',
       );
     }
   }

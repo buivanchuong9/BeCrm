@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Post,
@@ -10,7 +11,7 @@ import {
   Patch,
   Req,
 } from '@nestjs/common';
-import { ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { IsString, Length } from 'class-validator';
@@ -31,6 +32,8 @@ import { ObjectStorageService } from '../../core/storage/object-storage.service'
 import { Portal } from '../../core/security/portal.decorator';
 import { hasDemoFullAccess } from '../../core/security/demo-mode';
 import { UserAccessService } from './user-access.service';
+import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
+import { MyPermissionsResponseDto } from './dto/responses/my-permissions-response.dto';
 
 class MfaCodeRequest {
   @ApiProperty({
@@ -55,6 +58,7 @@ export class MeController {
     private readonly prisma: PrismaService,
     private readonly storage: ObjectStorageService,
     private readonly access: UserAccessService,
+    private readonly policyEngine: PolicyEngineService,
   ) {}
 
   private async responseWithAvatar(
@@ -113,6 +117,21 @@ export class MeController {
         demoFullAccess: hasDemoFullAccess(principal),
       },
     };
+  }
+
+  // Polled every 10 seconds by each open tab, and tabs behind one clinic NAT
+  // share a rate-limit bucket, so the default limit is too low here.
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  @ApiOperation({
+    summary: '[v2.9.1 NEW] Quyền đang có hiệu lực của chính tôi',
+    description:
+      'Gồm quyền của mọi vai trò mà người gọi giữ, đọc trực tiếp từ dữ liệu hiện tại. Mọi vai trò đã đăng nhập đều gọi được.',
+  })
+  @ApiOkEnvelope(MyPermissionsResponseDto)
+  @Header('Cache-Control', 'no-store')
+  @Get('permissions')
+  async getPermissions(@CurrentUser() principal: AuthenticatedPrincipal) {
+    return { data: { permissions: await this.policyEngine.grantsFor(principal) } };
   }
 
   @ApiOkEnvelope(UserPreferenceResponseDto)

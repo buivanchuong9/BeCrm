@@ -79,6 +79,7 @@ export const ERROR_CODES = {
   AUTH_RESET_TOKEN_INVALID: 'AUTH_RESET_TOKEN_INVALID',
   INVITATION_TOKEN_INVALID: 'INVITATION_TOKEN_INVALID',
   AUTH_FORBIDDEN: 'AUTH_FORBIDDEN',
+  PERMISSION_DENIED: 'PERMISSION_DENIED',
   PORTAL_MISMATCH: 'PORTAL_MISMATCH',
   PATIENT_SCOPE_DENIED: 'PATIENT_SCOPE_DENIED',
   CLINIC_SCOPE_DENIED: 'CLINIC_SCOPE_DENIED',
@@ -355,6 +356,11 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCodeMeta> = {
   AUTH_FORBIDDEN: {
     status: 403,
     message: 'Bạn không có quyền thực hiện thao tác này.',
+    frontend: 'FORBIDDEN_NOTICE',
+  },
+  PERMISSION_DENIED: {
+    status: 403,
+    message: 'Bạn không còn quyền thực hiện thao tác này.',
     frontend: 'FORBIDDEN_NOTICE',
   },
   PORTAL_MISMATCH: {

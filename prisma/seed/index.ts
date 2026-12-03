@@ -27,15 +27,19 @@ async function main() {
     });
   }
 
-  for (const [role, permissionCodes] of Object.entries(DEFAULT_ROLE_PERMISSIONS) as Array<
-    [UserRole, string[]]
-  >) {
-    for (const permissionCode of permissionCodes) {
-      await prisma.rolePermission.upsert({
-        where: { role_permissionCode: { role, permissionCode } },
-        update: {},
-        create: { role, permissionCode },
-      });
+  // The matrix is initialized once. Re-running must not give back what an Owner
+  // revoked; new default grants for existing databases ship as a migration.
+  if ((await prisma.rolePermission.count()) === 0) {
+    for (const [role, permissionCodes] of Object.entries(DEFAULT_ROLE_PERMISSIONS) as Array<
+      [UserRole, string[]]
+    >) {
+      for (const permissionCode of permissionCodes) {
+        await prisma.rolePermission.upsert({
+          where: { role_permissionCode: { role, permissionCode } },
+          update: {},
+          create: { role, permissionCode },
+        });
+      }
     }
   }
 

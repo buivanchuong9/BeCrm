@@ -29,6 +29,8 @@ import { RescheduleAppointmentRequest } from './dto/reschedule-appointment.dto';
 import { MarkMissedRequest } from './dto/mark-missed.dto';
 import { RevokeCheckInTokenRequest } from './dto/revoke-check-in-token.dto';
 import { PractitionersService } from '../practitioners/practitioners.service';
+import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 export interface RequestContext {
   requestId?: string;
@@ -53,6 +55,7 @@ export class AppointmentsService {
     private readonly practitioners: PractitionersService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly policyEngine: PolicyEngineService,
   ) {}
 
   async list(
@@ -253,6 +256,19 @@ export class AppointmentsService {
     };
   }
 
+  /** Changing one's own appointment is part of booking; changing someone else's
+   * is appointment management. */
+  private assertChangePermission(
+    principal: AuthenticatedPrincipal,
+    patientUserId: string | null,
+  ): Promise<void> {
+    const isOwnAppointment = patientUserId === principal.userId;
+    return this.policyEngine.assert(
+      principal,
+      isOwnAppointment ? PERMISSIONS.APPOINTMENT_BOOK : PERMISSIONS.APPOINTMENT_MANAGE,
+    );
+  }
+
   private async assertModifiable(
     principal: AuthenticatedPrincipal,
     appointmentId: string,
@@ -266,6 +282,7 @@ export class AppointmentsService {
     }
     const patientUserId = await this.resolvePatientUserId(appointment.patientId);
     assertCanModify(principal, appointment, patientUserId);
+    await this.assertChangePermission(principal, patientUserId);
     const isPatientCaller =
       patientUserId !== null &&
       patientUserId === principal.userId &&
@@ -468,6 +485,7 @@ export class AppointmentsService {
       throw new NotFoundAppError('Không tìm thấy lịch hẹn với mã định danh đã cung cấp.', 'APPOINTMENT_NOT_FOUND');
     }
     assertCanMarkMissed(principal, appointment);
+    await this.policyEngine.assert(principal, PERMISSIONS.APPOINTMENT_MANAGE);
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
@@ -529,6 +547,7 @@ export class AppointmentsService {
     }
     const patientUserId = await this.resolvePatientUserId(appointment.patientId);
     assertCanManageCheckInToken(principal, appointment, patientUserId);
+    await this.assertChangePermission(principal, patientUserId);
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
@@ -576,6 +595,7 @@ export class AppointmentsService {
       throw new NotFoundAppError('Không tìm thấy lịch hẹn với mã định danh đã cung cấp.', 'APPOINTMENT_NOT_FOUND');
     }
     assertCanRevokeCheckInToken(principal, appointment);
+    await this.policyEngine.assert(principal, PERMISSIONS.APPOINTMENT_MANAGE);
 
     await this.prisma.$transaction(async (tx) => {
       const result = await this.checkInTokens.revokeActive(tx, appointmentId, dto.reason);

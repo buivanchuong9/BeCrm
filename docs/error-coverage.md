@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 277 endpoint, 20 module.
+Tổng: 278 endpoint, 20 module.
 
 ## Module `ai-assessment`
 
@@ -306,6 +306,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Vai trò hiện tại không được đặt lịch hẹn. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy khung giờ hẹn. | service |
 | 409 | `APPOINTMENT_PATIENT_TIME_CONFLICT` | Bạn đã có một lịch hẹn khác trùng thời gian này. | service |
@@ -326,6 +327,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -356,6 +358,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -372,6 +375,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -399,6 +403,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ lễ tân mới được đánh dấu lịch hẹn là vắng mặt. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -416,6 +421,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. | service |
 | 409 | `APPOINTMENT_PATIENT_TIME_CONFLICT` | Bạn đã có một lịch hẹn khác trùng thời gian này. | service |
@@ -436,6 +442,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ lễ tân mới được thu hồi mã check-in. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không có mã check-in nào đang hiệu lực để thu hồi. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -451,6 +458,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ lễ tân mới được thu hồi mã check-in. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không có mã check-in nào đang hiệu lực để thu hồi. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -466,6 +474,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ lễ tân mới được đánh dấu lịch hẹn là vắng mặt. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
 | 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -644,6 +653,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINICAL_ORDER_NOT_FOUND` | Không tìm thấy chỉ định cận lâm sàng. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `CLINICAL_ORDER_INVALID_TRANSITION` | Chỉ định ở trạng thái hiện tại không thể đánh dấu là không hợp lệ. | service |
@@ -662,6 +672,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINICAL_ORDER_NOT_FOUND` | Không tìm thấy chỉ định cận lâm sàng. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `CLINICAL_ORDER_INVALID_TRANSITION` | Chỉ định ở trạng thái hiện tại chưa thể nhận kết quả. | service |
@@ -682,6 +693,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được tạo chỉ định cận lâm sàng. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
@@ -713,6 +725,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy chẩn đoán. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -732,6 +745,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy chẩn đoán. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -751,6 +765,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy chẩn đoán. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -821,6 +836,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
@@ -875,6 +891,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ mới được thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy kế hoạch điều trị của lượt khám này. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -906,6 +923,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chức năng này chỉ dành cho bác sĩ. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -930,6 +948,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chức năng này chỉ dành cho bác sĩ. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -958,6 +977,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ hoặc quản trị y tế mới được đóng lượt khám. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `ENCOUNTER_CLOSE_BLOCKED_BY_CRITICAL_RESULT` | Chưa thể đóng lượt khám khi còn kết quả nguy hiểm chưa được xác nhận. | service |
 | 409 | `ENCOUNTER_CLOSE_REQUIRES_SIGNED_RECORD` | Chưa thể đóng lượt khám vì bệnh án chưa được ký. | service |
@@ -975,6 +995,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ hoặc quản trị y tế mới được đóng lượt khám. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `ENCOUNTER_CLOSE_BLOCKED_BY_CRITICAL_RESULT` | Chưa thể đóng lượt khám khi còn kết quả nguy hiểm chưa được xác nhận. | service |
 | 409 | `ENCOUNTER_CLOSE_REQUIRES_SIGNED_RECORD` | Chưa thể đóng lượt khám vì bệnh án chưa được ký. | service |
@@ -991,6 +1012,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Vai trò hiện tại không được tạo lượt khám. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1042,6 +1064,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -1058,6 +1081,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -1140,8 +1164,9 @@ Tổng: 277 endpoint, 20 module.
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
 | 400 | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này. | guard |
-| 400 | `VALIDATION_ERROR` | Cần chọn vai trò khi tạo tài khoản nhân viên. — `role`: ; `organizationId`: ; `password`: Mật khẩu này quá phổ biến và dễ đoán. Vui lòng chọn mật khẩu khác.; `organizationCode`: ; `email`: Email không đúng định dạng.; `displayName`: Độ dài tối thiểu là 2 ký tự.; `name`: Độ dài tối thiểu là 2 ký tự. | service |
+| 400 | `VALIDATION_ERROR` | Cần chọn vai trò khi tạo tài khoản nhân viên. — `role`: ; `organizationId`: ; `dob`: ; `password`: Mật khẩu này quá phổ biến và dễ đoán. Vui lòng chọn mật khẩu khác.; `organizationCode`: ; `email`: Email không đúng định dạng.; `displayName`: Độ dài tối thiểu là 2 ký tự.; `name`: Độ dài tối thiểu là 2 ký tự. | service |
 | 403 | `AUTH_FORBIDDEN` | Chỉ người đã đăng nhập và có quyền mới được chọn vai trò. Tự đăng ký luôn là tài khoản bệnh nhân. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
 | 404 | `ORGANIZATION_NOT_FOUND` | Không tìm thấy tổ chức. | service |
 | 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
@@ -1201,6 +1226,16 @@ Tổng: 277 endpoint, 20 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
+### `GET /me/permissions` _(MeController_getPermissions)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
 ### `GET /me/preferences` _(MeController_getPreferences)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
@@ -1257,7 +1292,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `ORGANIZATION_NOT_FOUND` | Không tìm thấy tổ chức. | service |
 | 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
 | 409 | `CONFLICT` | Vai trò này đã được cấp và đang hoạt động. | service |
@@ -1309,7 +1344,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1336,7 +1371,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 409 | `CONFLICT` | Lời mời này không còn ở trạng thái chờ xác nhận. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -1652,6 +1687,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy chẩn đoán đã xác nhận. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Bệnh án vừa được người khác thay đổi. Vui lòng tải lại và thử lại. | service |
@@ -1850,6 +1886,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `MEDICAL_RECORD_NOT_FOUND` | Không tìm thấy bệnh án. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ bổ sung được vào bệnh án đã ký. | service |
@@ -1894,6 +1931,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `MEDICAL_RECORD_NOT_FOUND` | Không tìm thấy bệnh án. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -1908,6 +1946,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | service |
 | 404 | `MEDICAL_RECORD_NOT_FOUND` | Không tìm thấy bệnh án. | service |
 | 409 | `MEDICAL_RECORD_ALREADY_SIGNED` | Bệnh án đã được ký trước đó. | service |
@@ -2465,7 +2504,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "break_glass.request". | guard |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy quyền truy cập khẩn cấp. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2477,7 +2516,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "audit.view". | guard |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2488,7 +2527,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "break_glass.request". | guard |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2500,10 +2539,10 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "break_glass.request". | guard |
 | 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
 | 403 | `MFA_INVALID_CODE` | Mã xác thực hai bước không đúng hoặc bị thiếu. | service |
 | 403 | `MFA_NOT_ENABLED` | Cần bật xác thực hai bước trước khi thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2517,9 +2556,9 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "dangerous_action.approve". | guard |
 | 403 | `MFA_INVALID_CODE` | Mã xác thực hai bước không đúng hoặc bị thiếu. | service |
 | 403 | `MFA_NOT_ENABLED` | Cần bật xác thực hai bước trước khi thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy yêu cầu thao tác nguy hiểm. | service |
 | 409 | `CONFLICT` | Email này đã được dùng cho một tài khoản khác. | service |
 | 409 | `DANGEROUS_ACTION_ALREADY_DECIDED` | Yêu cầu này đã được quyết định. | service |
@@ -2535,7 +2574,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "dangerous_action.approve". | guard |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2547,9 +2586,9 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "dangerous_action.propose". | guard |
 | 403 | `MFA_INVALID_CODE` | Mã xác thực hai bước không đúng hoặc bị thiếu. | service |
 | 403 | `MFA_NOT_ENABLED` | Cần bật xác thực hai bước trước khi thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2561,7 +2600,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2572,7 +2611,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "feature_flag.toggle". | guard |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2585,7 +2624,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2599,6 +2638,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -2610,7 +2650,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "user.role.assign". | guard |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2621,7 +2661,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "user.role.assign". | guard |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2633,7 +2673,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu quyền "user.role.assign". | guard |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2739,6 +2779,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân mới được cấp hoặc rút lại sự đồng ý của mình. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
@@ -2768,6 +2809,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân mới được cấp hoặc rút lại sự đồng ý của mình. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy bản đồng ý của bệnh nhân. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Bản đồng ý vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -2785,6 +2827,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ chính bệnh nhân mới được cấp hoặc rút lại sự đồng ý của mình. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy bản đồng ý của bệnh nhân. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -2939,6 +2982,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền cập nhật hồ sơ bệnh nhân này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Hồ sơ bệnh nhân vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -2953,6 +2997,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền cập nhật hồ sơ bệnh nhân này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Hồ sơ bệnh nhân vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -3171,6 +3216,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3186,6 +3232,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
 | 404 | `QUEUE_EMPTY` | Hiện không có bệnh nhân nào đang chờ ở khoa này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -3201,6 +3248,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3217,6 +3265,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự này hiện không ở trạng thái đang phục vụ. | service |
@@ -3232,6 +3281,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -3246,6 +3296,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3262,6 +3313,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3278,6 +3330,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3294,6 +3347,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3308,6 +3362,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -3320,6 +3375,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -3334,6 +3390,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3349,6 +3406,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
 | 404 | `QUEUE_EMPTY` | Hiện không có bệnh nhân nào đang chờ ở khoa này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -3364,6 +3422,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3380,6 +3439,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự này hiện không ở trạng thái đang phục vụ. | service |
@@ -3404,6 +3464,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
@@ -3418,6 +3479,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3434,6 +3496,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3450,6 +3513,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3466,6 +3530,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `CLINIC_SCOPE_DENIED` | Bạn không thuộc tổ chức này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 409 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | service |
@@ -3646,6 +3711,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Thao tác này cần đúng vai trò hoặc người được giao công việc. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TASK_NOT_FOUND` | Không tìm thấy công việc trong quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `WORKFLOW_TASK_ALREADY_CLAIMED` | Công việc này đã được nhân viên khác nhận. | service |
@@ -3679,6 +3745,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Thao tác này cần đúng vai trò hoặc người được giao công việc. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TASK_NOT_FOUND` | Không tìm thấy công việc trong quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3696,6 +3763,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Thao tác này cần đúng vai trò hoặc người được giao công việc. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TASK_NOT_FOUND` | Không tìm thấy công việc trong quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3741,6 +3809,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Thao tác này cần đúng vai trò hoặc người được giao công việc. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TASK_NOT_FOUND` | Không tìm thấy công việc trong quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3758,6 +3827,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Thao tác này cần đúng vai trò hoặc người được giao công việc. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TASK_NOT_FOUND` | Không tìm thấy công việc trong quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3775,6 +3845,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Thao tác này cần đúng vai trò hoặc người được giao công việc. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TASK_NOT_FOUND` | Không tìm thấy công việc trong quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3792,6 +3863,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Thao tác này cần đúng vai trò hoặc người được giao công việc. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TASK_NOT_FOUND` | Không tìm thấy công việc trong quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Công việc vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3826,6 +3898,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy bước trong quy trình. | service |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
@@ -3845,6 +3918,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Bản nháp vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3863,6 +3937,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Phiên bản vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -3878,6 +3953,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy bước trong quy trình. | service |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
@@ -3897,6 +3973,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy bước trong quy trình. | service |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
@@ -3928,6 +4005,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Sơ đồ quy trình vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3944,6 +4022,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -3959,6 +4038,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ xuất bản được phiên bản nháp. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Phiên bản vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3976,6 +4056,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Bản nháp vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -3994,6 +4075,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Bản nháp vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
@@ -4012,6 +4094,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy bước trong quy trình. | service |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy phiên bản của mẫu quy trình. | service |
 | 409 | `INVALID_STATE_TRANSITION` | Chỉ chỉnh sửa được phiên bản nháp. | service |
@@ -4031,6 +4114,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Vai trò hiện tại không được soạn mẫu quy trình. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -4046,6 +4130,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy mẫu quy trình. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
@@ -4088,6 +4173,7 @@ Tổng: 277 endpoint, 20 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `WORKFLOW_TEMPLATE_NOT_FOUND` | Không tìm thấy mẫu quy trình. | service |
 | 409 | `OPTIMISTIC_LOCK_FAILED` | Mẫu quy trình vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |

@@ -32,6 +32,8 @@ import { CloseEncounterRequest } from './dto/close-encounter.dto';
 import { EncountersService } from './encounters.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 const STATUS_VALUES = [
   'registered',
@@ -119,6 +121,7 @@ export class EncountersController {
   }
 
   @ApiCreatedEnvelope(EncounterResponseDto)
+  @RequirePermission(PERMISSIONS.ENCOUNTER_CREATE)
   @Post()
   async create(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -135,6 +138,7 @@ export class EncountersController {
   // 200, not 201: a command mutating an existing encounter's status in place
   // (docs/api.md section 4 principle 3), not a fresh resource.
   @ApiOkEnvelope(EncounterResponseDto)
+  @RequirePermission(PERMISSIONS.ENCOUNTER_TRANSITION)
   @Post(':encounterId/transitions')
   @HttpCode(HttpStatus.OK)
   async transition(
@@ -151,6 +155,7 @@ export class EncountersController {
   }
 
   @ApiOkEnvelope(EncounterResponseDto)
+  @RequirePermission(PERMISSIONS.ENCOUNTER_CLOSE)
   @Post(':encounterId/closures')
   @HttpCode(HttpStatus.OK)
   async close(
@@ -166,6 +171,7 @@ export class EncountersController {
     });
   }
 
+  @RequirePermission(PERMISSIONS.ENCOUNTER_TRANSITION)
   @Post(':encounterId/transition')
   @HttpCode(HttpStatus.OK)
   transitionAlias(
@@ -181,6 +187,7 @@ export class EncountersController {
     });
   }
 
+  @RequirePermission(PERMISSIONS.ENCOUNTER_CLOSE)
   @Post(':encounterId/close')
   @HttpCode(HttpStatus.OK)
   closeAlias(

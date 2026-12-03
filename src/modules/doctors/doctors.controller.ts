@@ -62,7 +62,7 @@ export class DoctorsController {
 
   // Express's default weak ETag + If-None-Match → 304 covers the light
   // refresh the UI does every 15–30s.
-  @ApiOperation({ summary: '[v2.9.0 NEW] Tổng quan bác sĩ (dashboard)' })
+  @ApiOperation({ summary: 'Tổng quan bác sĩ (dashboard)' })
   @RequirePermission(PERMISSIONS.MODULE_DASHBOARD_VIEW)
   @Get('dashboard')
   async dashboard(
@@ -72,7 +72,7 @@ export class DoctorsController {
     return { data: await this.doctors.getDashboard(principal, query) };
   }
 
-  @ApiOperation({ summary: '[v2.9.0 NEW] Danh sách bệnh nhân của tôi' })
+  @ApiOperation({ summary: 'Danh sách bệnh nhân của tôi' })
   @Get('patients')
   async patients(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -82,7 +82,7 @@ export class DoctorsController {
     return { data: await this.doctors.listMyPatients(principal, query, requestContext(req)) };
   }
 
-  @ApiOperation({ summary: '[v2.9.0 NEW] Lịch hẹn của bác sĩ' })
+  @ApiOperation({ summary: 'Lịch hẹn của bác sĩ' })
   @Get('appointments')
   async appointments(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -98,7 +98,7 @@ export class DoctorsController {
 export class PatientClinicalSummaryController {
   constructor(private readonly doctors: DoctorsService) {}
 
-  @ApiOperation({ summary: '[v2.9.0 NEW] Tóm tắt lâm sàng trước khi khám' })
+  @ApiOperation({ summary: 'Tóm tắt lâm sàng trước khi khám' })
   @RequirePermission(PERMISSIONS.PATIENT_READ_ASSIGNED)
   @Get(':patientId/clinical-summary')
   async clinicalSummary(

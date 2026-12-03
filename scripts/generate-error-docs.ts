@@ -376,13 +376,10 @@ function analyseController(cls: ts.ClassDeclaration) {
       });
     }
     if (permDec || classDecs.some((d) => decName(d) === 'RequirePermission')) {
-      const d = permDec ?? classDecs.find((x) => decName(x) === 'RequirePermission')!;
-      const a = decArgs(d)[0];
-      const perm = a ? (permissionValue(a) ?? literalText(a)) : undefined;
       errors.push({
         status: 403,
-        code: 'AUTH_FORBIDDEN',
-        message: `Thao tác này yêu cầu quyền "${perm ?? '…'}".`,
+        code: 'PERMISSION_DENIED',
+        message: 'Bạn không còn quyền thực hiện thao tác này.',
         source: 'guard',
       });
     }
@@ -453,12 +450,6 @@ function analyseController(cls: ts.ClassDeclaration) {
 function moduleOf(cls: ts.ClassDeclaration): string {
   const m = /\/src\/(?:modules|core|common)\/([^/]+)\//.exec(cls.getSourceFile().fileName);
   return m ? m[1] : 'core';
-}
-
-function permissionValue(node: ts.Expression): string | undefined {
-  // PERMISSIONS.USER_INVITE -> giá trị chuỗi qua type checker
-  const t = checker.getTypeAtLocation(node);
-  return t.isStringLiteral() ? t.value : undefined;
 }
 
 for (const sf of program.getSourceFiles()) {

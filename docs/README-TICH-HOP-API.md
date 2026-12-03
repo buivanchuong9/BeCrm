@@ -1,18 +1,32 @@
-# Hướng dẫn tích hợp API DermaHealth (dành cho team FE) — v2.9.0
+# Hướng dẫn tích hợp API DermaHealth (dành cho team FE) — v2.9.1
 
 Tài liệu này hướng dẫn gắn API backend vào frontend và cách xử lý lỗi theo hợp đồng lỗi mới.
 Tài liệu tham chiếu chi tiết (tự sinh, luôn đúng với code):
 
 | Cần gì | Xem ở đâu |
 |---|---|
-| Swagger UI (bản mới nhất) | `/api/docs` (đường dẫn cố định), hoặc `/api/docs/2.9.0` |
+| Swagger UI (bản mới nhất) | `/api/docs` (đường dẫn cố định), hoặc `/api/docs/2.9.1` |
 | File OpenAPI | `/api/docs/openapi.json` · bản lưu trong repo: [openapi.json](openapi.json) |
 | Mọi mã lỗi + cách FE xử lý | [error-codes.md](error-codes.md) |
 | Lỗi có thể xảy ra của từng endpoint | [error-coverage.md](error-coverage.md) |
 | Hợp đồng API bác sĩ (phía FE đề xuất) | `dermahealth/docs/doctor-backend-api.md` |
 
-> Swagger trên server chỉ hiện 2.9.0 sau khi BE build và deploy bản mới.
-> Trong Swagger, endpoint mới có tiền tố `[v2.9.0 NEW]` ở phần summary.
+> Swagger trên server chỉ hiện 2.9.1 sau khi BE build và deploy bản mới.
+> Trong Swagger, endpoint mới có tiền tố `[v2.9.1 NEW]` ở phần summary.
+
+---
+
+## Quyền của chính mình (v2.9.1)
+
+`GET /api/v1/me/permissions` — mọi vai trò đã đăng nhập đều gọi được.
+
+```json
+{ "success": true, "data": { "permissions": [{ "role": "patient", "permissionCode": "appointment.book" }] }, "meta": {}, "requestId": "..." }
+```
+
+- Trả `Cache-Control: no-store`. Không còn quyền nào thì `permissions` là `[]`.
+- Cấp hoặc thu hồi quyền có hiệu lực ngay ở lần gọi kế tiếp.
+- Thiếu quyền ở API nghiệp vụ: `403` với `code: "PERMISSION_DENIED"` (trước đây là `AUTH_FORBIDDEN`). `AUTH_FORBIDDEN` vẫn dùng cho từ chối theo vai trò hoặc phạm vi dữ liệu.
 
 ---
 
@@ -168,7 +182,7 @@ Chính xác từng endpoint xem [error-coverage.md](error-coverage.md) (module `
 
 ## 4. Quy trình gắn API (checklist cho FE)
 
-1. Mở Swagger `/api/docs`, tìm endpoint theo tag; nhớ tiền tố `[v2.9.0 NEW]`.
+1. Mở Swagger `/api/docs`, tìm endpoint theo tag; endpoint mới nhất có tiền tố `[v2.9.1 NEW]`.
 2. Bấm **Authorize**, dán `accessToken` lấy từ `POST /auth/sessions` để thử trực tiếp.
 3. Gọi qua hàm `request()` trong [http.ts](../../dermahealth/src/api/http.ts) (đã có Bearer, refresh, Idempotency-Key).
 4. Khai báo type theo schema trong Swagger (mục Schemas).

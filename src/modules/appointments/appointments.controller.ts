@@ -38,6 +38,8 @@ import { RevokeCheckInTokenRequest } from './dto/revoke-check-in-token.dto';
 import { AppointmentsService } from './appointments.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 const STATUS_VALUES = ['upcoming', 'done', 'cancelled', 'missed'] as const;
 
@@ -88,6 +90,7 @@ export class AppointmentsController {
   @ClinicalWrite()
   @ApiCreatedEnvelope(AppointmentWithCheckInTokenResponseDto)
   @RequireIdempotencyKey()
+  @RequirePermission(PERMISSIONS.APPOINTMENT_BOOK)
   @Post()
   async book(
     @CurrentUser() principal: AuthenticatedPrincipal,

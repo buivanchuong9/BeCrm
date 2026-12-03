@@ -20,6 +20,8 @@ import {
 import { ClinicalOrdersService } from './clinical-orders.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 function requestContext(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
@@ -34,6 +36,7 @@ export class EncounterClinicalOrdersController {
 
   @ApiCreatedEnvelope(ClinicalOrderResponseDto)
   @RequireIdempotencyKey({ clinical: true })
+  @RequirePermission(PERMISSIONS.CLINICAL_ORDER_CREATE)
   @Post(':encounterId/clinical-orders')
   async create(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -68,6 +71,7 @@ export class ClinicalOrdersController {
   }
 
   @ApiOkEnvelope(ClinicalOrderResponseDto)
+  @RequirePermission(PERMISSIONS.CLINICAL_ORDER_RESULT)
   @Patch(':orderId/invalid-sample')
   async markInvalidSample(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -85,6 +89,7 @@ export class ClinicalOrdersController {
 
   @ApiCreatedEnvelope(ClinicalResultResponseDto)
   @RequireIdempotencyKey({ clinical: true })
+  @RequirePermission(PERMISSIONS.CLINICAL_ORDER_RESULT)
   @Post(':orderId/result')
   async submitResult(
     @CurrentUser() principal: AuthenticatedPrincipal,

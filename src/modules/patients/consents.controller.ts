@@ -25,6 +25,8 @@ import { CreateConsentWithdrawalRequest } from './dto/create-consent-withdrawal.
 import { ConsentsService } from './consents.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 class ListConsentsQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
@@ -61,6 +63,7 @@ export class ConsentsController {
   // every other noun-subresource command (/cancellations, /signatures, etc.).
   @ApiOkEnvelope(ConsentResponseDto)
   @RequireIdempotencyKey()
+  @RequirePermission(PERMISSIONS.CONSENT_MANAGE_SELF)
   @Post('consent-grants')
   @HttpCode(HttpStatus.OK)
   async grant(
@@ -78,6 +81,7 @@ export class ConsentsController {
 
   @ApiOkEnvelope(ConsentResponseDto)
   @RequireIdempotencyKey()
+  @RequirePermission(PERMISSIONS.CONSENT_MANAGE_SELF)
   @Post('consent-withdrawals')
   @HttpCode(HttpStatus.OK)
   async withdraw(
@@ -93,6 +97,7 @@ export class ConsentsController {
     });
   }
 
+  @RequirePermission(PERMISSIONS.CONSENT_MANAGE_SELF)
   @Put('consents/:type')
   async setConsent(
     @CurrentUser() principal: AuthenticatedPrincipal,

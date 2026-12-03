@@ -50,7 +50,7 @@ export class SkinAnalysisCaseController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({
-    summary: '[v2.8.1 NEW] Phân tích ca da liễu từ tối đa ba ảnh với Grad-CAM',
+    summary: 'Phân tích ca da liễu từ tối đa ba ảnh với Grad-CAM',
     description:
       'Close-up là ảnh bắt buộc. Grad-CAM thể hiện vùng ảnh ảnh hưởng đến prediction, không phải mask tổn thương hoặc bằng chứng chẩn đoán.',
   })
@@ -126,7 +126,7 @@ export class SkinAnalysisCaseController {
   @Roles('doctor')
   @RequireIdempotencyKey({ clinical: true })
   @ApiOperation({
-    summary: '[v2.8.1 NEW] Bác sĩ xác nhận hoặc bác bỏ kết quả phân tích ảnh da',
+    summary: 'Bác sĩ xác nhận hoặc bác bỏ kết quả phân tích ảnh da',
   })
   review(
     @CurrentUser() principal: AuthenticatedPrincipal,

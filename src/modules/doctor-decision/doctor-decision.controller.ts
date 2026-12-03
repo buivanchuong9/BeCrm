@@ -25,6 +25,8 @@ import {
 import { DoctorDecisionService } from './doctor-decision.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 function requestContext(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
@@ -85,6 +87,7 @@ export class EncounterDoctorDecisionController {
 
   @ApiCreatedEnvelope(DoctorDiagnosisResponseDto)
   @RequireIdempotencyKey({ clinical: true })
+  @RequirePermission(PERMISSIONS.DIAGNOSIS_CREATE)
   @Post(':encounterId/diagnoses')
   async recordDiagnosis(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -111,6 +114,7 @@ export class EncounterDoctorDecisionController {
 
   @ApiCreatedEnvelope(ClinicalPlanResponseDto)
   @RequireIdempotencyKey({ clinical: true })
+  @RequirePermission(PERMISSIONS.CLINICAL_PLAN_APPROVE)
   @Post(':encounterId/clinical-plan')
   async approveClinicalPlan(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -137,6 +141,7 @@ export class EncounterDoctorDecisionController {
 
   @ApiOkEnvelope(ClinicalPlanResponseDto)
   @RequireIdempotencyKey({ clinical: true })
+  @RequirePermission(PERMISSIONS.CLINICAL_PLAN_APPROVE)
   @Patch(':encounterId/clinical-plan')
   async reviseClinicalPlan(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -171,6 +176,7 @@ export class DiagnosesController {
 
   @ApiCreatedEnvelope(DoctorDiagnosisResponseDto)
   @RequireIdempotencyKey({ clinical: true })
+  @RequirePermission(PERMISSIONS.DIAGNOSIS_CREATE)
   @Post(':diagnosisId/revisions')
   async reviseDiagnosis(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -187,6 +193,7 @@ export class DiagnosesController {
   }
 
   @RequireIdempotencyKey({ clinical: true })
+  @RequirePermission(PERMISSIONS.DIAGNOSIS_CREATE)
   @Post(':diagnosisId/revise')
   reviseDiagnosisAlias(
     @CurrentUser() p: AuthenticatedPrincipal,

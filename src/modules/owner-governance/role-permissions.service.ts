@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
-import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
 import { ForbiddenAppError, NotFoundAppError } from '../../core/errors/app-error';
 
 export interface RequestContext {
@@ -15,15 +14,14 @@ export interface RequestContext {
  * Runtime editor for the "Role + Permission" matrix (default shape initialized
  * from permissions.catalog.ts — see that file's doc comment for why the
  * *default* matrix is a code change, while individual grants/revokes are a
- * runtime Owner action). Every mutation invalidates PolicyEngineService's
- * cache so the change takes effect on this instance immediately.
+ * runtime Owner action). PolicyEngineService reads the table on every check, so
+ * a change applies to the next request.
  */
 @Injectable()
 export class RolePermissionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly policyEngine: PolicyEngineService,
   ) {}
 
   list() {
@@ -53,7 +51,6 @@ export class RolePermissionsService {
       update: {},
       create: { role, permissionCode, grantedBy },
     });
-    this.policyEngine.invalidate();
     await this.audit.write({
       actorId: grantedBy,
       action: 'role_permission.granted',
@@ -70,7 +67,6 @@ export class RolePermissionsService {
 
   async revoke(role: UserRole, permissionCode: string, revokedBy: string, context: RequestContext) {
     await this.prisma.rolePermission.deleteMany({ where: { role, permissionCode } });
-    this.policyEngine.invalidate();
     await this.audit.write({
       actorId: revokedBy,
       action: 'role_permission.revoked',

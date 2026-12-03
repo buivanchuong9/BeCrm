@@ -31,6 +31,8 @@ import { CreateWalkInTicketRequest } from './dto/create-walk-in.dto';
 import { QueueTicketsService } from './queue-tickets.service';
 import { from, interval, map, Observable, startWith, switchMap } from 'rxjs';
 import { Portal } from '../../core/security/portal.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 const STATUS_VALUES = [
   'waiting',
@@ -63,6 +65,7 @@ export class QueueTicketsController {
   constructor(private readonly queueTicketsService: QueueTicketsService) {}
 
   @ApiOkListEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_VIEW)
   @Get()
   async list(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -72,6 +75,7 @@ export class QueueTicketsController {
   }
 
   @ApiOkEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post('calls')
   @HttpCode(HttpStatus.OK)
   async callNext(
@@ -83,6 +87,7 @@ export class QueueTicketsController {
   }
 
   @ApiOkEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':ticketId/acknowledgements')
   @HttpCode(HttpStatus.OK)
   async acknowledge(
@@ -95,6 +100,7 @@ export class QueueTicketsController {
   }
 
   @ApiOkEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':ticketId/service-starts')
   @HttpCode(HttpStatus.OK)
   async startService(
@@ -107,6 +113,7 @@ export class QueueTicketsController {
   }
 
   @ApiOkEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':ticketId/skips')
   @HttpCode(HttpStatus.OK)
   async skip(
@@ -119,6 +126,7 @@ export class QueueTicketsController {
   }
 
   @ApiOkEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':ticketId/return-to-queue')
   @HttpCode(HttpStatus.OK)
   async returnToQueue(
@@ -131,6 +139,7 @@ export class QueueTicketsController {
   }
 
   @ApiOkEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':ticketId/cancellations')
   @HttpCode(HttpStatus.OK)
   async cancel(
@@ -143,6 +152,7 @@ export class QueueTicketsController {
   }
 
   @ApiOkEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':ticketId/no-shows')
   @HttpCode(HttpStatus.OK)
   async noShow(
@@ -155,6 +165,7 @@ export class QueueTicketsController {
   }
 
   @ApiOkEnvelope(QueueTicketResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':ticketId/completions')
   @HttpCode(HttpStatus.OK)
   async complete(
@@ -182,6 +193,7 @@ export class QueueStationsController {
   constructor(private readonly queueTicketsService: QueueTicketsService) {}
 
   @ApiOkListEnvelope(QueueStationSummaryResponseDto)
+  @RequirePermission(PERMISSIONS.QUEUE_VIEW)
   @Get()
   async list(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -213,11 +225,13 @@ export class ReceptionController {
 export class QueueContractController {
   constructor(private readonly service: QueueTicketsService) {}
 
+  @RequirePermission(PERMISSIONS.QUEUE_VIEW)
   @Get()
   list(@CurrentUser() p: AuthenticatedPrincipal, @Query() q: ListQueueTicketsQuery) {
     return this.service.list(p, q);
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_VIEW)
   @Sse('stream')
   @ApiProduces('text/event-stream')
   @ApiOkResponse({
@@ -239,6 +253,7 @@ export class QueueContractController {
     );
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_VIEW)
   @Get('stations')
   stations(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -247,11 +262,13 @@ export class QueueContractController {
     return this.service.stations(p, clinic);
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post('call-next')
   call(@CurrentUser() p: AuthenticatedPrincipal, @Body() d: CallNextRequest, @Req() r: Request) {
     return this.service.callNext(p, d, requestContext(r));
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':id/acknowledge')
   acknowledge(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -262,6 +279,7 @@ export class QueueContractController {
     return this.service.acknowledge(p, id, d, requestContext(r));
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':id/start-service')
   start(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -272,6 +290,7 @@ export class QueueContractController {
     return this.service.startService(p, id, d, requestContext(r));
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':id/skip')
   skip(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -282,6 +301,7 @@ export class QueueContractController {
     return this.service.skip(p, id, d, requestContext(r));
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':id/return-to-queue')
   returnToQueue(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -292,6 +312,7 @@ export class QueueContractController {
     return this.service.returnToQueue(p, id, d, requestContext(r));
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':id/cancel')
   cancel(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -302,6 +323,7 @@ export class QueueContractController {
     return this.service.cancel(p, id, d, requestContext(r));
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':id/no-show')
   noShow(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -312,6 +334,7 @@ export class QueueContractController {
     return this.service.noShow(p, id, d, requestContext(r));
   }
 
+  @RequirePermission(PERMISSIONS.QUEUE_CALL)
   @Post(':id/complete')
   complete(
     @CurrentUser() p: AuthenticatedPrincipal,

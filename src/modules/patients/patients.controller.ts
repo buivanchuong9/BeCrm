@@ -26,6 +26,9 @@ import { CreateSelfPatientRequest } from './dto/create-self-patient.dto';
 import { PatientsService } from './patients.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
+import { PolicyEngineService } from '../../common/authorization/policy-engine.service';
 
 class ListPatientsQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
@@ -46,7 +49,9 @@ class ListPatientsQuery {
 @Portal('user', 'admin')
 @Controller({ path: 'patients', version: '1' })
 export class PatientsController {
-  constructor(private readonly patientsService: PatientsService) {}
+  constructor(private readonly patientsService: PatientsService,
+    private readonly policyEngine: PolicyEngineService,
+  ) {}
 
   @ApiOkListEnvelope(PatientResponseDto)
   @Get()
@@ -80,6 +85,7 @@ export class PatientsController {
   }
 
   @ApiOkEnvelope(PatientResponseDto)
+  @RequirePermission(PERMISSIONS.PATIENT_WRITE_CONTACT)
   @Patch('me')
   async updateSelf(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -115,6 +121,13 @@ export class PatientsController {
     @Body() dto: UpdatePatientRequest,
     @Req() req: Request,
   ) {
+    // Reassigning the primary doctor is clinical data; every other field is contact data.
+    await this.policyEngine.assert(
+      principal,
+      dto.primaryDoctorId === undefined
+        ? PERMISSIONS.PATIENT_WRITE_CONTACT
+        : PERMISSIONS.PATIENT_WRITE_CLINICAL,
+    );
     return this.patientsService.update(principal, patientId, dto, {
       requestId: req.requestId,
       ip: req.ip,

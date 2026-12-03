@@ -23,6 +23,8 @@ import { MedicalRecordsService } from './medical-records.service';
 import { MedicalRecordBreakGlassService } from './medical-record-break-glass.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 function ctx(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
@@ -145,6 +147,7 @@ export class MedicalRecordsController {
   ) {
     return this.service.listDocuments(p, id);
   }
+  @RequirePermission(PERMISSIONS.DIAGNOSIS_CREATE)
   @Patch(':encounterId/medical-record/diagnosis') diagnosis(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('encounterId', ParseUUIDPipe) id: string,
@@ -174,6 +177,7 @@ export class RecordActionsController {
   ) {
     return this.service.completionCheck(p, id);
   }
+  @RequirePermission(PERMISSIONS.RECORD_SIGN)
   @Post(':recordId/sign') sign(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('recordId', ParseUUIDPipe) id: string,
@@ -181,6 +185,7 @@ export class RecordActionsController {
   ) {
     return this.service.sign(p, id, ctx(r));
   }
+  @RequirePermission(PERMISSIONS.RECORD_SIGN)
   @Post(':recordId/addendum') addendum(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('recordId', ParseUUIDPipe) id: string,
@@ -189,6 +194,7 @@ export class RecordActionsController {
   ) {
     return this.service.addAddendum(p, id, d.text, ctx(r));
   }
+  @RequirePermission(PERMISSIONS.RECORD_SIGN)
   @Post(':recordId/reopen') reopen(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('recordId', ParseUUIDPipe) id: string,

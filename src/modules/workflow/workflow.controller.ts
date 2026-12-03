@@ -36,6 +36,8 @@ import { WorkflowTemplatesService } from './workflow-templates.service';
 import { WorkflowRuntimeService } from './workflow-runtime.service';
 import { Portal } from '../../core/security/portal.decorator';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { RequirePermission } from '../../common/authorization/require-permission.decorator';
+import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
 function context(req: Request) {
   return { requestId: req.requestId, ip: req.ip, userAgent: req.header('user-agent') };
@@ -84,6 +86,7 @@ export class WorkflowTemplatesController {
   }
 
   @RequireIdempotencyKey()
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Post()
   create(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -93,6 +96,7 @@ export class WorkflowTemplatesController {
     return this.service.create(principal, dto, context(req));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Patch(':templateId')
   update(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -112,6 +116,7 @@ export class WorkflowTemplatesController {
   }
 
   @RequireIdempotencyKey()
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Post(':templateId/versions')
   createVersion(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -135,6 +140,7 @@ export class WorkflowTemplateVersionsController {
     return this.service.getVersion(principal, versionId);
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Put(':versionId/steps')
   replaceSteps(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -145,6 +151,7 @@ export class WorkflowTemplateVersionsController {
     return this.service.replaceSteps(principal, versionId, dto, context(req));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Post(':versionId/steps') addStep(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('versionId', ParseUUIDPipe) id: string,
@@ -154,6 +161,7 @@ export class WorkflowTemplateVersionsController {
     const { rowVersion, ...step } = d;
     return this.service.addStep(p, id, step, rowVersion, context(r));
   }
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Patch(':versionId/steps/:code') updateStep(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('versionId', ParseUUIDPipe) id: string,
@@ -163,6 +171,7 @@ export class WorkflowTemplateVersionsController {
   ) {
     return this.service.updateStep(p, id, code, d.patch, d.rowVersion, context(r));
   }
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Delete(':versionId/steps/:code') deleteStep(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('versionId', ParseUUIDPipe) id: string,
@@ -172,6 +181,7 @@ export class WorkflowTemplateVersionsController {
   ) {
     return this.service.deleteStep(p, id, code, q.rowVersion, context(r));
   }
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Post(':versionId/steps/reorder') reorder(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('versionId', ParseUUIDPipe) id: string,
@@ -180,6 +190,7 @@ export class WorkflowTemplateVersionsController {
   ) {
     return this.service.reorderSteps(p, id, d.orderedCodes, d.rowVersion, context(r));
   }
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Post(':versionId/edges') addEdge(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('versionId', ParseUUIDPipe) id: string,
@@ -188,6 +199,7 @@ export class WorkflowTemplateVersionsController {
   ) {
     return this.service.setEdge(p, id, d.sourceCode, d.targetCode, false, d.rowVersion, context(r));
   }
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Delete(':versionId/edges') deleteEdge(
     @CurrentUser() p: AuthenticatedPrincipal,
     @Param('versionId', ParseUUIDPipe) id: string,
@@ -197,6 +209,7 @@ export class WorkflowTemplateVersionsController {
     return this.service.setEdge(p, id, d.sourceCode, d.targetCode, true, d.rowVersion, context(r));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Put(':versionId/node-positions')
   positions(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -206,6 +219,7 @@ export class WorkflowTemplateVersionsController {
     return this.service.updateNodePositions(principal, versionId, dto);
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_AUTHOR)
   @Put(':versionId/graph-layout')
   graphLayout(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -216,6 +230,7 @@ export class WorkflowTemplateVersionsController {
     return this.service.updateGraphLayout(principal, versionId, dto, context(req));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_PUBLISH)
   @Post(':versionId/publish')
   publish(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -226,6 +241,7 @@ export class WorkflowTemplateVersionsController {
     return this.service.publish(principal, versionId, dto.version, context(req));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TEMPLATE_PUBLISH)
   @Post(':versionId/archive')
   archive(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -387,6 +403,7 @@ export class WorkflowTasksController {
     return this.runtime.listTasks(principal, query);
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TASK_EXECUTE)
   @Post(':taskId/accept')
   accept(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -397,6 +414,7 @@ export class WorkflowTasksController {
     return this.runtime.claim(principal, id, dto.version, context(req));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TASK_EXECUTE)
   @Post(':taskId/start')
   start(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -407,6 +425,7 @@ export class WorkflowTasksController {
     return this.runtime.start(p, id, d.version, context(r));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TASK_EXECUTE)
   @Post(':taskId/complete')
   complete(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -417,6 +436,7 @@ export class WorkflowTasksController {
     return this.runtime.completeTask(p, id, d.version, context(r));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TASK_EXECUTE)
   @Post(':taskId/redo')
   redo(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -427,6 +447,7 @@ export class WorkflowTasksController {
     return this.runtime.requestRedo(p, id, d.reason, d.version, context(r));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TASK_EXECUTE)
   @Post(':taskId/reject')
   reject(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -437,6 +458,7 @@ export class WorkflowTasksController {
     return this.runtime.reject(p, id, d.reason, d.version, context(r));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TASK_EXECUTE)
   @Post(':taskId/escalate')
   escalate(
     @CurrentUser() p: AuthenticatedPrincipal,
@@ -447,6 +469,7 @@ export class WorkflowTasksController {
     return this.runtime.escalate(p, id, d.reason, d.version, context(r));
   }
 
+  @RequirePermission(PERMISSIONS.WORKFLOW_TASK_EXECUTE)
   @Post(':taskId/skip')
   skip(
     @CurrentUser() p: AuthenticatedPrincipal,
