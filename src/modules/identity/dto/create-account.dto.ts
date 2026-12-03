@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   MinLength,
   ValidateIf,
@@ -31,7 +32,7 @@ const GENDER_VALUES = ['male', 'female', 'other', 'unknown'] as const;
 export class CreateAccountRequest {
   @ApiProperty({ example: 'patient@example.com', format: 'email', maxLength: 254 })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
-  @IsEmail({}, { message: 'Email must be a valid email address.' })
+  @IsEmail({}, { message: 'Email không đúng định dạng.' })
   @MaxLength(254)
   email!: string;
 
@@ -42,9 +43,9 @@ export class CreateAccountRequest {
   })
   @ValidateIf((request: CreateAccountRequest) => request.name === undefined)
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString({ message: 'Display name is required.' })
-  @IsNotEmpty({ message: 'Display name is required.' })
-  @MinLength(2, { message: 'Display name must be at least 2 characters.' })
+  @IsString({ message: 'Cần nhập họ và tên.' })
+  @IsNotEmpty({ message: 'Cần nhập họ và tên.' })
+  @MinLength(2, { message: 'Họ và tên phải có ít nhất 2 ký tự.' })
   @MaxLength(120)
   displayName?: string;
 
@@ -57,9 +58,9 @@ export class CreateAccountRequest {
   })
   @ValidateIf((request: CreateAccountRequest) => request.displayName === undefined)
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString({ message: 'Display name is required.' })
-  @IsNotEmpty({ message: 'Display name is required.' })
-  @MinLength(2, { message: 'Display name must be at least 2 characters.' })
+  @IsString({ message: 'Cần nhập họ và tên.' })
+  @IsNotEmpty({ message: 'Cần nhập họ và tên.' })
+  @MinLength(2, { message: 'Họ và tên phải có ít nhất 2 ký tự.' })
   @MaxLength(120)
   name?: string;
 
@@ -71,13 +72,13 @@ export class CreateAccountRequest {
   })
   @IsOptional()
   @IsString()
-  @MinLength(12, { message: 'Password must be at least 12 characters.' })
+  @MinLength(12, { message: 'Mật khẩu phải có ít nhất 12 ký tự.' })
   @MaxLength(128)
   password?: string;
 
   @ApiProperty({ required: false, format: 'date', example: '1995-03-15' })
   @IsOptional()
-  @IsDateString({ strict: true }, { message: 'Date of birth must be a valid ISO date.' })
+  @IsDateString({ strict: true }, { message: 'Ngày sinh không hợp lệ.' })
   dob?: string;
 
   @ApiProperty({ required: false, enum: GENDER_VALUES })
@@ -91,6 +92,7 @@ export class CreateAccountRequest {
   @IsString()
   @IsNotEmpty({ message: 'Cần nhập số điện thoại.' })
   @MaxLength(30)
+  @Matches(/^\+?[0-9][0-9 .-]{7,18}[0-9]$/, { message: 'Số điện thoại không hợp lệ.' })
   phone?: string;
 
   @ApiProperty({ required: false, maxLength: 500 })

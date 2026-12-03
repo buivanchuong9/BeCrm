@@ -38,6 +38,7 @@ export function buildConfiguration(env: EnvConfig) {
       user: env.PORTAL_USER_ORIGIN,
       admin: env.PORTAL_ADMIN_ORIGIN,
     } satisfies PortalOrigins,
+    patientDefaultOrganizationCode: env.PATIENT_DEFAULT_ORGANIZATION_CODE,
     appPublicUrl: env.APP_PUBLIC_URL,
     requestBodyLimit: env.REQUEST_BODY_LIMIT,
     trustProxyHops: env.TRUST_PROXY_HOPS,

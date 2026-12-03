@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { AppConfiguration } from '../../core/configuration/configuration';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
@@ -26,6 +28,7 @@ export class RegistrationService {
     private readonly passwordService: PasswordService,
     private readonly tokenService: TokenService,
     private readonly audit: AuditService,
+    private readonly config: ConfigService<AppConfiguration, true>,
   ) {}
 
   /**
@@ -39,6 +42,12 @@ export class RegistrationService {
     context: DeviceContext & { requestId?: string },
   ): Promise<LoginResult> {
     this.passwordService.assertAcceptablePassword(dto.password);
+    if (new Date(`${dto.dob.slice(0, 10)}T00:00:00.000Z`).getTime() > Date.now()) {
+      throw new ValidationAppError(
+        [{ field: 'dob', code: 'VALIDATION_FAILED' }],
+        'Ngày sinh không được ở tương lai.',
+      );
+    }
 
     const organization =
       dto.organizationId || dto.organizationCode
@@ -49,7 +58,7 @@ export class RegistrationService {
               status: 'active',
             },
           })
-        : await this.resolveOnlyActiveOrganization();
+        : await this.resolveDefaultOrganization();
     if (!organization) {
       throw new NotFoundAppError('Không tìm thấy tổ chức.', 'ORGANIZATION_NOT_FOUND');
     }
@@ -132,7 +141,15 @@ export class RegistrationService {
     return this.issueSession(user, context);
   }
 
-  private async resolveOnlyActiveOrganization() {
+  /** The configured default wins; without it, a sole active organization is
+   * unambiguous. Patients are never asked to pick among several. */
+  private async resolveDefaultOrganization() {
+    const code = this.config.get('patientDefaultOrganizationCode', { infer: true });
+    const preferred = code
+      ? await this.prisma.organization.findFirst({ where: { code, status: 'active' } })
+      : null;
+    if (preferred) return preferred;
+
     const organizations = await this.prisma.organization.findMany({
       where: { status: 'active' },
       take: 2,
@@ -140,7 +157,7 @@ export class RegistrationService {
     if (organizations.length !== 1) {
       throw new ValidationAppError(
         [{ field: 'organizationCode', code: 'VALIDATION_FAILED' }],
-        'Cần nhập mã tổ chức vì bạn thuộc nhiều tổ chức.',
+        'Hệ thống chưa cấu hình cơ sở tiếp nhận đăng ký. Vui lòng liên hệ quản trị viên.',
       );
     }
     return organizations[0];
