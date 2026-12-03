@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 291 endpoint, 21 module.
+Tổng: 294 endpoint, 21 module.
 
 ## Module `ai-assessment`
 
@@ -596,6 +596,22 @@ Tổng: 291 endpoint, 21 module.
 
 ## Module `chat`
 
+### `GET /chat/attachments/:attachmentId/content` _(ChatController_content)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `attachmentId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
 ### `GET /chat/conversations/:conversationId` _(ChatController_detail)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
@@ -608,6 +624,22 @@ Tổng: 291 endpoint, 21 module.
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy hội thoại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `DELETE /chat/attachments/:attachmentId` _(ChatController_discard)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `attachmentId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
+| 409 | `CHAT_ATTACHMENT_UNAVAILABLE` | Chỉ xóa được ảnh do chính bạn tải lên và chưa gửi. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
 
 ### `GET /chat/conversations/:conversationId/messages` _(ChatController_list)_
 
@@ -657,6 +689,27 @@ Tổng: 291 endpoint, 21 module.
 | 422 | `IDEMPOTENCY_PAYLOAD_MISMATCH` | Mã tin nhắn này đã được dùng cho nội dung khác. Vui lòng tạo mã mới. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /chat/conversations/:conversationId/attachments` _(ChatController_upload)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `CHAT_IMAGE_INVALID` | Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ. | service |
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `conversationId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `file`: Cần chọn một ảnh. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
+| 409 | `CHAT_CONVERSATION_CLOSED` | Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. | service |
+| 409 | `CHAT_NOT_ASSIGNED` | Bạn cần nhận hội thoại này trước khi trả lời. | service |
+| 409 | `CHAT_TOO_MANY_PENDING_IMAGES` | Bạn có quá nhiều ảnh đã tải lên nhưng chưa gửi. | service |
+| 415 | `CHAT_IMAGE_HEIC_UNSUPPORTED` | Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
 
 ### `GET /chat/my/clinics` _(PatientChatController_clinics)_
 

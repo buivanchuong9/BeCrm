@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -9,17 +10,23 @@ import {
   Post,
   Query,
   Req,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import { AccountThrottlerGuard } from '../../core/security/account-throttler.guard';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 import { CurrentUser } from '../../core/security/current-user.decorator';
 import { Portal } from '../../core/security/portal.decorator';
+import { ChatAttachmentsService } from './chat-attachments.service';
 import { ChatConversationsService } from './chat-conversations.service';
+import { MAX_CHAT_IMAGE_BYTES, STORED_MIME } from './chat-image';
 import { ChatMessagesService } from './chat-messages.service';
 import { ChatRequestContext } from './chat.types';
 import {
@@ -148,6 +155,7 @@ export class ChatController {
   constructor(
     private readonly conversations: ChatConversationsService,
     private readonly messages: ChatMessagesService,
+    private readonly attachments: ChatAttachmentsService,
   ) {}
 
   @Get('conversations/:conversationId')
@@ -190,5 +198,59 @@ export class ChatController {
     @Body() dto: MarkReadRequest,
   ) {
     return this.messages.markRead(principal, id, dto.lastReadSeq);
+  }
+
+  @Post('conversations/:conversationId/attachments')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Tải lên một ảnh JPEG/PNG/WebP, tối đa 10 MB' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { files: 1, fileSize: MAX_CHAT_IMAGE_BYTES, fields: 0, parts: 2 },
+    }),
+  )
+  upload(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('conversationId', ParseUUIDPipe) id: string,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+    @Req() req: Request,
+  ) {
+    return this.attachments.upload(principal, id, file, contextOf(req));
+  }
+
+  @Get('attachments/:attachmentId/content')
+  @ApiOperation({ summary: 'Nội dung ảnh (thành viên hội thoại); ?variant=thumb' })
+  async content(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('attachmentId', ParseUUIDPipe) id: string,
+    @Query('variant') variant: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const bytes = await this.attachments.read(principal, id, variant === 'thumb', contextOf(req));
+    res.setHeader('Content-Type', STORED_MIME);
+    res.setHeader('Content-Length', String(bytes.length));
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(bytes);
+  }
+
+  @Delete('attachments/:attachmentId')
+  @ApiOperation({ summary: 'Xóa ảnh đã tải lên nhưng chưa gửi' })
+  discard(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('attachmentId', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    return this.attachments.discard(principal, id, contextOf(req));
   }
 }
