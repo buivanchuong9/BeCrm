@@ -47,6 +47,8 @@ const NEVER_SUPPRESSED_PREFIXES = [
   // must survive an audit suspension.
   'auth.',
   'demo_mode.',
+  // Who saw, added or removed a patient's chat images.
+  'chat.',
   'feature_flag.',
   'role_permission.',
   'staff_invitation.',

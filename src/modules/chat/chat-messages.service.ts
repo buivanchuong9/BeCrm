@@ -1,0 +1,285 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ChatConversation, Prisma } from '@prisma/client';
+import { createHash } from 'crypto';
+import { AppConfiguration } from '../../core/configuration/configuration';
+import { PrismaService } from '../../core/database/prisma.service';
+import { withWriteConflictRetry } from '../../core/database/write-conflict-retry';
+import { AppError, ConflictAppError, ValidationAppError } from '../../core/errors/app-error';
+import { IdempotencyService } from '../../core/idempotency/idempotency.service';
+import { AuthenticatedPrincipal } from '../../core/security/auth.types';
+import { ChatAccessService } from './chat-access.service';
+import { ListMessagesQuery, SendMessageRequest } from './dto/chat.dto';
+
+const MESSAGE_INCLUDE = {
+  attachments: {
+    where: { status: 'ready' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+} satisfies Prisma.ChatMessageInclude;
+
+type MessageRow = Prisma.ChatMessageGetPayload<{ include: typeof MESSAGE_INCLUDE }>;
+
+const SEND_ROUTE = 'POST chat message';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const keyReused = () =>
+  new AppError(
+    'IDEMPOTENCY_PAYLOAD_MISMATCH',
+    'Mã tin nhắn này đã được dùng cho nội dung khác. Vui lòng tạo mã mới.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  );
+
+const closedError = () =>
+  new ConflictAppError(
+    'CHAT_CONVERSATION_CLOSED',
+    'Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.',
+  );
+
+const notAssigned = () =>
+  new ConflictAppError('CHAT_NOT_ASSIGNED', 'Bạn cần nhận hội thoại này trước khi trả lời.');
+
+/** Plain text: line breaks and tabs stay, other control characters go. */
+export function normalizeBody(body: string | undefined): string {
+  return (body ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '')
+    .trim();
+}
+
+@Injectable()
+export class ChatMessagesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: ChatAccessService,
+    private readonly idempotency: IdempotencyService,
+    private readonly config: ConfigService<AppConfiguration, true>,
+  ) {}
+
+  async list(principal: AuthenticatedPrincipal, conversationId: string, query: ListMessagesQuery) {
+    const conversation = await this.access.loadVisible(principal, conversationId);
+    const rows = await this.prisma.chatMessage.findMany({
+      where: { conversationId, seq: { gt: query.afterSeq } },
+      include: MESSAGE_INCLUDE,
+      orderBy: { seq: 'asc' },
+      take: query.limit + 1,
+    });
+    const page = rows.slice(0, query.limit);
+    return {
+      data: {
+        items: await this.present(principal, page),
+        hasMore: rows.length > query.limit,
+        status: conversation.status,
+        lastSeq: conversation.lastSeq,
+        assignedStaffId: conversation.assignedStaffId,
+      },
+    };
+  }
+
+  async send(principal: AuthenticatedPrincipal, conversationId: string, dto: SendMessageRequest) {
+    // Access first: nothing about the conversation is revealed or written before it.
+    const conversation = await this.access.loadVisible(principal, conversationId);
+    const body = normalizeBody(dto.body);
+    const attachmentIds = dto.attachmentIds ?? [];
+    if (!body && attachmentIds.length === 0) {
+      throw new ValidationAppError([
+        { field: 'body', code: 'VALIDATION_ERROR', message: 'Tin nhắn cần có nội dung hoặc ảnh.' },
+      ]);
+    }
+    this.assertMaySend(principal, conversation);
+    const senderRole = this.access.senderRole(principal, conversation.organizationId);
+    const contentHash = createHash('sha256')
+      .update(JSON.stringify([body, [...attachmentIds].sort()]))
+      .digest('hex');
+
+    // Only the message id is stored with the key, never the text.
+    const outcome = await this.idempotency.begin({
+      principalId: principal.userId,
+      principalScope: 'user',
+      route: SEND_ROUTE,
+      target: conversationId,
+      idempotencyKey: dto.clientMessageId,
+      requestBody: undefined,
+      fingerprint: contentHash,
+      mismatch: keyReused,
+    });
+    if (outcome.kind === 'replay') {
+      const { messageId } = outcome.body as { messageId: string };
+      return this.one(principal, messageId);
+    }
+
+    try {
+      const messageId = await withWriteConflictRetry(
+        () =>
+          this.prisma.$transaction((tx) =>
+            this.append(tx, principal, conversation, {
+              body,
+              attachmentIds,
+              contentHash,
+              senderRole,
+              clientMessageId: dto.clientMessageId,
+            }),
+          ),
+        () => new ConflictAppError('CONCURRENCY_CONFLICT', 'Hệ thống đang bận. Vui lòng gửi lại.'),
+      );
+      await this.idempotency.complete(outcome.recordId, HttpStatus.CREATED, { messageId });
+      return this.one(principal, messageId);
+    } catch (error) {
+      await this.idempotency.fail(outcome.recordId);
+      throw error;
+    }
+  }
+
+  private assertMaySend(principal: AuthenticatedPrincipal, conversation: ChatConversation): void {
+    if (principal.portal === 'user') return;
+    if (conversation.assignedStaffId !== principal.userId) throw notAssigned();
+    if (conversation.status === 'closed') throw closedError();
+  }
+
+  private async append(
+    tx: Prisma.TransactionClient,
+    principal: AuthenticatedPrincipal,
+    conversation: ChatConversation,
+    input: {
+      body: string;
+      attachmentIds: string[];
+      contentHash: string;
+      senderRole: Prisma.ChatMessageCreateInput['senderRole'];
+      clientMessageId: string;
+    },
+  ): Promise<string> {
+    const isPatient = principal.portal === 'user';
+    const now = new Date();
+    // Taking the conversation row lock first serialises concurrent senders, so the
+    // sequence has no duplicates and no gaps (a rollback gives the number back).
+    const { count } = await tx.chatConversation.updateMany({
+      where: {
+        id: conversation.id,
+        // A transfer or close that happened meanwhile stops a staff reply.
+        ...(isPatient ? {} : { assignedStaffId: principal.userId, status: { not: 'closed' } }),
+      },
+      data: { lastSeq: { increment: 1 } },
+    });
+    if (count !== 1) throw notAssigned();
+
+    // The idempotency record expires; the unique client id on the message does not.
+    const existing = await tx.chatMessage.findUnique({
+      where: {
+        conversationId_clientMessageId: {
+          conversationId: conversation.id,
+          clientMessageId: input.clientMessageId,
+        },
+      },
+    });
+    if (existing) {
+      if (existing.senderId !== principal.userId || existing.contentHash !== input.contentHash) {
+        throw keyReused();
+      }
+      await tx.chatConversation.update({
+        where: { id: conversation.id },
+        data: { lastSeq: { decrement: 1 } },
+      });
+      return existing.id;
+    }
+
+    const { lastSeq: seq } = await tx.chatConversation.update({
+      where: { id: conversation.id },
+      data: { status: isPatient ? 'waiting_staff' : 'waiting_patient', lastMessageAt: now },
+      select: { lastSeq: true },
+    });
+    const message = await tx.chatMessage.create({
+      data: {
+        conversationId: conversation.id,
+        senderId: principal.userId,
+        senderRole: input.senderRole,
+        seq,
+        body: input.body,
+        clientMessageId: input.clientMessageId,
+        contentHash: input.contentHash,
+        attachmentCount: input.attachmentIds.length,
+        createdAt: now,
+      },
+    });
+    if (input.attachmentIds.length > 0) {
+      const days = this.config.get('chat', { infer: true }).imageRetentionDays;
+      const linked = await tx.chatAttachment.updateMany({
+        where: {
+          id: { in: input.attachmentIds },
+          conversationId: conversation.id,
+          uploaderId: principal.userId,
+          messageId: null,
+          status: 'ready',
+          expiresAt: { gt: now },
+        },
+        // Unsent images live for a day; sent ones for the retention period.
+        data: { messageId: message.id, expiresAt: new Date(now.getTime() + days * DAY_MS) },
+      });
+      if (linked.count !== input.attachmentIds.length) {
+        throw new ConflictAppError(
+          'CHAT_ATTACHMENT_UNAVAILABLE',
+          'Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại.',
+        );
+      }
+    }
+    // The sender's own message is read; anything older they had not opened stays unread.
+    await tx.$executeRaw`
+      INSERT INTO conversation_participants (conversation_id, user_id, last_read_seq)
+      VALUES (${conversation.id}::uuid, ${principal.userId}::uuid, ${seq === 1 ? 1 : 0})
+      ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_read_seq =
+        CASE WHEN conversation_participants.last_read_seq = ${seq - 1} THEN ${seq}
+             ELSE conversation_participants.last_read_seq END`;
+    return message.id;
+  }
+
+  async markRead(principal: AuthenticatedPrincipal, conversationId: string, lastReadSeq: number) {
+    const conversation = await this.access.loadVisible(principal, conversationId);
+    const value = Math.min(lastReadSeq, conversation.lastSeq);
+    const rows = await this.prisma.$queryRaw<Array<{ last_read_seq: number }>>`
+      INSERT INTO conversation_participants (conversation_id, user_id, last_read_seq)
+      VALUES (${conversationId}::uuid, ${principal.userId}::uuid, ${value})
+      ON CONFLICT (conversation_id, user_id) DO UPDATE
+        SET last_read_seq = GREATEST(conversation_participants.last_read_seq, ${value})
+      RETURNING last_read_seq`;
+    return { data: { lastReadSeq: rows[0].last_read_seq } };
+  }
+
+  private async one(principal: AuthenticatedPrincipal, messageId: string) {
+    const row = await this.prisma.chatMessage.findUniqueOrThrow({
+      where: { id: messageId },
+      include: MESSAGE_INCLUDE,
+    });
+    const [message] = await this.present(principal, [row]);
+    return { data: message };
+  }
+
+  private async present(principal: AuthenticatedPrincipal, rows: MessageRow[]) {
+    const staffIds = [
+      ...new Set(rows.filter((row) => row.senderRole !== 'patient').map((row) => row.senderId)),
+    ];
+    const staff = staffIds.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: staffIds } },
+          select: { id: true, displayName: true },
+        })
+      : [];
+    const names = new Map(staff.map((user) => [user.id, user.displayName]));
+    const now = Date.now();
+    return rows.map((row) => ({
+      id: row.id,
+      seq: row.seq,
+      senderRole: row.senderRole,
+      senderName: names.get(row.senderId) ?? null,
+      mine: row.senderId === principal.userId,
+      clientMessageId: row.senderId === principal.userId ? row.clientMessageId : null,
+      body: row.deletedAt ? '' : row.body,
+      createdAt: row.createdAt.toISOString(),
+      deleted: row.deletedAt !== null,
+      attachmentCount: row.attachmentCount,
+      attachments: row.deletedAt
+        ? []
+        : row.attachments
+            .filter((file) => file.expiresAt.getTime() > now)
+            .map((file) => ({ id: file.id, width: file.width, height: file.height })),
+    }));
+  }
+}

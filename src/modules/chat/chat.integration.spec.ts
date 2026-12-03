@@ -1,0 +1,736 @@
+/**
+ * HTTP-level tests of patient <-> clinic chat against a real PostgreSQL and Redis.
+ *
+ * Opt in with CHAT_TEST_DATABASE_URL (a throwaway database with migrations
+ * applied, on this machine only) and CHAT_TEST_REDIS_URL. DATABASE_URL is
+ * deliberately not read, so this suite cannot land on a configured database by
+ * accident. All data is created by the tests themselves.
+ */
+/* eslint-disable @typescript-eslint/no-require-imports -- the app is imported per boot */
+import { generateKeyPairSync, randomUUID } from 'crypto';
+import { mkdtempSync, rmSync, readdirSync, existsSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import type { INestApplication } from '@nestjs/common';
+import { PrismaClient, UserRole } from '@prisma/client';
+import sharp from 'sharp';
+
+const DATABASE_URL = process.env.CHAT_TEST_DATABASE_URL ?? '';
+const isLocal = /@(localhost|127\.0\.0\.1):\d+\//.test(DATABASE_URL);
+if (DATABASE_URL && !isLocal) throw new Error('CHAT_TEST_DATABASE_URL must point at this machine.');
+const describeDb = DATABASE_URL ? describe : describe.skip;
+
+const USER_ORIGIN = 'https://user.chat.test';
+const ADMIN_ORIGIN = 'https://admin.chat.test';
+const SUPER_EMAIL = `super-${randomUUID()}@chat.test`;
+const keys = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+});
+const storageDir = mkdtempSync(join(tmpdir(), 'chat-storage-'));
+
+function testEnv(demo: boolean): Record<string, string> {
+  return {
+    NODE_ENV: 'test',
+    FRONTEND_ORIGINS: `${USER_ORIGIN},${ADMIN_ORIGIN}`,
+    PORTAL_USER_ORIGIN: USER_ORIGIN,
+    PORTAL_ADMIN_ORIGIN: ADMIN_ORIGIN,
+    PATIENT_DEFAULT_ORGANIZATION_CODE: 'CHAT-TEST',
+    APP_PUBLIC_URL: USER_ORIGIN,
+    DATABASE_URL,
+    REDIS_URL: process.env.CHAT_TEST_REDIS_URL ?? 'redis://127.0.0.1:6379',
+    ACCESS_TOKEN_PRIVATE_KEY: keys.privateKey,
+    ACCESS_TOKEN_PUBLIC_KEY: keys.publicKey,
+    PASSWORD_PEPPER: 'test-only-pepper-test-only-pepper',
+    FIELD_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    S3_ENDPOINT: '',
+    S3_BUCKET: '',
+    S3_ACCESS_KEY: '',
+    S3_SECRET_KEY: '',
+    SMTP_HOST: '',
+    LOCAL_STORAGE_PATH: storageDir,
+    RATE_LIMIT_MAX: '100000',
+    LOG_LEVEL: 'fatal',
+    DEMO_SUPER_ADMIN_FULL_ACCESS: String(demo),
+    DEMO_SUPER_ADMIN_EMAIL: SUPER_EMAIL,
+  };
+}
+
+interface Actor {
+  id: string;
+  email: string;
+  portal: 'user' | 'admin';
+  memberships: Array<{
+    organizationId: string;
+    clinicLocationId: string | null;
+    departmentId: null;
+    role: UserRole;
+  }>;
+}
+
+interface Booted {
+  app: INestApplication;
+  url: string;
+  token(actor: Actor): string;
+}
+
+async function boot(demo: boolean): Promise<Booted> {
+  Object.assign(process.env, testEnv(demo));
+  let booted!: Booted;
+  // The configuration is read when AppModule is first imported, so each boot imports anew.
+  await jest.isolateModulesAsync(async () => {
+    const { NestFactory } = require('@nestjs/core');
+    const { JwtService } = require('@nestjs/jwt');
+    const { AppModule } = require('../../app.module');
+    const { configureApp } = require('../../bootstrap');
+    const app: INestApplication = await NestFactory.create(AppModule, {
+      logger: false,
+      bodyParser: false,
+      abortOnError: false,
+    });
+    configureApp(app);
+    await app.listen(0, '127.0.0.1');
+    const jwt = new JwtService();
+    booted = {
+      app,
+      url: `${await app.getUrl()}/api/v1`,
+      token: (actor) =>
+        jwt.sign(
+          {
+            sub: actor.id,
+            email: actor.email,
+            displayName: 'Test',
+            portal: actor.portal,
+            memberships: actor.memberships,
+          },
+          { privateKey: keys.privateKey, algorithm: 'RS256', expiresIn: 600 },
+        ),
+    };
+  });
+  return booted;
+}
+
+jest.setTimeout(120_000);
+
+describeDb('patient <-> clinic chat', () => {
+  const prisma = new PrismaClient({
+    datasources: { db: { url: DATABASE_URL || 'postgresql://x@localhost:1/x' } },
+  });
+  let server: Booted;
+  let orgA: string;
+  let orgB: string;
+  const people = {} as Record<
+    | 'patientA'
+    | 'patientB'
+    | 'stranger'
+    | 'doctorA'
+    | 'otherDoctorA'
+    | 'adminA'
+    | 'receptionA'
+    | 'doctorB'
+    | 'adminB'
+    | 'superAdmin',
+    Actor
+  >;
+  let conversationA: string;
+  let conversationB: string;
+
+  async function actor(
+    role: UserRole,
+    organizationId: string,
+    portal: 'user' | 'admin',
+    email = `${role}-${randomUUID()}@chat.test`,
+  ): Promise<Actor> {
+    const user = await prisma.user.create({
+      data: { email, displayName: `Test ${role}`, status: 'active' },
+    });
+    await prisma.userMembership.create({ data: { userId: user.id, organizationId, role } });
+    return {
+      id: user.id,
+      email,
+      portal,
+      memberships: [{ organizationId, clinicLocationId: null, departmentId: null, role }],
+    };
+  }
+
+  async function patientRecord(user: Actor, organizationId: string): Promise<string> {
+    const patient = await prisma.patient.create({
+      data: {
+        organizationId,
+        userId: user.id,
+        code: `P-${randomUUID().slice(0, 8)}`,
+        name: 'Test Patient',
+        dob: new Date('1990-01-01'),
+        phone: '0000000000',
+      },
+    });
+    return patient.id;
+  }
+
+  async function call(
+    who: Actor,
+    method: string,
+    path: string,
+    body?: unknown,
+    target: Booted = server,
+  ) {
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${target.token(who)}`,
+      Origin: who.portal === 'user' ? USER_ORIGIN : ADMIN_ORIGIN,
+    };
+    const form = body instanceof FormData;
+    if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
+    const res = await fetch(`${target.url}${path}`, {
+      method,
+      headers,
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
+    });
+    const bytes = Buffer.from(await res.arrayBuffer());
+    const isJson = res.headers.get('content-type')?.includes('json');
+    const json = isJson ? JSON.parse(bytes.toString()) : undefined;
+    return { status: res.status, code: json?.code, data: json?.data, bytes, headers: res.headers };
+  }
+
+  const send = (who: Actor, conversation: string, extra: Record<string, unknown> = {}) =>
+    call(who, 'POST', `/chat/conversations/${conversation}/messages`, {
+      body: 'hello',
+      clientMessageId: randomUUID(),
+      ...extra,
+    });
+
+  function upload(
+    who: Actor,
+    conversation: string,
+    bytes: Buffer,
+    name = 'x.jpg',
+    type = 'image/jpeg',
+  ) {
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(bytes)], { type }), name);
+    return call(who, 'POST', `/chat/conversations/${conversation}/attachments`, form);
+  }
+
+  const jpeg = () =>
+    sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#a66' } })
+      .withExif({
+        IFD0: { Artist: 'secret-artist', Make: 'SecretCam' },
+        IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '21/1 1/1 0/1' },
+      })
+      .jpeg()
+      .toBuffer();
+
+  beforeAll(async () => {
+    const org = async () => {
+      const code = `CHT-${randomUUID().slice(0, 8)}`;
+      const created = await prisma.organization.create({ data: { code, name: code } });
+      const location = await prisma.clinicLocation.create({
+        data: { organizationId: created.id, code, name: code },
+      });
+      return { id: created.id, locationId: location.id };
+    };
+    const a = await org();
+    const b = await org();
+    orgA = a.id;
+    orgB = b.id;
+    people.patientA = await actor('patient', orgA, 'user');
+    people.patientB = await actor('patient', orgB, 'user');
+    people.stranger = await actor('patient', orgA, 'user');
+    people.doctorA = await actor('doctor', orgA, 'admin');
+    people.otherDoctorA = await actor('doctor', orgA, 'admin');
+    people.adminA = await actor('medical_administrator', orgA, 'admin');
+    people.receptionA = await actor('receptionist', orgA, 'admin');
+    people.doctorB = await actor('doctor', orgB, 'admin');
+    people.adminB = await actor('medical_administrator', orgB, 'admin');
+    people.superAdmin = await actor('super_administrator', orgA, 'admin', SUPER_EMAIL);
+    await patientRecord(people.stranger, orgA); // a record but no appointment or encounter
+
+    for (const [patient, organization, doctor] of [
+      [people.patientA, a, people.doctorA],
+      [people.patientB, b, people.doctorB],
+    ] as const) {
+      const patientId = await patientRecord(patient, organization.id);
+      await prisma.appointment.create({
+        data: {
+          organizationId: organization.id,
+          clinicLocationId: organization.locationId,
+          patientId,
+          doctorId: doctor.id,
+          department: 'derma',
+          mode: 'in_person',
+          startAt: new Date(Date.now() + 86_400_000),
+          endAt: new Date(Date.now() + 90_000_000),
+        },
+      });
+    }
+
+    server = await boot(false);
+    const a1 = await call(people.patientA, 'POST', '/chat/my/conversations', {
+      organizationId: orgA,
+    });
+    const b1 = await call(people.patientB, 'POST', '/chat/my/conversations', {
+      organizationId: orgB,
+    });
+    conversationA = a1.data.id;
+    conversationB = b1.data.id;
+    expect(conversationA).toBeDefined();
+    expect(conversationB).toBeDefined();
+  });
+
+  afterAll(async () => {
+    await server?.app.close();
+    await prisma.$disconnect();
+    rmSync(storageDir, { recursive: true, force: true });
+  });
+
+  describe('who may start a conversation', () => {
+    it('needs an appointment or encounter with that clinic', async () => {
+      const refused = await call(people.stranger, 'POST', '/chat/my/conversations', {
+        organizationId: orgA,
+      });
+      expect([refused.status, refused.code]).toEqual([403, 'CHAT_CARE_RELATIONSHIP_REQUIRED']);
+      const otherClinic = await call(people.patientA, 'POST', '/chat/my/conversations', {
+        organizationId: orgB,
+      });
+      expect(otherClinic.status).toBe(403);
+    });
+
+    it('returns the same conversation when asked again', async () => {
+      const again = await call(people.patientA, 'POST', '/chat/my/conversations', {
+        organizationId: orgA,
+      });
+      expect(again.data.id).toBe(conversationA);
+    });
+  });
+
+  describe('visibility', () => {
+    const paths = (id: string) => [
+      `/chat/conversations/${id}`,
+      `/chat/conversations/${id}/messages`,
+    ];
+
+    it("hides one patient's conversation from another patient", async () => {
+      for (const path of paths(conversationA)) {
+        expect((await call(people.patientB, 'GET', path)).status).toBe(404);
+      }
+      expect((await send(people.patientB, conversationA)).status).toBe(404);
+      const read = await call(
+        people.patientB,
+        'POST',
+        `/chat/conversations/${conversationA}/read`,
+        { lastReadSeq: 1 },
+      );
+      expect(read.status).toBe(404);
+    });
+
+    it('hides it from staff of another clinic', async () => {
+      for (const who of [people.doctorB, people.adminB]) {
+        for (const path of paths(conversationA))
+          expect((await call(who, 'GET', path)).status).toBe(404);
+        expect((await call(who, 'POST', `/chat/conversations/${conversationA}/claim`)).status).toBe(
+          404,
+        );
+        const inbox = await call(who, 'GET', '/chat/inbox?limit=100');
+        expect(inbox.data.items.map((item: { id: string }) => item.id)).not.toContain(
+          conversationA,
+        );
+      }
+    });
+
+    it('requires a care relationship from a doctor, not just the same clinic', async () => {
+      expect((await call(people.otherDoctorA, 'GET', paths(conversationA)[1])).status).toBe(404);
+      expect((await call(people.doctorA, 'GET', paths(conversationA)[1])).status).toBe(200);
+      expect((await call(people.adminA, 'GET', paths(conversationA)[1])).status).toBe(200);
+    });
+
+    it('gives no chat access to a role outside the chat roles', async () => {
+      expect((await call(people.receptionA, 'GET', '/chat/inbox')).status).toBe(403);
+      expect((await call(people.receptionA, 'GET', paths(conversationA)[1])).status).toBe(403);
+    });
+
+    it('answers PORTAL_MISMATCH across portals', async () => {
+      const inbox = await call(people.patientA, 'GET', '/chat/inbox');
+      expect([inbox.status, inbox.code]).toEqual([403, 'PORTAL_MISMATCH']);
+      const mine = await call(people.doctorA, 'GET', '/chat/my/conversations');
+      expect([mine.status, mine.code]).toEqual([403, 'PORTAL_MISMATCH']);
+    });
+  });
+
+  describe.each([false, true])(
+    'super_administrator with DEMO_SUPER_ADMIN_FULL_ACCESS=%s',
+    (demo) => {
+      let target: Booted;
+      let attachmentId: string;
+
+      beforeAll(async () => {
+        target = demo ? await boot(true) : server;
+        const uploaded = await upload(people.patientA, conversationA, await jpeg());
+        attachmentId = uploaded.data.id;
+        await send(people.patientA, conversationA, { attachmentIds: [attachmentId] });
+      });
+      afterAll(async () => {
+        if (demo) await target.app.close();
+      });
+
+      it('is refused message content, attachments and every chat action', async () => {
+        const base = `/chat/conversations/${conversationA}`;
+        const attempts: Array<[string, string, unknown?]> = [
+          ['GET', '/chat/inbox'],
+          ['GET', base],
+          ['GET', `${base}/messages`],
+          ['POST', `${base}/messages`, { body: 'x', clientMessageId: randomUUID() }],
+          ['POST', `${base}/read`, { lastReadSeq: 1 }],
+          ['POST', `${base}/claim`],
+          ['POST', `${base}/close`],
+          ['GET', `${base}/transfer-targets`],
+          ['GET', `/chat/attachments/${attachmentId}/content`],
+          ['GET', `/chat/attachments/${attachmentId}/content?variant=thumb`],
+          ['DELETE', `/chat/attachments/${attachmentId}`],
+        ];
+        for (const [method, path, body] of attempts) {
+          const result = await call(people.superAdmin, method, path, body, target);
+          expect([method, path, result.status]).toEqual([method, path, 403]);
+          expect(result.data).toBeUndefined();
+        }
+        // The same account signed in on the patient portal gets nothing either.
+        const asUser: Actor = { ...people.superAdmin, portal: 'user' };
+        const viaUser = await call(asUser, 'GET', `${base}/messages`, undefined, target);
+        expect(viaUser.data).toBeUndefined();
+        expect(viaUser.status).toBeGreaterThanOrEqual(401);
+      });
+
+      it('is refused uploads', async () => {
+        const form = new FormData();
+        form.append('file', new Blob([new Uint8Array(await jpeg())]), 'x.jpg');
+        const result = await call(
+          people.superAdmin,
+          'POST',
+          `/chat/conversations/${conversationA}/attachments`,
+          form,
+          target,
+        );
+        expect(result.status).toBe(403);
+      });
+
+      if (demo) {
+        it('really is the elevated demo session elsewhere', async () => {
+          const asUser: Actor = { ...people.superAdmin, portal: 'user' };
+          // PortalGuard lets the demo account into either portal; chat must not follow.
+          const result = await call(asUser, 'GET', '/chat/my/conversations', undefined, target);
+          expect(result.status).toBeGreaterThanOrEqual(401);
+        });
+      }
+    },
+  );
+
+  describe('sending', () => {
+    const messagesOf = (id: string) =>
+      prisma.chatMessage.findMany({ where: { conversationId: id }, orderBy: { seq: 'asc' } });
+
+    it('returns the original for a repeat and 422 for the same id with other content', async () => {
+      const clientMessageId = randomUUID();
+      const first = await send(people.patientB, conversationB, { body: 'one', clientMessageId });
+      const repeat = await send(people.patientB, conversationB, { body: 'one', clientMessageId });
+      expect(first.status).toBe(201);
+      expect(repeat.data.id).toBe(first.data.id);
+      const changed = await send(people.patientB, conversationB, { body: 'two', clientMessageId });
+      expect([changed.status, changed.code]).toEqual([422, 'IDEMPOTENCY_PAYLOAD_MISMATCH']);
+
+      // The same holds after the idempotency record has expired.
+      await prisma.idempotencyRecord.deleteMany({ where: { idempotencyKey: clientMessageId } });
+      const later = await send(people.patientB, conversationB, { body: 'one', clientMessageId });
+      expect(later.data.id).toBe(first.data.id);
+      await prisma.idempotencyRecord.deleteMany({ where: { idempotencyKey: clientMessageId } });
+      const laterChanged = await send(people.patientB, conversationB, {
+        body: 'two',
+        clientMessageId,
+      });
+      expect(laterChanged.status).toBe(422);
+      expect(
+        (await messagesOf(conversationB)).filter((m) => m.clientMessageId === clientMessageId),
+      ).toHaveLength(1);
+    });
+
+    it('stores one message for concurrent duplicates', async () => {
+      const clientMessageId = randomUUID();
+      const results = await Promise.all(
+        Array.from({ length: 6 }, () =>
+          send(people.patientB, conversationB, { body: 'dup', clientMessageId }),
+        ),
+      );
+      for (const result of results) expect([201, 409]).toContain(result.status);
+      expect(
+        (await messagesOf(conversationB)).filter((m) => m.clientMessageId === clientMessageId),
+      ).toHaveLength(1);
+    });
+
+    it('numbers parallel sends without duplicates or gaps', async () => {
+      const results = await Promise.all(
+        Array.from({ length: 20 }, (_, i) =>
+          send(people.patientB, conversationB, { body: `p${i}` }),
+        ),
+      );
+      expect(results.map((r) => r.status)).toEqual(Array(20).fill(201));
+      const seqs = (await messagesOf(conversationB)).map((m) => m.seq);
+      expect(seqs).toEqual(seqs.map((_, i) => i + 1));
+      const conversation = await prisma.chatConversation.findUniqueOrThrow({
+        where: { id: conversationB },
+      });
+      expect(conversation.lastSeq).toBe(seqs.length);
+    });
+
+    it('pages forward with afterSeq', async () => {
+      const total = (await messagesOf(conversationB)).length;
+      const page = await call(
+        people.patientB,
+        'GET',
+        `/chat/conversations/${conversationB}/messages?afterSeq=2&limit=3`,
+      );
+      expect(page.data.items.map((m: { seq: number }) => m.seq)).toEqual([3, 4, 5]);
+      expect(page.data.hasMore).toBe(true);
+      const end = await call(
+        people.patientB,
+        'GET',
+        `/chat/conversations/${conversationB}/messages?afterSeq=${total}`,
+      );
+      expect(end.data).toMatchObject({ items: [], hasMore: false, lastSeq: total });
+    });
+
+    it('keeps text as plain text and limits its length', async () => {
+      const markup = '<img src=x onerror=alert(1)>';
+      const sent = await send(people.patientB, conversationB, { body: markup });
+      expect(sent.data.body).toBe(markup);
+      expect((await send(people.patientB, conversationB, { body: 'a'.repeat(4001) })).status).toBe(
+        400,
+      );
+      expect((await send(people.patientB, conversationB, { body: undefined })).status).toBe(400);
+    });
+  });
+
+  describe('staff workflow', () => {
+    it('claim, reply, unread, read, transfer, close and reopen', async () => {
+      const base = `/chat/conversations/${conversationB}`;
+      const unclaimed = await send(people.doctorB, conversationB);
+      expect([unclaimed.status, unclaimed.code]).toEqual([409, 'CHAT_NOT_ASSIGNED']);
+
+      const unread = await call(people.doctorB, 'GET', '/chat/inbox?unread=true');
+      expect(unread.data.items.map((i: { id: string }) => i.id)).toContain(conversationB);
+
+      const claims = await Promise.all([
+        call(people.doctorB, 'POST', `${base}/claim`),
+        call(people.adminB, 'POST', `${base}/claim`),
+      ]);
+      expect(claims.map((c) => c.status).sort()).toEqual([200, 409]);
+      const owner = claims[0].status === 200 ? people.doctorB : people.adminB;
+      if (owner !== people.doctorB) {
+        await call(people.adminB, 'POST', `${base}/transfer`, { staffUserId: people.doctorB.id });
+      }
+
+      const reply = await send(people.doctorB, conversationB, { body: 'reply' });
+      expect(reply.status).toBe(201);
+      expect(reply.data.senderRole).toBe('doctor');
+      const mine = await call(people.patientB, 'GET', '/chat/my/conversations');
+      expect(mine.data[0]).toMatchObject({ status: 'waiting_patient', unreadCount: 1 });
+      await call(people.patientB, 'POST', `${base}/read`, { lastReadSeq: 999_999 });
+      const after = await call(people.patientB, 'GET', '/chat/my/conversations');
+      expect(after.data[0].unreadCount).toBe(0);
+
+      await call(people.doctorB, 'POST', `${base}/read`, { lastReadSeq: reply.data.seq });
+      const read = await call(people.doctorB, 'GET', '/chat/inbox?unread=true');
+      expect(read.data.items.map((i: { id: string }) => i.id)).not.toContain(conversationB);
+
+      const outsider = await call(people.doctorB, 'POST', `${base}/transfer`, {
+        staffUserId: people.doctorA.id,
+      });
+      expect(outsider.status).toBe(404);
+
+      expect((await call(people.doctorB, 'POST', `${base}/close`)).data.status).toBe('closed');
+      expect((await send(people.doctorB, conversationB)).status).toBe(409);
+      expect((await call(people.doctorB, 'POST', `${base}/reopen`)).data.status).toBe(
+        'waiting_patient',
+      );
+      await call(people.doctorB, 'POST', `${base}/close`);
+      expect((await send(people.patientB, conversationB)).status).toBe(201);
+      const reopened = await call(people.patientB, 'GET', base);
+      expect(reopened.data.status).toBe('waiting_staff');
+      expect(reopened.data.patient).toBeUndefined();
+    });
+
+    it('pages the inbox with a cursor', async () => {
+      const second = await actor('patient', orgA, 'user');
+      const patientId = await patientRecord(second, orgA);
+      const location = await prisma.clinicLocation.findFirstOrThrow({
+        where: { organizationId: orgA },
+      });
+      await prisma.appointment.create({
+        data: {
+          organizationId: orgA,
+          clinicLocationId: location.id,
+          patientId,
+          doctorId: people.doctorA.id,
+          department: 'derma',
+          mode: 'in_person',
+          startAt: new Date(Date.now() + 5 * 86_400_000),
+          endAt: new Date(Date.now() + 5 * 86_400_000 + 3_600_000),
+        },
+      });
+      const newer = await call(second, 'POST', '/chat/my/conversations', { organizationId: orgA });
+      const page1 = await call(people.adminA, 'GET', '/chat/inbox?limit=1');
+      expect(page1.data.items[0].id).toBe(newer.data.id);
+      const page2 = await call(
+        people.adminA,
+        'GET',
+        `/chat/inbox?limit=1&cursor=${page1.data.nextCursor}`,
+      );
+      expect(page2.data.items[0].id).toBe(conversationA);
+      expect(page2.data.nextCursor).toBeNull();
+      const first = await call(people.adminA, 'GET', '/chat/inbox?limit=1');
+      expect(first.data.items).toHaveLength(1);
+      expect((await call(people.adminA, 'GET', '/chat/inbox?cursor=garbage')).status).toBe(400);
+      const waiting = await call(people.adminA, 'GET', '/chat/inbox?status=closed');
+      expect(waiting.data.items).toEqual([]);
+    });
+  });
+
+  describe('images', () => {
+    it('re-encodes, strips EXIF/GPS, downscales and serves privately to members only', async () => {
+      const original = await jpeg();
+      expect((await sharp(original).metadata()).exif).toBeDefined();
+      const uploaded = await upload(people.patientA, conversationA, original, '../../evil.php');
+      expect(uploaded.status).toBe(201);
+      expect(uploaded.data).toMatchObject({ width: 2048, height: 1024 });
+      const id = uploaded.data.id;
+      const url = `/chat/attachments/${id}/content`;
+
+      // Unsent: only the uploader.
+      expect((await call(people.doctorA, 'GET', url)).status).toBe(404);
+      await send(people.patientA, conversationA, { body: undefined, attachmentIds: [id] });
+
+      for (const variant of ['', '?variant=thumb']) {
+        const served = await call(people.doctorA, 'GET', url + variant);
+        expect(served.status).toBe(200);
+        expect(served.headers.get('content-type')).toBe('image/webp');
+        expect(served.headers.get('cache-control')).toBe('private, no-store');
+        expect(served.headers.get('x-content-type-options')).toBe('nosniff');
+        const metadata = await sharp(served.bytes).metadata();
+        expect(metadata.exif).toBeUndefined();
+        expect(metadata.xmp).toBeUndefined();
+        expect(served.bytes.includes('SecretCam')).toBe(false);
+      }
+      for (const who of [people.patientB, people.doctorB, people.adminB, people.otherDoctorA]) {
+        expect((await call(who, 'GET', url)).status).toBe(404);
+      }
+      const row = await prisma.chatAttachment.findUniqueOrThrow({ where: { id } });
+      expect(row.storageKey).toMatch(/^chat\/[0-9a-f-]{36}\.webp$/);
+      const actions = await prisma.auditEvent.findMany({ where: { resourceId: id } });
+      expect(actions.map((a) => a.action)).toEqual(
+        expect.arrayContaining(['chat.attachment.upload', 'chat.attachment.view']),
+      );
+    });
+
+    it("cannot attach another user's upload", async () => {
+      const uploaded = await upload(people.patientA, conversationA, await jpeg());
+      await call(people.doctorA, 'POST', `/chat/conversations/${conversationA}/claim`);
+      const stolen = await send(people.doctorA, conversationA, {
+        attachmentIds: [uploaded.data.id],
+      });
+      expect([stolen.status, stolen.code]).toEqual([409, 'CHAT_ATTACHMENT_UNAVAILABLE']);
+      expect(
+        (await call(people.doctorA, 'DELETE', `/chat/attachments/${uploaded.data.id}`)).status,
+      ).toBe(404);
+      expect(
+        (await call(people.patientA, 'DELETE', `/chat/attachments/${uploaded.data.id}`)).status,
+      ).toBe(200);
+      const actions = await prisma.auditEvent.findMany({ where: { resourceId: uploaded.data.id } });
+      expect(actions.map((a) => a.action)).toContain('chat.attachment.delete');
+    });
+
+    it('judges the type by content', async () => {
+      const fake = await upload(
+        people.patientA,
+        conversationA,
+        Buffer.from('<?php echo 1; ?>'.repeat(10)),
+      );
+      expect([fake.status, fake.code]).toEqual([400, 'CHAT_IMAGE_INVALID']);
+      const gif = await upload(
+        people.patientA,
+        conversationA,
+        Buffer.from('GIF89a' + 'x'.repeat(40)),
+      );
+      expect(gif.status).toBe(400);
+      const truncated = await upload(
+        people.patientA,
+        conversationA,
+        Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(40)]),
+      );
+      expect(truncated.status).toBe(400);
+      const heic = await upload(
+        people.patientA,
+        conversationA,
+        Buffer.from('\0\0\0\x18ftypheic\0\0\0\0'),
+      );
+      expect([heic.status, heic.code]).toEqual([415, 'CHAT_IMAGE_HEIC_UNSUPPORTED']);
+      // A real PNG is accepted whatever it claims to be.
+      const png = await sharp({
+        create: { width: 10, height: 10, channels: 4, background: '#0000' },
+      })
+        .png()
+        .toBuffer();
+      expect(
+        (await upload(people.patientA, conversationA, png, 'a.txt', 'text/plain')).status,
+      ).toBe(201);
+    });
+
+    it('refuses a file over 10 MB', async () => {
+      const big = Buffer.concat([await jpeg(), Buffer.alloc(10 * 1024 * 1024)]);
+      const result = await upload(people.patientA, conversationA, big);
+      expect([result.status, result.code]).toEqual([413, 'PAYLOAD_TOO_LARGE']);
+    });
+
+    it('refuses more than five images in one message', async () => {
+      const ids = Array.from({ length: 6 }, () => randomUUID());
+      expect((await send(people.patientA, conversationA, { attachmentIds: ids })).status).toBe(400);
+    });
+
+    it('stops serving expired images and removes files, thumbnails and rows', async () => {
+      const uploaded = await upload(people.patientA, conversationA, await jpeg());
+      const id = uploaded.data.id;
+      const sent = await send(people.patientA, conversationA, { attachmentIds: [id] });
+      const row = await prisma.chatAttachment.findUniqueOrThrow({ where: { id } });
+      const days = (row.expiresAt.getTime() - Date.now()) / 86_400_000;
+      expect(days).toBeGreaterThan(29);
+      expect(days).toBeLessThanOrEqual(30);
+      const files = [row.storageKey, row.thumbKey].map((key) => join(storageDir, key));
+      expect(files.map((file) => existsSync(file))).toEqual([true, true]);
+
+      await prisma.chatAttachment.update({
+        where: { id },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+      expect((await call(people.patientA, 'GET', `/chat/attachments/${id}/content`)).status).toBe(
+        404,
+      );
+
+      const { ChatAttachmentsService } = require('./chat-attachments.service');
+      const { ObjectStorageService } = require('../../core/storage/object-storage.service');
+      const { AuditService } = require('../../core/audit/audit.service');
+      const storage = new ObjectStorageService({
+        get: () => ({ localPath: storageDir, publicUrl: USER_ORIGIN, signingSecret: 'x' }),
+      });
+      const cleaner = new ChatAttachmentsService(prisma, {}, storage, new AuditService(prisma));
+      expect(await cleaner.purgeExpired()).toBeGreaterThanOrEqual(1);
+
+      expect(await prisma.chatAttachment.findUnique({ where: { id } })).toBeNull();
+      expect(files.map((file) => existsSync(file))).toEqual([false, false]);
+      expect(
+        readdirSync(join(storageDir, 'chat')).some((name) => row.storageKey.endsWith(name)),
+      ).toBe(false);
+      const list = await call(
+        people.patientA,
+        'GET',
+        `/chat/conversations/${conversationA}/messages?afterSeq=${sent.data.seq - 1}`,
+      );
+      expect(list.data.items[0]).toMatchObject({ attachmentCount: 1, attachments: [] });
+    });
+  });
+});

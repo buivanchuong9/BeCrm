@@ -62,6 +62,12 @@ export const envSchema = z.object({
   AI_API_KEY: z.string().optional(),
   AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().max(120_000).default(30_000),
+  CHAT_IMAGE_RETENTION_DAYS: z.coerce.number().int().positive().max(3650).default(30),
+  // Shown to patients in the chat header. Unset: no response time is promised.
+  CHAT_EXPECTED_RESPONSE_HOURS: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.coerce.number().int().positive().max(720).optional(),
+  ),
   SELF_SKIN_IMAGE_RETENTION_DAYS: z.coerce.number().int().positive().max(3650).default(30),
   // How long an unfinished request holds its Idempotency-Key before it is presumed dead.
   IDEMPOTENCY_IN_PROGRESS_TTL_MS: z.coerce.number().int().positive().default(180_000),
