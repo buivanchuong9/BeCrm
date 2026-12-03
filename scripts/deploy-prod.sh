@@ -128,6 +128,7 @@ fi
 # ---------------------------------------------------------------- chuan bi
 step "Cai dependency tu lockfile"
 npm ci
+export PATH="$ROOT_DIR/node_modules/.bin:$PATH"
 npm run db:generate
 
 step "Kiem tra kieu (typecheck)"
