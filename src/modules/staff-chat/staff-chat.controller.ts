@@ -14,7 +14,6 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AccountThrottlerGuard } from '../../core/security/account-throttler.guard';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
-import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 import { CurrentUser } from '../../core/security/current-user.decorator';
 import { Portal } from '../../core/security/portal.decorator';
 import {
@@ -31,7 +30,8 @@ const tag = '[v2.9.5 NEW] ';
 
 @ApiTags('staff-groups')
 @ApiBearerAuth()
-@ClinicalWrite()
+// Not marked @ClinicalWrite: group chat is staff talk, not a clinical record, and the
+// director must be able to join and answer.
 @Portal('admin')
 @Controller({ path: 'staff-groups', version: '1' })
 export class StaffGroupsController {

@@ -796,7 +796,7 @@ describeDb('patient <-> clinic chat', () => {
       const invite = (email: string) =>
         call(people.doctorA, 'POST', `${base}/invitations`, { email });
 
-      for (const email of [people.doctorB.email, people.patientA.email, people.superAdmin.email]) {
+      for (const email of [people.doctorB.email, people.patientA.email]) {
         expect((await invite(email)).status).toBe(404);
       }
       expect((await invite(people.otherDoctorA.email)).status).toBe(201);
@@ -831,10 +831,20 @@ describeDb('patient <-> clinic chat', () => {
       for (const who of [people.adminA, people.doctorB]) {
         expect((await call(who, 'GET', `${base}/messages`)).status).toBe(404);
       }
-      for (const who of [people.superAdmin, people.receptionA]) {
-        expect((await call(who, 'GET', '/staff-groups')).status).toBe(403);
-        expect((await call(who, 'GET', `${base}/messages`)).status).toBe(403);
-      }
+      expect((await call(people.receptionA, 'GET', '/staff-groups')).status).toBe(403);
+      expect((await call(people.receptionA, 'GET', `${base}/messages`)).status).toBe(403);
+
+      // The director gets in by invitation and acceptance only.
+      expect((await call(people.superAdmin, 'GET', `${base}/messages`)).status).toBe(404);
+      expect((await invite(people.superAdmin.email)).status).toBe(201);
+      expect((await call(people.superAdmin, 'GET', `${base}/messages`)).status).toBe(404);
+      expect((await call(people.superAdmin, 'POST', `${base}/accept`)).status).toBe(200);
+      expect((await call(people.superAdmin, 'GET', `${base}/messages`)).status).toBe(200);
+      // Patient conversations stay closed to that role.
+      expect(
+        (await call(people.superAdmin, 'GET', `/chat/conversations/${conversationA}/messages`))
+          .status,
+      ).toBe(403);
       expect((await call(people.patientA, 'GET', '/staff-groups')).status).toBe(403);
 
       await call(people.otherDoctorA, 'POST', `${base}/leave`);

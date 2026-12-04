@@ -13,12 +13,15 @@ import { CHAT_STAFF_ROLES, ChatAccessService } from '../chat/chat-access.service
 import { normalizeBody } from '../chat/chat-messages.service';
 import { CreateGroupRequest, GroupMessageRequest } from './staff-chat.dto';
 
+const GROUP_ROLES: UserRole[] = [...CHAT_STAFF_ROLES, UserRole.super_administrator];
 const PAGE = 100;
 const noGroup = () => new NotFoundAppError('Không tìm thấy nhóm.');
 
 /**
  * Staff-only group chat. Access needs both an accepted membership of the group and,
- * right now, a chat staff role in the group's clinic. Platform administrators never.
+ * right now, a group role in the group's clinic. The platform administrator (the
+ * hospital director) may be invited like anyone else; patient conversations stay
+ * closed to that role (see ChatAccessService).
  */
 @Injectable()
 export class StaffChatService {
@@ -31,9 +34,8 @@ export class StaffChatService {
   /** Clinics where the caller currently holds a chat staff role. */
   private clinicIds(principal: AuthenticatedPrincipal): string[] {
     this.access.assertPortal(principal, 'admin');
-    this.access.assertNotPlatformAdmin(principal);
     const ids = principal.memberships
-      .filter((m) => CHAT_STAFF_ROLES.includes(m.role))
+      .filter((m) => GROUP_ROLES.includes(m.role))
       .map((m) => m.organizationId);
     if (ids.length === 0) {
       throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò của bạn không được dùng chat nội bộ.');
@@ -153,13 +155,12 @@ export class StaffChatService {
         memberships: {
           some: {
             organizationId: group.organizationId,
-            role: { in: [...CHAT_STAFF_ROLES] },
+            role: { in: GROUP_ROLES },
             status: 'active',
             startsAt: { lte: now },
             OR: [{ endsAt: null }, { endsAt: { gt: now } }],
           },
         },
-        NOT: { memberships: { some: { role: UserRole.super_administrator, status: 'active' } } },
       },
       select: { id: true },
     });
