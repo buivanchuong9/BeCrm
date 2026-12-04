@@ -50,6 +50,7 @@ import { DomainEventsModule } from './core/domain-events/domain-events.module';
 import { LesionTrackingModule } from './modules/lesion-tracking/lesion-tracking.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { StaffChatModule } from './modules/staff-chat/staff-chat.module';
 
 @Module({
   imports: [
@@ -137,6 +138,7 @@ import { ChatModule } from './modules/chat/chat.module';
     LesionTrackingModule,
     DoctorsModule,
     ChatModule,
+    StaffChatModule,
     HealthModule,
   ],
   providers: [

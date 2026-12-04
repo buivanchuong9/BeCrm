@@ -32,6 +32,7 @@ const NON_CLINICAL_WRITES: Record<string, string> = {
   RolePermissionsController: 'platform authorization settings',
   SelfAiEntitlementsController: "a patient's own AI plan purchases",
   SkinAnalysisController: 'stateless image analysis, nothing is stored for a patient',
+  StaffGroupsController: 'staff-only group talk; the director may join by invitation',
   SupportController: 'support tickets',
   UploadsController: 'file upload bookkeeping, owner-scoped',
   UserOperationsController: 'account data deletion request',
