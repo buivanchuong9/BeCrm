@@ -109420,7 +109420,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_ATTACHMENT_UNAVAILABLE` — Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*\n- `CHAT_CONVERSATION_CLOSED` — Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `CHAT_NOT_ASSIGNED` — Bạn cần nhận hội thoại này trước khi trả lời. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `CONCURRENCY_CONFLICT` — Hệ thống đang bận. Vui lòng gửi lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng với nội dung yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_ATTACHMENT_UNAVAILABLE` — Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*\n- `CHAT_CONVERSATION_CLOSED` — Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `CONCURRENCY_CONFLICT` — Hệ thống đang bận. Vui lòng gửi lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng với nội dung yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -109442,7 +109442,6 @@
                           "enum": [
                             "CHAT_ATTACHMENT_UNAVAILABLE",
                             "CHAT_CONVERSATION_CLOSED",
-                            "CHAT_NOT_ASSIGNED",
                             "CONCURRENCY_CONFLICT",
                             "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
@@ -109473,19 +109472,6 @@
                       "statusCode": 409,
                       "code": "CHAT_CONVERSATION_CLOSED",
                       "message": "Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.",
-                      "errors": {},
-                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                      "timestamp": "2026-12-01T15:00:00.000Z",
-                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/messages"
-                    }
-                  },
-                  "CHAT_NOT_ASSIGNED": {
-                    "summary": "CHAT_NOT_ASSIGNED — Bạn cần nhận hội thoại này trước khi trả lời.",
-                    "value": {
-                      "success": false,
-                      "statusCode": 409,
-                      "code": "CHAT_NOT_ASSIGNED",
-                      "message": "Bạn cần nhận hội thoại này trước khi trả lời.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -110049,6 +110035,738 @@
           }
         ],
         "summary": "[v2.9.2 NEW] Đánh dấu đã đọc",
+        "tags": [
+          "chat"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/chat/conversations/{conversationId}/events": {
+      "get": {
+        "operationId": "ChatController_events_v1",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_REQUEST_PARAMETER"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "conversationId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy dữ liệu được yêu cầu. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy dữ liệu được yêu cầu.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy dữ liệu được yêu cầu.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.9.3 NEW] Luồng sự kiện (SSE): có thay đổi, đang soạn tin",
+        "tags": [
+          "chat"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/chat/conversations/{conversationId}/typing": {
+      "post": {
+        "operationId": "ChatController_typing_v1",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_REQUEST_PARAMETER"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "conversationId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy dữ liệu được yêu cầu. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy dữ liệu được yêu cầu.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy dữ liệu được yêu cầu.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_CONVERSATION_CLOSED` — Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            409
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CHAT_CONVERSATION_CLOSED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "CHAT_CONVERSATION_CLOSED": {
+                    "summary": "CHAT_CONVERSATION_CLOSED — Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "CHAT_CONVERSATION_CLOSED",
+                      "message": "Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.9.3 NEW] Báo đang soạn tin",
         "tags": [
           "chat"
         ],
@@ -111802,8 +112520,8 @@
   },
   "info": {
     "title": "DermaHealth Backend API",
-    "description": "Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.\n\n## Release 2.9.2\n\nChat bệnh nhân ↔ phòng khám (chữ + ảnh), tag `chat`. Chưa có WebSocket, video, thông báo đẩy: client tự polling.\n\n- **NEW** Cổng bệnh nhân: `GET /api/v1/chat/my/clinics`, `GET|POST /api/v1/chat/my/conversations`.\n- **NEW** Cổng nhân viên: `GET /api/v1/chat/inbox`; `POST /api/v1/chat/conversations/{id}/claim|transfer|close|reopen`; `GET .../transfer-targets`.\n- **NEW** Cả hai cổng: `GET /api/v1/chat/conversations/{id}`, `GET|POST .../messages`, `POST .../read`, `POST .../attachments`, `GET|DELETE /api/v1/chat/attachments/{attachmentId}` (xem ảnh: thêm `/content`).\n- **NEW** Mã lỗi `CHAT_*`. Nhân viên phải nhận hội thoại trước khi trả lời; `super_administrator` luôn nhận `403`.\n\n## Release 2.9.1\n\n- **NEW** `GET /api/v1/me/permissions`: quyền đang có hiệu lực của người đang đăng nhập (mọi vai trò). `Cache-Control: no-store`.\n- **CHANGED** Cấp hoặc thu hồi quyền có hiệu lực ngay ở lần gọi kế tiếp (bỏ cache 5 phút).\n- **CHANGED** Các API nghiệp vụ (lịch hẹn, lượt khám, chẩn đoán, chỉ định, hồ sơ, hàng đợi, quy trình, đồng thuận, hồ sơ bệnh nhân) kiểm tra quyền ở từng lần gọi.\n- **CHANGED** Thiếu quyền trả `403` với `code: \"PERMISSION_DENIED\"` (trước đây là `AUTH_FORBIDDEN`).",
-    "version": "2.9.2",
+    "description": "Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.\n\n## Release 2.9.3\n\n- **CHANGED** Nhân viên được xem hội thoại thì trả lời được ngay, không cần `claim`. Người trả lời đầu tiên thành người phụ trách.\n- **NEW** `GET /api/v1/chat/conversations/{id}/events` (SSE) và `POST .../typing`.\n- **CHANGED** `GET .../messages` trả thêm `peerReadSeq` (đã xem đến đâu) và `peerOnline`.\n\n## Release 2.9.2\n\nChat bệnh nhân ↔ phòng khám (chữ + ảnh), tag `chat`. Chưa có WebSocket, video, thông báo đẩy: client tự polling.\n\n- **NEW** Cổng bệnh nhân: `GET /api/v1/chat/my/clinics`, `GET|POST /api/v1/chat/my/conversations`.\n- **NEW** Cổng nhân viên: `GET /api/v1/chat/inbox`; `POST /api/v1/chat/conversations/{id}/claim|transfer|close|reopen`; `GET .../transfer-targets`.\n- **NEW** Cả hai cổng: `GET /api/v1/chat/conversations/{id}`, `GET|POST .../messages`, `POST .../read`, `POST .../attachments`, `GET|DELETE /api/v1/chat/attachments/{attachmentId}` (xem ảnh: thêm `/content`).\n- **NEW** Mã lỗi `CHAT_*`. Nhân viên phải nhận hội thoại trước khi trả lời; `super_administrator` luôn nhận `403`.\n\n## Release 2.9.1\n\n- **NEW** `GET /api/v1/me/permissions`: quyền đang có hiệu lực của người đang đăng nhập (mọi vai trò). `Cache-Control: no-store`.\n- **CHANGED** Cấp hoặc thu hồi quyền có hiệu lực ngay ở lần gọi kế tiếp (bỏ cache 5 phút).\n- **CHANGED** Các API nghiệp vụ (lịch hẹn, lượt khám, chẩn đoán, chỉ định, hồ sơ, hàng đợi, quy trình, đồng thuận, hồ sơ bệnh nhân) kiểm tra quyền ở từng lần gọi.\n- **CHANGED** Thiếu quyền trả `403` với `code: \"PERMISSION_DENIED\"` (trước đây là `AUTH_FORBIDDEN`).",
+    "version": "2.9.3",
     "contact": {}
   },
   "tags": [],

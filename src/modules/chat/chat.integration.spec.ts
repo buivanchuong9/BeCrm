@@ -386,6 +386,8 @@ describeDb('patient <-> clinic chat', () => {
           ['GET', `/chat/attachments/${attachmentId}/content`],
           ['GET', `/chat/attachments/${attachmentId}/content?variant=thumb`],
           ['DELETE', `/chat/attachments/${attachmentId}`],
+          ['GET', `${base}/events`],
+          ['POST', `${base}/typing`],
         ];
         for (const [method, path, body] of attempts) {
           const result = await call(people.superAdmin, method, path, body, target);
@@ -510,9 +512,6 @@ describeDb('patient <-> clinic chat', () => {
   describe('staff workflow', () => {
     it('claim, reply, unread, read, transfer, close and reopen', async () => {
       const base = `/chat/conversations/${conversationB}`;
-      const unclaimed = await send(people.doctorB, conversationB);
-      expect([unclaimed.status, unclaimed.code]).toEqual([409, 'CHAT_NOT_ASSIGNED']);
-
       const unread = await call(people.doctorB, 'GET', '/chat/inbox?unread=true');
       expect(unread.data.items.map((i: { id: string }) => i.id)).toContain(conversationB);
 
@@ -731,6 +730,89 @@ describeDb('patient <-> clinic chat', () => {
         `/chat/conversations/${conversationA}/messages?afterSeq=${sent.data.seq - 1}`,
       );
       expect(list.data.items[0]).toMatchObject({ attachmentCount: 1, attachments: [] });
+    });
+  });
+
+  describe('replying without claiming', () => {
+    it('lets staff with access answer at once and makes the first one responsible', async () => {
+      await prisma.chatConversation.update({
+        where: { id: conversationA },
+        data: { assignedStaffId: null, status: 'waiting_staff' },
+      });
+      const outsider = await send(people.otherDoctorA, conversationA);
+      expect(outsider.status).toBe(404);
+      expect((await send(people.doctorA, conversationA)).status).toBe(201);
+      expect((await send(people.adminA, conversationA)).status).toBe(201);
+      const row = await prisma.chatConversation.findUniqueOrThrow({
+        where: { id: conversationA },
+      });
+      expect(row.assignedStaffId).toBe(people.doctorA.id);
+    });
+  });
+
+  describe('realtime', () => {
+    async function listen(who: Actor, conversation: string) {
+      const abort = new AbortController();
+      const res = await fetch(`${server.url}/chat/conversations/${conversation}/events`, {
+        headers: { Authorization: `Bearer ${server.token(who)}` },
+        signal: abort.signal,
+      });
+      let text = '';
+      const reader = res.body!.getReader();
+      void (async () => {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          text += Buffer.from(value).toString();
+        }
+      })().catch(() => undefined);
+      const waitFor = async (part: string) => {
+        for (let i = 0; i < 100 && !text.includes(part); i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+        }
+        return text.includes(part);
+      };
+      return { res, waitFor, text: () => text, close: () => abort.abort() };
+    }
+    const page = (who: Actor) =>
+      call(who, 'GET', `/chat/conversations/${conversationA}/messages?limit=1`);
+
+    it('signals new messages and typing without carrying content', async () => {
+      await call(people.doctorA, 'POST', `/chat/conversations/${conversationA}/claim`);
+      const stream = await listen(people.patientA, conversationA);
+      expect(stream.res.headers.get('content-type')).toContain('text/event-stream');
+      expect(stream.res.headers.get('x-accel-buffering')).toBe('no');
+      await call(people.doctorA, 'POST', `/chat/conversations/${conversationA}/typing`);
+      expect(await stream.waitFor('{"type":"typing","side":"staff"}')).toBe(true);
+      await send(people.doctorA, conversationA, { body: 'private words' });
+      expect(await stream.waitFor('{"type":"changed"}')).toBe(true);
+      expect(stream.text()).not.toContain('private words');
+      stream.close();
+    });
+
+    it('reports how far the other side read and whether it is there', async () => {
+      const sent = await send(people.patientA, conversationA, { body: 'seen?' });
+      const before = (await page(people.patientA)).data;
+      expect(before.peerReadSeq).toBeLessThan(sent.data.seq);
+      expect(before.peerOnline).toBe(false);
+
+      const stream = await listen(people.doctorA, conversationA);
+      await call(people.doctorA, 'POST', `/chat/conversations/${conversationA}/read`, {
+        lastReadSeq: sent.data.seq,
+      });
+      const during = (await page(people.patientA)).data;
+      expect(during).toMatchObject({ peerReadSeq: sent.data.seq, peerOnline: true });
+      stream.close();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect((await page(people.patientA)).data.peerOnline).toBe(false);
+    });
+
+    it('refuses the stream and typing to people outside the conversation', async () => {
+      const base = `/chat/conversations/${conversationA}`;
+      for (const who of [people.patientB, people.doctorB, people.otherDoctorA]) {
+        expect((await call(who, 'GET', `${base}/events`)).status).toBe(404);
+        expect((await call(who, 'POST', `${base}/typing`)).status).toBe(404);
+      }
     });
   });
 });

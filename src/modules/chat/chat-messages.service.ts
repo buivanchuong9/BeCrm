@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ChatConversation, Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
+import { Response } from 'express';
 import { AppConfiguration } from '../../core/configuration/configuration';
 import { PrismaService } from '../../core/database/prisma.service';
 import { withWriteConflictRetry } from '../../core/database/write-conflict-retry';
@@ -9,6 +10,7 @@ import { AppError, ConflictAppError, ValidationAppError } from '../../core/error
 import { IdempotencyService } from '../../core/idempotency/idempotency.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ChatAccessService } from './chat-access.service';
+import { ChatRealtimeService } from './chat-realtime.service';
 import { ListMessagesQuery, SendMessageRequest } from './dto/chat.dto';
 
 const MESSAGE_INCLUDE = {
@@ -36,9 +38,6 @@ const closedError = () =>
     'Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.',
   );
 
-const notAssigned = () =>
-  new ConflictAppError('CHAT_NOT_ASSIGNED', 'Bạn cần nhận hội thoại này trước khi trả lời.');
-
 /** Plain text: line breaks and tabs stay, other control characters go. */
 export function normalizeBody(body: string | undefined): string {
   return (body ?? '')
@@ -54,6 +53,7 @@ export class ChatMessagesService {
     private readonly access: ChatAccessService,
     private readonly idempotency: IdempotencyService,
     private readonly config: ConfigService<AppConfiguration, true>,
+    private readonly realtime: ChatRealtimeService,
   ) {}
 
   async list(principal: AuthenticatedPrincipal, conversationId: string, query: ListMessagesQuery) {
@@ -72,6 +72,7 @@ export class ChatMessagesService {
         status: conversation.status,
         lastSeq: conversation.lastSeq,
         assignedStaffId: conversation.assignedStaffId,
+        ...(await this.peerState(principal, conversation)),
       },
     };
   }
@@ -123,6 +124,7 @@ export class ChatMessagesService {
         () => new ConflictAppError('CONCURRENCY_CONFLICT', 'Hệ thống đang bận. Vui lòng gửi lại.'),
       );
       await this.idempotency.complete(outcome.recordId, HttpStatus.CREATED, { messageId });
+      await this.realtime.publish(conversationId, { type: 'changed' });
       return this.one(principal, messageId);
     } catch (error) {
       await this.idempotency.fail(outcome.recordId);
@@ -132,7 +134,7 @@ export class ChatMessagesService {
 
   private assertMaySend(principal: AuthenticatedPrincipal, conversation: ChatConversation): void {
     if (principal.portal === 'user') return;
-    if (conversation.assignedStaffId !== principal.userId) throw notAssigned();
+    // Any staff member who may see the conversation may answer it; nobody has to claim first.
     if (conversation.status === 'closed') throw closedError();
   }
 
@@ -155,12 +157,12 @@ export class ChatMessagesService {
     const { count } = await tx.chatConversation.updateMany({
       where: {
         id: conversation.id,
-        // A transfer or close that happened meanwhile stops a staff reply.
-        ...(isPatient ? {} : { assignedStaffId: principal.userId, status: { not: 'closed' } }),
+        // A close that happened meanwhile stops a staff reply.
+        ...(isPatient ? {} : { status: { not: 'closed' } }),
       },
       data: { lastSeq: { increment: 1 } },
     });
-    if (count !== 1) throw notAssigned();
+    if (count !== 1) throw closedError();
 
     // The idempotency record expires; the unique client id on the message does not.
     const existing = await tx.chatMessage.findUnique({
@@ -187,6 +189,13 @@ export class ChatMessagesService {
       data: { status: isPatient ? 'waiting_staff' : 'waiting_patient', lastMessageAt: now },
       select: { lastSeq: true },
     });
+    // The first staff member to answer takes responsibility; an existing assignee keeps it.
+    if (!isPatient) {
+      await tx.chatConversation.updateMany({
+        where: { id: conversation.id, assignedStaffId: null },
+        data: { assignedStaffId: principal.userId },
+      });
+    }
     const message = await tx.chatMessage.create({
       data: {
         conversationId: conversation.id,
@@ -234,13 +243,59 @@ export class ChatMessagesService {
   async markRead(principal: AuthenticatedPrincipal, conversationId: string, lastReadSeq: number) {
     const conversation = await this.access.loadVisible(principal, conversationId);
     const value = Math.min(lastReadSeq, conversation.lastSeq);
+    const before = await this.prisma.chatParticipant.findFirst({
+      where: { conversationId, userId: principal.userId },
+      select: { lastReadSeq: true },
+    });
     const rows = await this.prisma.$queryRaw<Array<{ last_read_seq: number }>>`
       INSERT INTO conversation_participants (conversation_id, user_id, last_read_seq)
       VALUES (${conversationId}::uuid, ${principal.userId}::uuid, ${value})
       ON CONFLICT (conversation_id, user_id) DO UPDATE
         SET last_read_seq = GREATEST(conversation_participants.last_read_seq, ${value})
       RETURNING last_read_seq`;
+    // Only a real advance is announced, or two open screens would signal each other for ever.
+    if (rows[0].last_read_seq > (before?.lastReadSeq ?? 0)) {
+      await this.realtime.publish(conversationId, { type: 'changed' });
+    }
     return { data: { lastReadSeq: rows[0].last_read_seq } };
+  }
+
+  async typing(principal: AuthenticatedPrincipal, conversationId: string) {
+    const conversation = await this.access.loadVisible(principal, conversationId);
+    // Someone who cannot send is not "typing a reply".
+    this.assertMaySend(principal, conversation);
+    await this.realtime.publish(conversationId, {
+      type: 'typing',
+      side: principal.portal === 'user' ? 'patient' : 'staff',
+    });
+    return { data: { ok: true } };
+  }
+
+  /** Opens the signal stream after the same access check as reading messages. */
+  async stream(principal: AuthenticatedPrincipal, conversationId: string, res: Response) {
+    await this.access.loadVisible(principal, conversationId);
+    const side = principal.portal === 'user' ? 'patient' : 'staff';
+    await this.realtime.open(conversationId, principal.userId, side, res);
+  }
+
+  /** How far the other side has read, and whether it has the conversation open. */
+  private async peerState(principal: AuthenticatedPrincipal, conversation: ChatConversation) {
+    const patient = await this.prisma.patient.findUniqueOrThrow({
+      where: { id: conversation.patientId },
+      select: { userId: true },
+    });
+    const iAmPatient = principal.portal === 'user';
+    const { _max } = await this.prisma.chatParticipant.aggregate({
+      where: {
+        conversationId: conversation.id,
+        userId: iAmPatient ? { not: principal.userId } : (patient.userId ?? principal.userId),
+      },
+      _max: { lastReadSeq: true },
+    });
+    return {
+      peerReadSeq: _max.lastReadSeq ?? 0,
+      peerOnline: await this.realtime.isOnline(conversation.id, iAmPatient ? 'staff' : 'patient'),
+    };
   }
 
   private async one(principal: AuthenticatedPrincipal, messageId: string) {

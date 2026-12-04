@@ -200,6 +200,30 @@ export class ChatController {
     return this.messages.markRead(principal, id, dto.lastReadSeq);
   }
 
+  @Get('conversations/:conversationId/events')
+  @ApiOperation({
+    summary: '[v2.9.3 NEW] Luồng sự kiện (SSE): có thay đổi, đang soạn tin',
+  })
+  async events(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('conversationId', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ) {
+    await this.messages.stream(principal, id, res);
+  }
+
+  @Post('conversations/:conversationId/typing')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 40, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.3 NEW] Báo đang soạn tin' })
+  typing(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('conversationId', ParseUUIDPipe) id: string,
+  ) {
+    return this.messages.typing(principal, id);
+  }
+
   @Post('conversations/:conversationId/attachments')
   @UseGuards(AccountThrottlerGuard)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
