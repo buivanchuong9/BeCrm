@@ -785,6 +785,63 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('staff groups', () => {
+    it('lets only invited colleagues of the clinic in, after they accept', async () => {
+      const created = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'Hội chẩn',
+      });
+      expect(created.status).toBe(201);
+      const base = `/staff-groups/${created.data.id}`;
+      const invite = (email: string) =>
+        call(people.doctorA, 'POST', `${base}/invitations`, { email });
+
+      for (const email of [people.doctorB.email, people.patientA.email, people.superAdmin.email]) {
+        expect((await invite(email)).status).toBe(404);
+      }
+      expect((await invite(people.otherDoctorA.email)).status).toBe(201);
+      expect((await invite(people.otherDoctorA.email)).status).toBe(409);
+
+      // Invited is not joined.
+      expect((await call(people.otherDoctorA, 'GET', `${base}/messages`)).status).toBe(404);
+      const pending = await call(people.otherDoctorA, 'GET', '/staff-groups');
+      expect(pending.data.invitations.map((i: { groupId: string }) => i.groupId)).toContain(
+        created.data.id,
+      );
+      expect((await call(people.adminA, 'POST', `${base}/accept`)).status).toBe(404);
+      expect((await call(people.otherDoctorA, 'POST', `${base}/accept`)).status).toBe(200);
+
+      const clientMessageId = randomUUID();
+      const message = {
+        body: '@bạn xem giúp',
+        clientMessageId,
+        mentionIds: [people.otherDoctorA.id, people.adminA.id],
+      };
+      const first = await call(people.doctorA, 'POST', `${base}/messages`, message);
+      const again = await call(people.doctorA, 'POST', `${base}/messages`, message);
+      expect(first.status).toBe(201);
+      expect(again.data.id).toBe(first.data.id);
+      // adminA is not in the group, so the tag is dropped.
+      expect(first.data.mentions.map((m: { id: string }) => m.id)).toEqual([
+        people.otherDoctorA.id,
+      ]);
+      const mine = await call(people.otherDoctorA, 'GET', '/staff-groups');
+      expect(mine.data.groups[0]).toMatchObject({ unreadCount: 1, mentioned: true });
+
+      for (const who of [people.adminA, people.doctorB]) {
+        expect((await call(who, 'GET', `${base}/messages`)).status).toBe(404);
+      }
+      for (const who of [people.superAdmin, people.receptionA]) {
+        expect((await call(who, 'GET', '/staff-groups')).status).toBe(403);
+        expect((await call(who, 'GET', `${base}/messages`)).status).toBe(403);
+      }
+      expect((await call(people.patientA, 'GET', '/staff-groups')).status).toBe(403);
+
+      await call(people.otherDoctorA, 'POST', `${base}/leave`);
+      expect((await call(people.otherDoctorA, 'GET', `${base}/messages`)).status).toBe(404);
+    });
+  });
+
   describe('realtime', () => {
     async function listen(who: Actor, conversation: string) {
       const abort = new AbortController();

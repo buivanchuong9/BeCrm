@@ -2995,3 +2995,49 @@ model ChatMessageReaction {
   @@id([messageId, userId])
   @@map("message_reactions")
 }
+
+model StaffGroup {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  createdBy      String   @map("created_by") @db.Uuid
+  lastSeq        Int      @default(0) @map("last_seq")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  members  StaffGroupMember[]
+  messages StaffGroupMessage[]
+
+  @@map("staff_groups")
+}
+
+model StaffGroupMember {
+  groupId     String    @map("group_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  /// Null while the invitation is waiting.
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz
+  invitedBy   String    @map("invited_by") @db.Uuid
+  lastReadSeq Int       @default(0) @map("last_read_seq")
+
+  group StaffGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+  @@map("staff_group_members")
+}
+
+model StaffGroupMessage {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId         String   @map("group_id") @db.Uuid
+  seq             Int
+  senderId        String   @map("sender_id") @db.Uuid
+  body            String
+  mentionIds      String[] @default([]) @map("mention_ids") @db.Uuid
+  clientMessageId String   @map("client_message_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  group StaffGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, seq])
+  @@unique([groupId, clientMessageId])
+  @@map("staff_group_messages")
+}

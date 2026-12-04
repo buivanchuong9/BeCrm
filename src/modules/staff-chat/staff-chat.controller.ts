@@ -1,0 +1,116 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { AccountThrottlerGuard } from '../../core/security/account-throttler.guard';
+import { AuthenticatedPrincipal } from '../../core/security/auth.types';
+import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
+import { CurrentUser } from '../../core/security/current-user.decorator';
+import { Portal } from '../../core/security/portal.decorator';
+import {
+  CreateGroupRequest,
+  GroupMessageRequest,
+  GroupMessagesQuery,
+  GroupReadRequest,
+  InviteRequest,
+} from './staff-chat.dto';
+import { StaffChatService } from './staff-chat.service';
+
+type Principal = AuthenticatedPrincipal;
+const tag = '[v2.9.5 NEW] ';
+
+@ApiTags('staff-groups')
+@ApiBearerAuth()
+@ClinicalWrite()
+@Portal('admin')
+@Controller({ path: 'staff-groups', version: '1' })
+export class StaffGroupsController {
+  constructor(private readonly groups: StaffChatService) {}
+
+  @Get()
+  @ApiOperation({ summary: `${tag}Nhóm của tôi và lời mời đang chờ` })
+  overview(@CurrentUser() principal: Principal) {
+    return this.groups.overview(principal);
+  }
+
+  @Post()
+  @ApiOperation({ summary: `${tag}Tạo nhóm nội bộ` })
+  create(@CurrentUser() principal: Principal, @Body() dto: CreateGroupRequest) {
+    return this.groups.create(principal, dto);
+  }
+
+  @Get(':groupId')
+  @ApiOperation({ summary: `${tag}Thành viên của nhóm` })
+  detail(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
+    return this.groups.detail(principal, id);
+  }
+
+  @Post(':groupId/invitations')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: `${tag}Mời đồng nghiệp cùng phòng khám qua email` })
+  invite(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Body() dto: InviteRequest,
+  ) {
+    return this.groups.invite(principal, id, dto.email);
+  }
+
+  @Post(':groupId/accept')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: `${tag}Chấp nhận lời mời` })
+  accept(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
+    return this.groups.accept(principal, id);
+  }
+
+  @Post(':groupId/leave')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: `${tag}Từ chối lời mời hoặc rời nhóm` })
+  leave(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
+    return this.groups.leave(principal, id);
+  }
+
+  @Get(':groupId/messages')
+  @ApiOperation({ summary: `${tag}Tin nhắn sau afterSeq` })
+  messages(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Query() query: GroupMessagesQuery,
+  ) {
+    return this.groups.messages(principal, id, query.afterSeq);
+  }
+
+  @Post(':groupId/messages')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @ApiOperation({ summary: `${tag}Gửi tin, có thể tag thành viên` })
+  send(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Body() dto: GroupMessageRequest,
+  ) {
+    return this.groups.send(principal, id, dto);
+  }
+
+  @Post(':groupId/read')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: `${tag}Đánh dấu đã đọc` })
+  read(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Body() dto: GroupReadRequest,
+  ) {
+    return this.groups.read(principal, id, dto.lastReadSeq);
+  }
+}
