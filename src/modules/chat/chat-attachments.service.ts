@@ -12,6 +12,7 @@ import {
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { ChatAccessService } from './chat-access.service';
+import { detectDocument, documentName } from './chat-document';
 import { processChatImage, STORED_MIME } from './chat-image';
 import { ChatRequestContext } from './chat.types';
 
@@ -36,27 +37,20 @@ export class ChatAttachmentsService {
   async upload(
     principal: AuthenticatedPrincipal,
     conversationId: string,
-    file: { buffer: Buffer } | undefined,
+    file: { buffer: Buffer; originalname?: string } | undefined,
     context: ChatRequestContext,
   ) {
     const conversation = await this.access.loadVisible(principal, conversationId);
-    if (principal.portal === 'admin') {
-      if (conversation.assignedStaffId !== principal.userId) {
-        throw new ConflictAppError(
-          'CHAT_NOT_ASSIGNED',
-          'Bạn cần nhận hội thoại này trước khi trả lời.',
-        );
-      }
-      if (conversation.status === 'closed') {
-        throw new ConflictAppError(
-          'CHAT_CONVERSATION_CLOSED',
-          'Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.',
-        );
-      }
+    // Same rule as sending text: nobody has to claim the conversation first.
+    if (principal.portal === 'admin' && conversation.status === 'closed') {
+      throw new ConflictAppError(
+        'CHAT_CONVERSATION_CLOSED',
+        'Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.',
+      );
     }
     if (!file?.buffer?.length) {
       throw new ValidationAppError([
-        { field: 'file', code: 'VALIDATION_ERROR', message: 'Cần chọn một ảnh.' },
+        { field: 'file', code: 'VALIDATION_ERROR', message: 'Cần chọn một tệp.' },
       ]);
     }
     const pending = await this.prisma.chatAttachment.count({
@@ -74,27 +68,32 @@ export class ChatAttachmentsService {
       );
     }
 
-    const image = await processChatImage(file.buffer);
+    const doc = detectDocument(file.buffer);
+    const image = doc ? null : await processChatImage(file.buffer);
+    const data = image ? image.data : file.buffer;
     const name = randomUUID();
     // The row comes first, so a file written to storage is never left untracked.
     const row = await this.prisma.chatAttachment.create({
       data: {
         conversationId,
         uploaderId: principal.userId,
-        originalMime: image.originalMime,
-        size: image.data.length,
-        width: image.width,
-        height: image.height,
-        storageKey: `chat/${name}.webp`,
+        kind: doc ? 'document' : 'image',
+        originalMime: doc ? doc.mime : image!.originalMime,
+        fileName: doc ? documentName(file.originalname, doc.ext) : null,
+        size: data.length,
+        width: image?.width ?? 0,
+        height: image?.height ?? 0,
+        storageKey: `chat/${name}.${doc ? doc.ext : 'webp'}`,
+        // The column is required and unique; a document writes nothing there.
         thumbKey: `chat/${name}.thumb.webp`,
-        sha256: createHash('sha256').update(image.data).digest('hex'),
+        sha256: createHash('sha256').update(data).digest('hex'),
         status: 'processing',
         expiresAt: new Date(Date.now() + PENDING_TTL_MS),
       },
     });
     try {
-      await this.storage.putObject(row.storageKey, STORED_MIME, image.data);
-      await this.storage.putObject(row.thumbKey, STORED_MIME, image.thumbnail);
+      await this.storage.putObject(row.storageKey, doc ? doc.mime : STORED_MIME, data);
+      if (image) await this.storage.putObject(row.thumbKey, STORED_MIME, image.thumbnail);
       await this.prisma.$transaction(async (tx) => {
         await tx.chatAttachment.update({ where: { id: row.id }, data: { status: 'ready' } });
         await this.audit.write(
@@ -106,7 +105,7 @@ export class ChatAttachmentsService {
       await this.remove(row).catch(() => undefined); // the hourly purge retries
       throw error;
     }
-    return { data: { id: row.id, width: row.width, height: row.height } };
+    return { data: this.describe(row) };
   }
 
   async read(
@@ -114,16 +113,32 @@ export class ChatAttachmentsService {
     attachmentId: string,
     thumbnail: boolean,
     context: ChatRequestContext,
-  ): Promise<Buffer> {
+  ): Promise<{ bytes: Buffer; mime: string; fileName: string | null }> {
     const { attachment, conversation } = await this.load(principal, attachmentId);
     const bytes = await this.storage.readObjectBytes(
-      thumbnail ? attachment.thumbKey : attachment.storageKey,
+      thumbnail && attachment.kind === 'image' ? attachment.thumbKey : attachment.storageKey,
     );
     // Written before the bytes leave: an unrecorded view does not happen.
     await this.audit.write(
       this.entry(principal.userId, 'chat.attachment.view', attachment, conversation, context),
     );
-    return Buffer.from(bytes);
+    const isImage = attachment.kind === 'image';
+    return {
+      bytes: Buffer.from(bytes),
+      mime: isImage ? STORED_MIME : attachment.originalMime,
+      fileName: isImage ? null : attachment.fileName,
+    };
+  }
+
+  private describe(row: ChatAttachment) {
+    return {
+      id: row.id,
+      width: row.width,
+      height: row.height,
+      kind: row.kind,
+      name: row.fileName,
+      size: row.size,
+    };
   }
 
   /** Withdraws an image the caller uploaded and has not sent yet. */

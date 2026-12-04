@@ -2957,6 +2957,8 @@ model ChatAttachment {
   height         Int
   storageKey     String               @unique @map("storage_key")
   thumbKey       String               @unique @map("thumb_key")
+  /// Documents only; images keep no client file name.
+  fileName       String?              @map("file_name")
   sha256         String
   status         ChatAttachmentStatus @default(processing)
   expiresAt      DateTime             @map("expires_at") @db.Timestamptz
@@ -3040,6 +3042,11 @@ model StaffGroupMessage {
   pinnedAt        DateTime? @map("pinned_at") @db.Timestamptz
 
   group   StaffGroup          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  fileName String? @map("file_name")
+  fileMime String? @map("file_mime")
+  fileSize Int?    @map("file_size")
+  fileKey  String? @map("file_key")
+
   replyTo StaffGroupMessage?  @relation("GroupReply", fields: [replyToId], references: [id], onDelete: SetNull)
   replies StaffGroupMessage[] @relation("GroupReply")
 

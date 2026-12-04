@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
+import { randomUUID } from 'crypto';
 import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
@@ -10,6 +11,8 @@ import {
   ValidationAppError,
 } from '../../core/errors/app-error';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
+import { detectDocument, documentName } from '../chat/chat-document';
+import { processChatImage, STORED_MIME } from '../chat/chat-image';
 import { CHAT_STAFF_ROLES, ChatAccessService } from '../chat/chat-access.service';
 import { normalizeBody } from '../chat/chat-messages.service';
 import { CreateGroupRequest, GroupMessageRequest } from './staff-chat.dto';
@@ -352,6 +355,77 @@ export class StaffChatService {
     return { data: message };
   }
 
+  /** One request stores the file and posts it as a message. */
+  async sendFile(
+    principal: AuthenticatedPrincipal,
+    groupId: string,
+    clientMessageId: string,
+    file: { buffer: Buffer; originalname?: string } | undefined,
+  ) {
+    const { group } = await this.membership(principal, groupId);
+    if (!file?.buffer?.length) {
+      throw new ValidationAppError([
+        { field: 'file', code: 'VALIDATION_ERROR', message: 'Cần chọn một tệp.' },
+      ]);
+    }
+    const key = { groupId_clientMessageId: { groupId, clientMessageId } };
+    let row = await this.prisma.staffGroupMessage.findUnique({ where: key });
+    if (!row) {
+      const doc = detectDocument(file.buffer);
+      // Images are re-encoded, which drops camera and location data.
+      const image = doc ? null : await processChatImage(file.buffer);
+      const data = image ? image.data : file.buffer;
+      const mime = doc ? doc.mime : STORED_MIME;
+      const fileName = documentName(file.originalname, doc ? doc.ext : 'webp');
+      const fileKey = `chat/${randomUUID()}.${doc ? doc.ext : 'webp'}`;
+      await this.storage.putObject(fileKey, mime, data);
+      try {
+        row = await this.prisma.$transaction(async (tx) => {
+          const { lastSeq } = await tx.staffGroup.update({
+            where: { id: groupId },
+            data: { lastSeq: { increment: 1 } },
+          });
+          return tx.staffGroupMessage.create({
+            data: {
+              groupId,
+              seq: lastSeq,
+              senderId: principal.userId,
+              body: '',
+              clientMessageId,
+              fileName,
+              fileMime: mime,
+              fileSize: data.length,
+              fileKey,
+            },
+          });
+        });
+      } catch (error) {
+        await this.storage.deleteObject(fileKey);
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) {
+          throw error;
+        }
+        row = await this.prisma.staffGroupMessage.findUnique({ where: key });
+      }
+      await this.record(principal, group, 'chat.group.file.upload');
+    }
+    if (!row || row.senderId !== principal.userId || !row.fileKey) {
+      throw new ConflictAppError('CONFLICT', 'Mã tin nhắn này đã được dùng. Vui lòng gửi lại.');
+    }
+    const [message] = await this.present(principal, [row]);
+    return { data: message };
+  }
+
+  async readFile(principal: AuthenticatedPrincipal, groupId: string, messageId: string) {
+    const { group } = await this.membership(principal, groupId);
+    const row = await this.prisma.staffGroupMessage.findFirst({
+      where: { id: messageId, groupId, fileKey: { not: null } },
+    });
+    if (!row?.fileKey) throw new NotFoundAppError('Không tìm thấy tệp.');
+    const bytes = Buffer.from(await this.storage.readObjectBytes(row.fileKey));
+    await this.record(principal, group, 'chat.group.file.view', { messageId });
+    return { bytes, mime: row.fileMime!, fileName: row.fileName! };
+  }
+
   async pin(
     principal: AuthenticatedPrincipal,
     groupId: string,
@@ -423,7 +497,11 @@ export class StaffChatService {
     const quote = (id: string | null) => {
       const q = quoted.find((item) => item.id === id);
       return q
-        ? { seq: q.seq, senderName: names.get(q.senderId) ?? '', excerpt: q.body.slice(0, 140) }
+        ? {
+            seq: q.seq,
+            senderName: names.get(q.senderId) ?? '',
+            excerpt: (q.body || q.fileName || '').slice(0, 140),
+          }
         : null;
     };
     return rows.map((r) => ({
@@ -433,6 +511,7 @@ export class StaffChatService {
       mine: r.senderId === principal.userId,
       senderName: names.get(r.senderId) ?? '',
       body: r.body,
+      file: r.fileKey ? { name: r.fileName!, mime: r.fileMime!, size: r.fileSize! } : null,
       mentions: r.mentionIds.map((id) => ({ id, displayName: names.get(id) ?? '' })),
       mentionsMe: r.mentionIds.includes(principal.userId),
       createdAt: r.createdAt.toISOString(),

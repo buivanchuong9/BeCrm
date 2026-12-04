@@ -26,7 +26,8 @@ import { CurrentUser } from '../../core/security/current-user.decorator';
 import { Portal } from '../../core/security/portal.decorator';
 import { ChatAttachmentsService } from './chat-attachments.service';
 import { ChatConversationsService } from './chat-conversations.service';
-import { MAX_CHAT_IMAGE_BYTES, STORED_MIME } from './chat-image';
+import { attachmentHeader } from './chat-document';
+import { MAX_CHAT_IMAGE_BYTES } from './chat-image';
 import { ChatMessagesService } from './chat-messages.service';
 import { ChatRequestContext } from './chat.types';
 import {
@@ -263,7 +264,9 @@ export class ChatController {
   @Post('conversations/:conversationId/attachments')
   @UseGuards(AccountThrottlerGuard)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  @ApiOperation({ summary: '[v2.9.2 NEW] Tải lên một ảnh JPEG/PNG/WebP, tối đa 10 MB' })
+  @ApiOperation({
+    summary: '[v2.9.8 CHANGED] Tải lên ảnh hoặc tài liệu PDF/DOCX/XLSX/PPTX, tối đa 10 MB',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -280,7 +283,7 @@ export class ChatController {
   upload(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
-    @UploadedFile() file: { buffer: Buffer } | undefined,
+    @UploadedFile() file: { buffer: Buffer; originalname?: string } | undefined,
     @Req() req: Request,
   ) {
     return this.attachments.upload(principal, id, file, contextOf(req));
@@ -295,10 +298,16 @@ export class ChatController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const bytes = await this.attachments.read(principal, id, variant === 'thumb', contextOf(req));
-    res.setHeader('Content-Type', STORED_MIME);
+    const thumb = variant === 'thumb';
+    const file = await this.attachments.read(principal, id, thumb, contextOf(req));
+    const { bytes } = file;
+    res.setHeader('Content-Type', file.mime);
     res.setHeader('Content-Length', String(bytes.length));
-    res.setHeader('Content-Disposition', 'inline');
+    // A document is never opened by the browser as a page of this origin.
+    res.setHeader(
+      'Content-Disposition',
+      file.fileName ? attachmentHeader(file.fileName) : 'inline',
+    );
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.end(bytes);

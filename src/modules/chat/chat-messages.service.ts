@@ -486,7 +486,14 @@ export class ChatMessagesService {
         ? []
         : row.attachments
             .filter((file) => file.expiresAt.getTime() > now)
-            .map((file) => ({ id: file.id, width: file.width, height: file.height })),
+            .map((file) => ({
+              id: file.id,
+              width: file.width,
+              height: file.height,
+              kind: file.kind,
+              name: file.fileName,
+              size: file.size,
+            })),
     }));
   }
 }

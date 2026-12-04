@@ -8,10 +8,17 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { Response } from 'express';
+import { attachmentHeader } from '../chat/chat-document';
+import { MAX_CHAT_IMAGE_BYTES } from '../chat/chat-image';
 import { AccountThrottlerGuard } from '../../core/security/account-throttler.guard';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { CurrentUser } from '../../core/security/current-user.decorator';
@@ -122,6 +129,49 @@ export class StaffGroupsController {
     @Body() dto: GroupPinRequest,
   ) {
     return this.groups.pin(principal, id, messageId, dto.pinned);
+  }
+
+  @Post(':groupId/files')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.8 NEW] Gửi ảnh hoặc tài liệu vào nhóm, tối đa 10 MB' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { files: 1, fileSize: MAX_CHAT_IMAGE_BYTES, fields: 0, parts: 2 },
+    }),
+  )
+  sendFile(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Query('clientMessageId', ParseUUIDPipe) clientMessageId: string,
+    @UploadedFile() file: { buffer: Buffer; originalname?: string } | undefined,
+  ) {
+    return this.groups.sendFile(principal, id, clientMessageId, file);
+  }
+
+  @Get(':groupId/messages/:messageId/file')
+  @ApiOperation({ summary: '[v2.9.8 NEW] Tải tệp của một tin nhắn nhóm' })
+  async file(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.groups.readFile(principal, id, messageId);
+    res.setHeader('Content-Type', file.mime);
+    res.setHeader('Content-Length', String(file.bytes.length));
+    res.setHeader('Content-Disposition', attachmentHeader(file.fileName));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(file.bytes);
   }
 
   @Post(':groupId/read')

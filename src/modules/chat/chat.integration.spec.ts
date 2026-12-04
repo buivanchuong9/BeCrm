@@ -932,6 +932,54 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('documents', () => {
+    const pdf = Buffer.from('%PDF-1.4\n%%EOF');
+    const zip = (...names: string[]) => Buffer.from(`PK\u0003\u0004${names.join(' ')}`, 'latin1');
+
+    it('stores allowed types by content and serves them as downloads', async () => {
+      const done = await upload(people.doctorA, conversationA, pdf, 'a.exe', 'text/html');
+      expect(done.status).toBe(201);
+      expect(done.data).toMatchObject({ kind: 'document', name: 'a.pdf' });
+      const sent = await send(people.doctorA, conversationA, { attachmentIds: [done.data.id] });
+      expect(sent.data.attachments[0].kind).toBe('document');
+      const got = await call(people.patientA, 'GET', `/chat/attachments/${done.data.id}/content`);
+      expect(got.bytes.equals(pdf)).toBe(true);
+      expect(got.headers.get('content-disposition')).toContain('attachment');
+      for (const bad of [
+        Buffer.from('<html><script></script>'),
+        zip('hello.txt'),
+        zip('[Content_Types].xml', 'word/vbaProject.bin'),
+      ]) {
+        expect((await upload(people.doctorA, conversationA, bad, 'x.docx')).status).toBe(400);
+      }
+    });
+
+    it('keeps group files inside the group', async () => {
+      const group = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'Tài liệu',
+      });
+      const base = `/staff-groups/${group.data.id}`;
+      const form = () => {
+        const body = new FormData();
+        const bytes = zip('[Content_Types].xml', 'xl/workbook.xml');
+        body.append('file', new Blob([new Uint8Array(bytes)]), 'so lieu.xlsx');
+        return body;
+      };
+      const id = randomUUID();
+      const path = `${base}/files?clientMessageId=${id}`;
+      const first = await call(people.doctorA, 'POST', path, form());
+      expect(first.status).toBe(201);
+      expect((await call(people.doctorA, 'POST', path, form())).data.id).toBe(first.data.id);
+      const url = `${base}/messages/${first.data.id}/file`;
+      expect((await call(people.doctorA, 'GET', url)).status).toBe(200);
+      for (const who of [people.otherDoctorA, people.superAdmin]) {
+        expect((await call(who, 'GET', url)).status).toBe(404);
+      }
+      expect((await call(people.otherDoctorA, 'POST', path, form())).status).toBe(404);
+    });
+  });
+
   describe('realtime', () => {
     async function listen(who: Actor, conversation: string) {
       const abort = new AbortController();
