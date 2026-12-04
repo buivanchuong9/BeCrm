@@ -33,6 +33,7 @@ import {
   ListInboxQuery,
   ListMessagesQuery,
   MarkReadRequest,
+  ReactRequest,
   SendMessageRequest,
   StartConversationRequest,
   TransferConversationRequest,
@@ -198,6 +199,20 @@ export class ChatController {
     @Body() dto: MarkReadRequest,
   ) {
     return this.messages.markRead(principal, id, dto.lastReadSeq);
+  }
+
+  @Post('conversations/:conversationId/messages/:messageId/reaction')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.4 NEW] Thả hoặc bỏ cảm xúc trên một tin nhắn' })
+  react(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('conversationId', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Body() dto: ReactRequest,
+  ) {
+    return this.messages.react(principal, id, messageId, dto.emoji ?? null);
   }
 
   @Get('conversations/:conversationId/events')

@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 296 endpoint, 21 module.
+Tổng: 297 endpoint, 21 module.
 
 ## Module `ai-assessment`
 
@@ -668,6 +668,20 @@ Tổng: 296 endpoint, 21 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
+### `POST /chat/conversations/:conversationId/messages/:messageId/reaction` _(ChatController_react)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `conversationId`: Phải là mã định danh (UUID) hợp lệ.; `messageId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `emoji`: Giá trị phải là một trong: …. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy tin nhắn. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
 ### `POST /chat/conversations/:conversationId/read` _(ChatController_read)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
@@ -687,12 +701,12 @@ Tổng: 296 endpoint, 21 module.
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
 | 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `conversationId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: clientMessageId — Phải là mã định danh (UUID) hợp lệ. — `body`: Giá trị quá dài.; `clientMessageId`: Phải là mã định danh (UUID) hợp lệ.; `attachmentIds`: Danh sách có quá nhiều phần tử. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: clientMessageId — Phải là mã định danh (UUID) hợp lệ. — `body`: Tin nhắn cần có nội dung hoặc ảnh.; `clientMessageId`: Phải là mã định danh (UUID) hợp lệ.; `attachmentIds`: Danh sách có quá nhiều phần tử.; `replyToId`: Phải là mã định danh (UUID) hợp lệ. | service |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. | service |
-| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy tin nhắn được trả lời. | service |
 | 409 | `CHAT_ATTACHMENT_UNAVAILABLE` | Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại. | service |
 | 409 | `CHAT_CONVERSATION_CLOSED` | Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. | service |
 | 409 | `CONCURRENCY_CONFLICT` | Hệ thống đang bận. Vui lòng gửi lại. | service |

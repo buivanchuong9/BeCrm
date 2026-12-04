@@ -388,6 +388,7 @@ describeDb('patient <-> clinic chat', () => {
           ['DELETE', `/chat/attachments/${attachmentId}`],
           ['GET', `${base}/events`],
           ['POST', `${base}/typing`],
+          ['POST', `${base}/messages/${randomUUID()}/reaction`, { emoji: '👍' }],
         ];
         for (const [method, path, body] of attempts) {
           const result = await call(people.superAdmin, method, path, body, target);
@@ -747,6 +748,40 @@ describeDb('patient <-> clinic chat', () => {
         where: { id: conversationA },
       });
       expect(row.assignedStaffId).toBe(people.doctorA.id);
+    });
+  });
+
+  describe('replies and reactions', () => {
+    const list = (who: Actor) =>
+      call(who, 'GET', `/chat/conversations/${conversationA}/messages?limit=100`);
+    const react = (who: Actor, messageId: string, emoji: string | null) =>
+      call(who, 'POST', `/chat/conversations/${conversationA}/messages/${messageId}/reaction`, {
+        emoji,
+      });
+
+    it('quotes a message of the same conversation only', async () => {
+      const original = await send(people.patientA, conversationA, { body: 'câu hỏi' });
+      const reply = await send(people.doctorA, conversationA, { replyToId: original.data.id });
+      expect(reply.data.replyTo).toMatchObject({ seq: original.data.seq, excerpt: 'câu hỏi' });
+      const other = await send(people.patientB, conversationB, { body: 'khác' });
+      const leak = await send(people.patientA, conversationA, { replyToId: other.data.id });
+      expect(leak.status).toBe(404);
+    });
+
+    it('keeps one reaction per person and removes it on null', async () => {
+      const sent = await send(people.patientA, conversationA);
+      await react(people.doctorA, sent.data.id, '👍');
+      await react(people.doctorA, sent.data.id, '❤️');
+      const mine = (await list(people.doctorA)).data.reactions.filter(
+        (r: { messageId: string }) => r.messageId === sent.data.id,
+      );
+      expect(mine).toEqual([{ messageId: sent.data.id, emoji: '❤️', count: 1, mine: true }]);
+      await react(people.doctorA, sent.data.id, null);
+      expect(JSON.stringify((await list(people.patientA)).data.reactions)).not.toContain(
+        sent.data.id,
+      );
+      expect((await react(people.doctorA, sent.data.id, '💩')).status).toBe(400);
+      expect((await react(people.patientB, sent.data.id, '👍')).status).toBe(404);
     });
   });
 

@@ -7,6 +7,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -47,6 +48,20 @@ export class SendMessageRequest {
   @ArrayUnique()
   @IsUUID(undefined, { each: true })
   attachmentIds?: string[];
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Tin đang được trả lời, cùng hội thoại.' })
+  @IsOptional()
+  @IsUUID()
+  replyToId?: string;
+}
+
+export const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+export class ReactRequest {
+  @ApiPropertyOptional({ enum: REACTION_EMOJIS, nullable: true, description: 'null: bỏ cảm xúc.' })
+  @IsOptional()
+  @IsIn(REACTION_EMOJIS)
+  emoji?: string | null;
 }
 
 export class ListMessagesQuery {
