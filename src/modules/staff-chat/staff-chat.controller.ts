@@ -151,6 +151,32 @@ export class StaffGroupsController {
     return this.groups.direct(principal, id, userId);
   }
 
+  @Post(':groupId/avatar')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.9 NEW] Đổi ảnh nhóm (trưởng hoặc phó nhóm)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { files: 1, fileSize: MAX_CHAT_IMAGE_BYTES, fields: 0, parts: 2 },
+    }),
+  )
+  setAvatar(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+  ) {
+    return this.groups.setAvatar(principal, id, file);
+  }
+
   @Get(':groupId/messages')
   @ApiOperation({ summary: `${tag}Tin nhắn sau afterSeq` })
   messages(

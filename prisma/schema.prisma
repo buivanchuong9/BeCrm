@@ -3008,6 +3008,7 @@ model StaffGroup {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
   /// Set for a one-to-one conversation: hospital code and the two user ids.
   directKey      String?  @unique @map("direct_key")
+  avatarFileId   String?  @map("avatar_file_id") @db.Uuid
 
   members  StaffGroupMember[]
   messages StaffGroupMessage[]

@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 316 endpoint, 22 module.
+Tổng: 317 endpoint, 22 module.
 
 ## Module `ai-assessment`
 
@@ -4075,6 +4075,25 @@ Tổng: 316 endpoint, 22 module.
 | 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy nhóm. | service |
 | 409 | `CONFLICT` | Mã tin nhắn này đã được dùng. Vui lòng gửi lại. | service |
+| 415 | `CHAT_IMAGE_HEIC_UNSUPPORTED` | Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `POST /staff-groups/:groupId/avatar` _(StaffGroupsController_setAvatar)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `CHAT_IMAGE_INVALID` | Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ. | service |
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `groupId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `file`: Cần chọn một ảnh. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Vai trò của bạn không được dùng chat nội bộ. | service |
+| 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy nhóm. | service |
 | 415 | `CHAT_IMAGE_HEIC_UNSUPPORTED` | Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |

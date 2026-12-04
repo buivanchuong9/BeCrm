@@ -3,6 +3,7 @@ import { Prisma, UserRole } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
+import { avatarUrls, stableTtl } from '../../core/storage/avatar-urls';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import {
   ConflictAppError,
@@ -114,9 +115,11 @@ export class StaffChatService {
               where: { ...unread, mentionIds: { has: principal.userId } },
             }),
           ]);
+          const peer = m.group.directKey ? await this.peer(principal, m.groupId) : null;
           return {
             id: m.groupId,
-            name: m.group.directKey ? await this.peerName(principal, m.groupId) : m.group.name,
+            name: peer ? peer.displayName : m.group.name,
+            avatarUrl: peer ? peer.avatarUrl : await this.groupAvatar(m.group.avatarFileId),
             direct: m.group.directKey !== null,
             unreadCount,
             mentioned: mentions > 0,
@@ -174,13 +177,14 @@ export class StaffChatService {
       role === 'member' ? [] : await this.prisma.staffGroupBan.findMany({ where: { groupId } });
     const people = await this.people([...members, ...bans].map((m) => m.userId));
     const direct = group.directKey !== null;
+    const peerId = members.find((m) => m.userId !== principal.userId)?.userId ?? '';
     return {
       data: {
         id: group.id,
-        name: direct
-          ? (people.get(members.find((m) => m.userId !== principal.userId)?.userId ?? '')
-              ?.displayName ?? '')
-          : group.name,
+        name: direct ? (people.get(peerId)?.displayName ?? '') : group.name,
+        avatarUrl: direct
+          ? (people.get(peerId)?.avatarUrl ?? null)
+          : await this.groupAvatar(group.avatarFileId),
         direct,
         myRole: role as GroupRole,
         maxMembers: MAX_MEMBERS,
@@ -459,12 +463,61 @@ export class StaffChatService {
     });
   }
 
-  private async peerName(principal: AuthenticatedPrincipal, groupId: string) {
-    const peer = await this.prisma.staffGroupMember.findFirst({
+  private async peer(principal: AuthenticatedPrincipal, groupId: string) {
+    const other = await this.prisma.staffGroupMember.findFirst({
       where: { groupId, userId: { not: principal.userId } },
     });
-    if (!peer) return '';
-    return (await this.names([peer.userId])).get(peer.userId) ?? '';
+    const found = other ? (await this.people([other.userId])).get(other.userId) : undefined;
+    return found ?? { displayName: '', avatarUrl: null };
+  }
+
+  private async groupAvatar(fileId: string | null): Promise<string | null> {
+    if (!fileId) return null;
+    const file = await this.prisma.uploadObject.findUnique({ where: { id: fileId } });
+    return file ? this.storage.signApiDownload(file.id, file.storageKey, stableTtl()) : null;
+  }
+
+  /** Owner or deputy replaces the picture of a group. */
+  async setAvatar(
+    principal: AuthenticatedPrincipal,
+    groupId: string,
+    file: { buffer: Buffer } | undefined,
+  ) {
+    const { group } = await this.manager(principal, groupId);
+    if (!file?.buffer?.length) {
+      throw new ValidationAppError([
+        { field: 'file', code: 'VALIDATION_ERROR', message: 'Cần chọn một ảnh.' },
+      ]);
+    }
+    // Re-encoded and shrunk; camera and location data are dropped.
+    const { thumbnail } = await processChatImage(file.buffer);
+    const storageKey = `group-avatar/${randomUUID()}.webp`;
+    await this.storage.putObject(storageKey, STORED_MIME, thumbnail);
+    const created = await this.prisma.uploadObject.create({
+      data: {
+        ownerId: principal.userId,
+        fileName: 'group-avatar.webp',
+        contentType: STORED_MIME,
+        context: 'group-avatar',
+        storageKey,
+        status: 'confirmed',
+        confirmedAt: new Date(),
+        expiresAt: new Date(),
+      },
+    });
+    await this.prisma.staffGroup.update({
+      where: { id: groupId },
+      data: { avatarFileId: created.id },
+    });
+    if (group.avatarFileId) {
+      const old = await this.prisma.uploadObject.findUnique({ where: { id: group.avatarFileId } });
+      if (old) {
+        await this.storage.deleteObject(old.storageKey);
+        await this.prisma.uploadObject.delete({ where: { id: old.id } });
+      }
+    }
+    await this.record(principal, group, 'chat.group.avatar');
+    return { data: { avatarUrl: await this.groupAvatar(created.id) } };
   }
 
   async messages(principal: AuthenticatedPrincipal, groupId: string, afterSeq: number) {
@@ -665,19 +718,12 @@ export class StaffChatService {
       where: { id: { in: ids } },
       select: { id: true, displayName: true, avatarFileId: true },
     });
-    const uploads = await this.prisma.uploadObject.findMany({
-      where: {
-        id: { in: users.flatMap((u) => (u.avatarFileId ? [u.avatarFileId] : [])) },
-        context: 'avatar',
-        status: 'confirmed',
-      },
-    });
+    const avatars = await avatarUrls(this.prisma, this.storage, users);
     return new Map(
-      users.map((u) => {
-        const file = uploads.find((f) => f.id === u.avatarFileId && f.ownerId === u.id);
-        const avatarUrl = file ? this.storage.signApiDownload(file.id, file.storageKey) : null;
-        return [u.id, { displayName: u.displayName, avatarUrl }];
-      }),
+      users.map((u) => [
+        u.id,
+        { displayName: u.displayName, avatarUrl: avatars.get(u.id) ?? null },
+      ]),
     );
   }
 

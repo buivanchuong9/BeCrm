@@ -902,6 +902,21 @@ describeDb('patient <-> clinic chat', () => {
       expect(detail.data).toMatchObject({ myRole: 'deputy', maxMembers: 100, maxDeputies: 3 });
       expect((await on(other, people.doctorA, 'remove', {})).status).toBe(403);
 
+      const png = await sharp({
+        create: { width: 8, height: 8, channels: 3, background: '#fff' },
+      })
+        .png()
+        .toBuffer();
+      const picture = (who: Actor) => {
+        const form = new FormData();
+        form.append('file', new Blob([new Uint8Array(png)]), 'a.png');
+        return call(who, 'POST', `${base}/avatar`, form);
+      };
+      expect((await picture(people.adminA)).status).toBe(404);
+      expect((await picture(other)).status).toBe(200);
+      expect((await picture(people.doctorA)).status).toBe(200);
+      expect((await call(other, 'GET', base)).data.avatarUrl).toContain('/content?');
+
       const dm = await on(other, people.doctorA, 'direct');
       expect(dm.status).toBe(200);
       expect((await on(people.doctorA, other, 'direct')).data.id).toBe(dm.data.id);
