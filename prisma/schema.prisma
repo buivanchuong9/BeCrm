@@ -3021,6 +3021,8 @@ model StaffGroup {
   /// Set for a one-to-one conversation: hospital code and the two user ids.
   directKey      String?  @unique @map("direct_key")
   avatarFileId   String?  @map("avatar_file_id") @db.Uuid
+  /// Set by the owner; the group is then gone for everyone.
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz
 
   members  StaffGroupMember[]
   messages StaffGroupMessage[]
@@ -3070,6 +3072,7 @@ model StaffGroupMessage {
 
   replyToId       String?   @map("reply_to_id") @db.Uuid
   pinnedAt        DateTime? @map("pinned_at") @db.Timestamptz
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
 
   group   StaffGroup          @relation(fields: [groupId], references: [id], onDelete: Cascade)
   fileName String? @map("file_name")

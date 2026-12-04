@@ -87,7 +87,7 @@ export class StaffChatService {
         groupId,
         userId: principal.userId,
         acceptedAt: accepted ? { not: null } : null,
-        group: { organizationId: { in: await this.clinicIds(principal) } },
+        group: { organizationId: { in: await this.clinicIds(principal) }, deletedAt: null },
       },
       include: { group: true },
     });
@@ -99,7 +99,10 @@ export class StaffChatService {
     const open = await this.clinics(principal);
     const clinicIds = open.map((o) => o.id);
     const mine = await this.prisma.staffGroupMember.findMany({
-      where: { userId: principal.userId, group: { organizationId: { in: clinicIds } } },
+      where: {
+        userId: principal.userId,
+        group: { organizationId: { in: clinicIds }, deletedAt: null },
+      },
       include: { group: true },
       orderBy: { group: { createdAt: 'desc' } },
     });
@@ -114,6 +117,7 @@ export class StaffChatService {
             groupId: m.groupId,
             seq: { gt: m.lastReadSeq },
             senderId: { not: principal.userId },
+            deletedAt: null,
           };
           const [unreadCount, mentions] = await Promise.all([
             this.prisma.staffGroupMessage.count({ where: unread }),
@@ -319,7 +323,7 @@ export class StaffChatService {
       where: { groupId_userId: { groupId, userId: principal.userId } },
       include: { group: true },
     });
-    if (!row) throw noGroup();
+    if (!row || row.group.deletedAt) throw noGroup();
     if (row.group.directKey) throw denied();
     await this.locked(groupId, async (tx) => {
       const gone = await tx.staffGroupMember.delete({
@@ -543,23 +547,29 @@ export class StaffChatService {
     const older = beforeSeq !== undefined;
     const size = older ? OLDER_PAGE : PAGE;
     const rows = await this.prisma.staffGroupMessage.findMany({
-      where: { groupId, seq: older ? { lt: beforeSeq } : { gt: afterSeq } },
+      where: { groupId, deletedAt: null, seq: older ? { lt: beforeSeq } : { gt: afterSeq } },
       orderBy: { seq: older ? 'desc' : 'asc' },
       take: size + 1,
     });
     const page = rows.slice(0, size);
     if (older) page.reverse();
+    // Every deleted id, so an open screen can drop messages it already has.
+    const deleted = await this.prisma.staffGroupMessage.findMany({
+      where: { groupId, deletedAt: { not: null } },
+      select: { id: true },
+    });
     return {
       data: {
         items: await this.present(principal, page),
         hasMore: rows.length > size,
+        deletedIds: deleted.map((m) => m.id),
         ...(delta
           ? {}
           : {
               pinned: await this.present(
                 principal,
                 await this.prisma.staffGroupMessage.findMany({
-                  where: { groupId, pinnedAt: { not: null } },
+                  where: { groupId, pinnedAt: { not: null }, deletedAt: null },
                   orderBy: { pinnedAt: 'desc' },
                   take: 20,
                 }),
@@ -586,7 +596,9 @@ export class StaffChatService {
     // Never quote a message from another group.
     if (
       replyToId &&
-      !(await this.prisma.staffGroupMessage.count({ where: { id: replyToId, groupId } }))
+      !(await this.prisma.staffGroupMessage.count({
+        where: { id: replyToId, groupId, deletedAt: null },
+      }))
     ) {
       throw new NotFoundAppError('Không tìm thấy tin nhắn được trả lời.');
     }
@@ -622,6 +634,7 @@ export class StaffChatService {
     }
     if (
       !row ||
+      row.deletedAt ||
       row.senderId !== principal.userId ||
       row.body !== body ||
       row.replyToId !== replyToId
@@ -686,7 +699,7 @@ export class StaffChatService {
       }
       await this.record(principal, group, 'chat.group.file.upload');
     }
-    if (!row || row.senderId !== principal.userId || !row.fileKey) {
+    if (!row || row.deletedAt || row.senderId !== principal.userId || !row.fileKey) {
       throw new ConflictAppError('CONFLICT', 'Mã tin nhắn này đã được dùng. Vui lòng gửi lại.');
     }
     await this.realtime.publish(channel(groupId), { type: 'changed', only: 'messages' });
@@ -697,7 +710,7 @@ export class StaffChatService {
   async readFile(principal: AuthenticatedPrincipal, groupId: string, messageId: string) {
     const { group } = await this.membership(principal, groupId);
     const row = await this.prisma.staffGroupMessage.findFirst({
-      where: { id: messageId, groupId, fileKey: { not: null } },
+      where: { id: messageId, groupId, fileKey: { not: null }, deletedAt: null },
     });
     if (!row?.fileKey) throw new NotFoundAppError('Không tìm thấy tệp.');
     const bytes = Buffer.from(await this.storage.readObjectBytes(row.fileKey));
@@ -713,12 +726,46 @@ export class StaffChatService {
   ) {
     await this.membership(principal, groupId);
     const { count } = await this.prisma.staffGroupMessage.updateMany({
-      where: { id: messageId, groupId },
+      where: { id: messageId, groupId, deletedAt: null },
       data: { pinnedAt: pinned ? new Date() : null },
     });
     if (!count) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
     await this.realtime.publish(channel(groupId), { type: 'changed' });
     return { data: { messageId, pinned } };
+  }
+
+  /** Only the sender; it disappears for every member and the row is kept. */
+  async removeMessage(principal: AuthenticatedPrincipal, groupId: string, messageId: string) {
+    const { group } = await this.membership(principal, groupId);
+    const row = await this.prisma.staffGroupMessage.findFirst({
+      where: { id: messageId, groupId },
+      select: { senderId: true, deletedAt: true },
+    });
+    if (!row) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
+    if (row.senderId !== principal.userId) {
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn chỉ xoá được tin nhắn của chính mình.');
+    }
+    if (!row.deletedAt) {
+      await this.prisma.staffGroupMessage.update({
+        where: { id: messageId },
+        data: { deletedAt: new Date(), pinnedAt: null },
+      });
+      await this.record(principal, group, 'chat.group.message.delete', { messageId });
+      await this.realtime.publish(channel(groupId), { type: 'changed' });
+    }
+    return { data: { ok: true } };
+  }
+
+  /** Owner only. A private conversation has no owner and cannot be deleted. */
+  async removeGroup(principal: AuthenticatedPrincipal, groupId: string) {
+    const { group, role } = await this.membership(principal, groupId);
+    if (group.directKey || role !== 'owner') {
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Chỉ trưởng nhóm xoá được nhóm.');
+    }
+    await this.prisma.staffGroup.update({ where: { id: groupId }, data: { deletedAt: new Date() } });
+    await this.record(principal, group, 'chat.group.delete');
+    await this.realtime.publish(channel(groupId), { type: 'changed' });
+    return { data: { ok: true } };
   }
 
   async read(principal: AuthenticatedPrincipal, groupId: string, lastReadSeq: number) {
@@ -761,7 +808,10 @@ export class StaffChatService {
     rows: Prisma.StaffGroupMessageGetPayload<object>[],
   ) {
     const quoted = await this.prisma.staffGroupMessage.findMany({
-      where: { id: { in: rows.flatMap((r) => (r.replyToId ? [r.replyToId] : [])) } },
+      where: {
+        id: { in: rows.flatMap((r) => (r.replyToId ? [r.replyToId] : [])) },
+        deletedAt: null,
+      },
     });
     const names = await this.names([
       ...rows.flatMap((r) => [r.senderId, ...r.mentionIds]),

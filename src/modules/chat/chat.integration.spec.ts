@@ -1251,6 +1251,63 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('deleting in staff groups', () => {
+    it('lets the sender delete a message and only the owner delete the group', async () => {
+      const group = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'Xoá',
+      });
+      const base = `/staff-groups/${group.data.id}`;
+      const other = people.otherDoctorA;
+      await call(people.doctorA, 'POST', `${base}/invitations`, { email: other.email });
+      await call(other, 'POST', `${base}/accept`);
+      const say = (who: Actor, body: string, extra: object = {}) =>
+        call(who, 'POST', `${base}/messages`, { body, clientMessageId: randomUUID(), ...extra });
+      const clientMessageId = randomUUID();
+      const secret = await say(people.doctorA, 'bỏ', { clientMessageId });
+      const reply = await say(other, 'ừ', { replyToId: secret.data.id });
+      await call(people.doctorA, 'POST', `${base}/messages/${secret.data.id}/pin`, {
+        pinned: true,
+      });
+      const url = `${base}/messages/${secret.data.id}`;
+
+      expect((await call(other, 'DELETE', url)).status).toBe(403);
+      expect((await call(people.adminA, 'DELETE', url)).status).toBe(404);
+      expect((await call(people.doctorA, 'DELETE', url)).status).toBe(200);
+      expect((await call(people.doctorA, 'DELETE', url)).status).toBe(200);
+
+      for (const query of ['afterSeq=0', `afterSeq=${reply.data.seq}&delta=true`]) {
+        const page = await call(other, 'GET', `${base}/messages?${query}`);
+        expect(page.data.deletedIds).toEqual([secret.data.id]);
+        expect(page.data.items.map((m: { id: string }) => m.id)).not.toContain(secret.data.id);
+        expect(page.data.pinned ?? []).toEqual([]);
+      }
+      const page = await call(other, 'GET', `${base}/messages?beforeSeq=2147483647`);
+      expect(page.data.items).toHaveLength(1);
+      expect(page.data.items[0].replyTo).toBeNull();
+      const unread = await call(other, 'GET', '/staff-groups');
+      expect(
+        unread.data.groups.find((g: { id: string }) => g.id === group.data.id).unreadCount,
+      ).toBe(0);
+      expect((await say(people.doctorA, 'bỏ', { clientMessageId })).status).toBe(409);
+      expect((await say(other, 'trích', { replyToId: secret.data.id })).status).toBe(404);
+
+      const dm = await call(other, 'POST', `${base}/members/${people.doctorA.id}/direct`);
+      expect((await call(other, 'DELETE', `/staff-groups/${dm.data.id}`)).status).toBe(403);
+      expect((await call(other, 'DELETE', base)).status).toBe(403);
+      expect((await call(people.doctorA, 'DELETE', base)).status).toBe(200);
+      for (const who of [people.doctorA, other]) {
+        expect((await call(who, 'GET', base)).status).toBe(404);
+        expect((await call(who, 'GET', `${base}/messages`)).status).toBe(404);
+        expect((await call(who, 'POST', `${base}/leave`)).status).toBe(404);
+        const list = await call(who, 'GET', '/staff-groups');
+        expect(list.data.groups.map((g: { id: string }) => g.id)).not.toContain(group.data.id);
+      }
+      // Soft delete: the rows are still there.
+      expect(await prisma.staffGroupMessage.count({ where: { groupId: group.data.id } })).toBe(2);
+    });
+  });
+
   describe('staff group roles and direct messages', () => {
     it('lets keys remove, ban and appoint, and members message privately', async () => {
       const group = await call(people.doctorA, 'POST', '/staff-groups', {

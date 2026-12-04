@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -231,6 +232,26 @@ export class StaffGroupsController {
     @Body() dto: GroupPinRequest,
   ) {
     return this.groups.pin(principal, id, messageId, dto.pinned);
+  }
+
+  @Delete(':groupId/messages/:messageId')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle(CHAT_SEND_LIMIT)
+  @ApiOperation({ summary: '[v2.9.9 NEW] Người gửi xoá tin của mình (mất với mọi thành viên)' })
+  removeMessage(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+  ) {
+    return this.groups.removeMessage(principal, id, messageId);
+  }
+
+  @Delete(':groupId')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.9 NEW] Trưởng nhóm xoá nhóm' })
+  removeGroup(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
+    return this.groups.removeGroup(principal, id);
   }
 
   @Post(':groupId/files')
