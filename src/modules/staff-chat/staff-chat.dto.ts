@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsInt,
   IsOptional,
@@ -48,6 +49,17 @@ export class GroupMessageRequest {
   @ArrayUnique()
   @IsUUID(undefined, { each: true })
   mentionIds?: string[];
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  replyToId?: string;
+}
+
+export class GroupPinRequest {
+  @ApiProperty()
+  @IsBoolean()
+  pinned!: boolean;
 }
 
 export class GroupMessagesQuery {

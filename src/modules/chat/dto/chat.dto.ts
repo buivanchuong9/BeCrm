@@ -110,3 +110,9 @@ export class TransferConversationRequest {
   @IsUUID()
   staffUserId!: string;
 }
+
+export class PinRequest {
+  @ApiProperty()
+  @IsBoolean()
+  pinned!: boolean;
+}

@@ -67,6 +67,14 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       [
         'Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.',
         '',
+        '## Release 2.9.7',
+        '- **NEW** `GET /api/v1/chat/unread`; `POST .../messages/{messageId}/pin` ở chat bệnh nhân và `staff-groups`.',
+        '- **CHANGED** `GET .../messages` trả thêm `pinned`; gửi tin nhóm nhận `replyToId`, mỗi tin nhóm có `replyTo`.',
+        '',
+        '## Release 2.9.6',
+        '- **NEW** `GET /api/v1/staff-groups/{groupId}/candidates`: danh sách đồng nghiệp để mời, kèm `avatarUrl`.',
+        '- **CHANGED** Chat nhóm coi các tổ chức có mã chỉ khác chữ hoa/thường là một bệnh viện; thành viên nhóm có thêm `avatarUrl`.',
+        '',
         '## Release 2.9.5',
         '',
         '- **NEW** Chat nhóm nội bộ cho nhân viên: tag `staff-groups`, đường dẫn `/api/v1/staff-groups`.',
@@ -109,7 +117,16 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   document.components.schemas ??= {};
   document.components.schemas.ApiErrorResponse = {
     type: 'object',
-    required: ['success', 'statusCode', 'code', 'message', 'errors', 'requestId', 'timestamp', 'path'],
+    required: [
+      'success',
+      'statusCode',
+      'code',
+      'message',
+      'errors',
+      'requestId',
+      'timestamp',
+      'path',
+    ],
     properties: {
       success: { type: 'boolean', enum: [false] },
       statusCode: { type: 'integer', description: 'HTTP status thực tế của phản hồi.' },

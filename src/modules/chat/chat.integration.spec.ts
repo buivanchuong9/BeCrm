@@ -852,6 +852,86 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('staff groups across the two spellings of one hospital', () => {
+    it('lists and admits a colleague of the twin organisation, never another hospital', async () => {
+      const { code } = await prisma.organization.findUniqueOrThrow({ where: { id: orgA } });
+      const twin = await prisma.organization.create({
+        data: { code: code.toLowerCase(), name: code },
+      });
+      const director = await actor('super_administrator', twin.id, 'admin');
+      const created = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'Hai mã',
+      });
+      const base = `/staff-groups/${created.data.id}`;
+      const candidates = await call(people.doctorA, 'GET', `${base}/candidates`);
+      const ids = candidates.data.map((c: { id: string }) => c.id);
+      expect(ids).toContain(director.id);
+      expect(ids).toContain(people.otherDoctorA.id);
+      for (const outsider of [people.doctorA, people.doctorB, people.patientA, people.receptionA]) {
+        expect(ids).not.toContain(outsider.id);
+      }
+      const invited = await call(people.doctorA, 'POST', `${base}/invitations`, {
+        email: director.email,
+      });
+      expect(invited.status).toBe(201);
+      expect((await call(director, 'GET', `${base}/candidates`)).status).toBe(404);
+      expect((await call(director, 'POST', `${base}/accept`)).status).toBe(200);
+      expect((await call(director, 'GET', `${base}/messages`)).status).toBe(200);
+      expect((await call(director, 'GET', '/staff-groups')).data.clinics).toHaveLength(1);
+      expect((await call(people.doctorB, 'GET', `${base}/candidates`)).status).toBe(404);
+    });
+  });
+
+  describe('pins, group replies and the unread badge', () => {
+    const pin = (who: Actor, message: string, pinned = true) =>
+      call(who, 'POST', `/chat/conversations/${conversationA}/messages/${message}/pin`, { pinned });
+
+    it('shares pins inside a conversation only, and counts unread until read', async () => {
+      const sent = await send(people.patientA, conversationA);
+      expect((await call(people.doctorA, 'GET', '/chat/unread')).data.count).toBeGreaterThan(0);
+      await call(people.doctorA, 'POST', `/chat/conversations/${conversationA}/read`, {
+        lastReadSeq: sent.data.seq,
+      });
+      expect((await call(people.doctorA, 'GET', '/chat/unread')).data.count).toBe(0);
+      expect((await pin(people.patientB, sent.data.id)).status).toBe(404);
+      expect((await pin(people.superAdmin, sent.data.id)).status).toBe(403);
+      expect((await call(people.superAdmin, 'GET', '/chat/unread')).status).toBe(403);
+      expect((await pin(people.doctorA, sent.data.id)).status).toBe(200);
+      const url = `/chat/conversations/${conversationA}/messages?afterSeq=0&limit=100`;
+      const ids = async () =>
+        (await call(people.patientA, 'GET', url)).data.pinned.map((p: { id: string }) => p.id);
+      expect(await ids()).toContain(sent.data.id);
+      await pin(people.patientA, sent.data.id, false);
+      expect(await ids()).not.toContain(sent.data.id);
+    });
+
+    it('quotes and pins only messages of the same group', async () => {
+      const group = async () =>
+        `/staff-groups/${
+          (await call(people.doctorA, 'POST', '/staff-groups', { organizationId: orgA, name: 'G' }))
+            .data.id
+        }`;
+      const [one, two] = [await group(), await group()];
+      const say = (base: string, extra = {}) =>
+        call(people.doctorA, 'POST', `${base}/messages`, {
+          body: 'gốc',
+          clientMessageId: randomUUID(),
+          ...extra,
+        });
+      const first = await say(one);
+      expect((await say(one, { replyToId: first.data.id })).data.replyTo.excerpt).toBe('gốc');
+      expect((await say(two, { replyToId: first.data.id })).status).toBe(404);
+      const body = { pinned: true };
+      const at = (base: string) => `${base}/messages/${first.data.id}/pin`;
+      expect((await call(people.doctorA, 'POST', at(two), body)).status).toBe(404);
+      expect((await call(people.otherDoctorA, 'POST', at(one), body)).status).toBe(404);
+      expect((await call(people.doctorA, 'POST', at(one), body)).status).toBe(200);
+      const page = await call(people.doctorA, 'GET', `${one}/messages`);
+      expect(page.data.pinned.map((p: { id: string }) => p.id)).toEqual([first.data.id]);
+    });
+  });
+
   describe('realtime', () => {
     async function listen(who: Actor, conversation: string) {
       const abort = new AbortController();

@@ -2930,6 +2930,7 @@ model ChatMessage {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
   replyToId       String?   @map("reply_to_id") @db.Uuid
+  pinnedAt        DateTime? @map("pinned_at") @db.Timestamptz
 
   conversation ChatConversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   attachments  ChatAttachment[]
@@ -3035,7 +3036,12 @@ model StaffGroupMessage {
   clientMessageId String   @map("client_message_id") @db.Uuid
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  group StaffGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  replyToId       String?   @map("reply_to_id") @db.Uuid
+  pinnedAt        DateTime? @map("pinned_at") @db.Timestamptz
+
+  group   StaffGroup          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  replyTo StaffGroupMessage?  @relation("GroupReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies StaffGroupMessage[] @relation("GroupReply")
 
   @@unique([groupId, seq])
   @@unique([groupId, clientMessageId])

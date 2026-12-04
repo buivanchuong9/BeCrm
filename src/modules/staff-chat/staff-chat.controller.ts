@@ -20,6 +20,7 @@ import {
   CreateGroupRequest,
   GroupMessageRequest,
   GroupMessagesQuery,
+  GroupPinRequest,
   GroupReadRequest,
   InviteRequest,
 } from './staff-chat.dto';
@@ -53,6 +54,12 @@ export class StaffGroupsController {
   @ApiOperation({ summary: `${tag}Thành viên của nhóm` })
   detail(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
     return this.groups.detail(principal, id);
+  }
+
+  @Get(':groupId/candidates')
+  @ApiOperation({ summary: '[v2.9.6 NEW] Đồng nghiệp có thể mời, kèm ảnh đại diện' })
+  candidates(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
+    return this.groups.candidates(principal, id);
   }
 
   @Post(':groupId/invitations')
@@ -101,6 +108,20 @@ export class StaffGroupsController {
     @Body() dto: GroupMessageRequest,
   ) {
     return this.groups.send(principal, id, dto);
+  }
+
+  @Post(':groupId/messages/:messageId/pin')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.7 NEW] Ghim hoặc bỏ ghim tin trong nhóm' })
+  pin(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Body() dto: GroupPinRequest,
+  ) {
+    return this.groups.pin(principal, id, messageId, dto.pinned);
   }
 
   @Post(':groupId/read')

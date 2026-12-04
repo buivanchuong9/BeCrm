@@ -76,6 +76,7 @@ export class ChatMessagesService {
         items: await this.present(principal, page),
         // All of them: a reaction can land on a message the client already holds.
         reactions: await this.reactions(principal, conversationId),
+        pinned: await this.pinned(conversationId),
         hasMore: rows.length > query.limit,
         status: conversation.status,
         lastSeq: conversation.lastSeq,
@@ -310,6 +311,67 @@ export class ChatMessagesService {
     }
     await this.realtime.publish(conversationId, { type: 'changed' });
     return { data: { messageId, emoji } };
+  }
+
+  /** Either side may pin; everyone in the conversation sees the same pins. */
+  async pin(
+    principal: AuthenticatedPrincipal,
+    conversationId: string,
+    messageId: string,
+    pinned: boolean,
+  ) {
+    await this.access.loadVisible(principal, conversationId);
+    const { count } = await this.prisma.chatMessage.updateMany({
+      where: { id: messageId, conversationId, deletedAt: null },
+      data: { pinnedAt: pinned ? new Date() : null },
+    });
+    if (!count) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
+    await this.realtime.publish(conversationId, { type: 'changed' });
+    return { data: { messageId, pinned } };
+  }
+
+  /** Unread messages across every conversation the caller may see (menu badge). */
+  async unreadTotal(principal: AuthenticatedPrincipal) {
+    const rows = await this.prisma.chatConversation.findMany({
+      where: {
+        AND: [
+          this.access.scope(principal),
+          { messages: { some: { senderId: { not: principal.userId }, deletedAt: null } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (rows.length === 0) return { data: { count: 0 } };
+    const [{ unread }] = await this.prisma.$queryRaw<Array<{ unread: number }>>`
+      SELECT COUNT(*)::int AS unread
+      FROM messages m
+      LEFT JOIN conversation_participants p
+        ON p.conversation_id = m.conversation_id AND p.user_id = ${principal.userId}::uuid
+      WHERE m.conversation_id IN (${Prisma.join(rows.map((r) => Prisma.sql`${r.id}::uuid`))})
+        AND m.sender_id <> ${principal.userId}::uuid
+        AND m.deleted_at IS NULL
+        AND m.seq > COALESCE(p.last_read_seq, 0)`;
+    return { data: { count: unread } };
+  }
+
+  private async pinned(conversationId: string) {
+    const rows = await this.prisma.chatMessage.findMany({
+      where: { conversationId, pinnedAt: { not: null }, deletedAt: null },
+      orderBy: { pinnedAt: 'desc' },
+      take: 20,
+    });
+    const staff = await this.prisma.user.findMany({
+      where: { id: { in: rows.filter((r) => r.senderRole !== 'patient').map((r) => r.senderId) } },
+      select: { id: true, displayName: true },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      seq: r.seq,
+      senderRole: r.senderRole,
+      senderName: staff.find((u) => u.id === r.senderId)?.displayName ?? null,
+      excerpt: r.body.slice(0, 140),
+      attachmentCount: r.attachmentCount,
+    }));
   }
 
   private async reactions(principal: AuthenticatedPrincipal, conversationId: string) {
