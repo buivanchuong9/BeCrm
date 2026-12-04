@@ -1,5 +1,5 @@
 import { DemoModeAuditInterceptor } from './core/security/demo-mode-audit.interceptor';
-import { Module } from '@nestjs/common';
+import { ExecutionContext, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -12,6 +12,7 @@ import { buildConfiguration, AppConfiguration } from './core/configuration/confi
 
 import { PrismaModule } from './core/database/prisma.module';
 import { RedisModule } from './core/cache/redis.module';
+import { LOAD_TEST_HEADER, LoadTestService } from './core/metrics/load-test.service';
 import { LoadMetricsModule } from './core/metrics/load-metrics.module';
 
 import { AuditModule } from './core/audit/audit.module';
@@ -96,10 +97,15 @@ import { StaffChatModule } from './modules/staff-chat/staff-chat.module';
     }),
     ScheduleModule.forRoot(),
     ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService<AppConfiguration, true>) => {
+      inject: [ConfigService, LoadTestService],
+      useFactory: (config: ConfigService<AppConfiguration, true>, loadTest: LoadTestService) => {
         const rateLimit = config.get('rateLimit', { infer: true });
-        return { throttlers: [{ ttl: rateLimit.ttlMs, limit: rateLimit.max }] };
+        return {
+          throttlers: [{ ttl: rateLimit.ttlMs, limit: rateLimit.max }],
+          // Only the self-test's own requests, only while it runs.
+          skipIf: (context: ExecutionContext) =>
+            loadTest.isOwnRequest(context.switchToHttp().getRequest().headers[LOAD_TEST_HEADER]),
+        };
       },
     }),
     BullModule.forRootAsync({

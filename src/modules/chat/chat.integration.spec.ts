@@ -871,19 +871,15 @@ describeDb('patient <-> clinic chat', () => {
   });
 
   describe('replying without claiming', () => {
-    it('lets staff with access answer at once and makes the first one responsible', async () => {
+    it('lets only the assignee answer', async () => {
       await prisma.chatConversation.update({
         where: { id: conversationA },
-        data: { assignedStaffId: null, status: 'waiting_staff' },
+        data: { assignedStaffId: null, status: 'open' },
       });
-      const outsider = await send(people.otherDoctorA, conversationA);
-      expect(outsider.status).toBe(404);
+      expect((await send(people.doctorA, conversationA)).status).toBe(403);
+      await call(people.doctorA, 'POST', `/chat/conversations/${conversationA}/claim`);
       expect((await send(people.doctorA, conversationA)).status).toBe(201);
-      expect((await send(people.adminA, conversationA)).status).toBe(201);
-      const row = await prisma.chatConversation.findUniqueOrThrow({
-        where: { id: conversationA },
-      });
-      expect(row.assignedStaffId).toBe(people.doctorA.id);
+      expect((await send(people.adminA, conversationA)).status).toBe(403);
     });
   });
 
@@ -1076,6 +1072,156 @@ describeDb('patient <-> clinic chat', () => {
       expect(result.data.redis.ok).toBe(true);
       // Route templates only, never the ids that were asked for.
       expect(JSON.stringify(result.data.topRoutes)).not.toContain(conversationA);
+    });
+  });
+
+  describe('self load test', () => {
+    it('runs for the super administrator only, past the rate limit, and reports', async () => {
+      const refused = await call(people.adminA, 'POST', '/owner/system-load/test', {
+        secondsPerStep: 5,
+      });
+      expect(refused.status).toBe(403);
+      const started = await call(people.superAdmin, 'POST', '/owner/system-load/test', {
+        secondsPerStep: 5,
+      });
+      expect(started.status).toBe(200);
+      const again = await call(people.superAdmin, 'POST', '/owner/system-load/test', {
+        secondsPerStep: 5,
+      });
+      expect(again.status).toBe(409);
+      await new Promise((resolve) => setTimeout(resolve, 7_000));
+      const { data } = await call(people.superAdmin, 'GET', '/owner/system-load');
+      expect(data.test.steps[0]).toMatchObject({ users: 5, failed: 0, successPercent: 100 });
+      const stopped = await call(people.superAdmin, 'POST', '/owner/system-load/test/stop');
+      expect(stopped.data.running).toBe(false);
+    });
+  });
+
+  describe('appointment conversations: doctor, expiry and deleting', () => {
+    const start = (appointmentId: string) =>
+      call(people.patientA, 'POST', '/chat/my/conversations', {
+        organizationId: orgA,
+        appointmentId,
+      });
+    // Later tests must not see these: they would change who may read and what is unread.
+    const made: string[] = [];
+    afterEach(async () => {
+      const where = { appointmentId: { in: made } };
+      await prisma.chatConversation.deleteMany({ where });
+      await prisma.appointment.deleteMany({ where: { id: { in: made.splice(0) } } });
+    });
+
+    async function appointment(startAt: Date) {
+      const base = await prisma.appointment.findFirstOrThrow({
+        where: { patient: { userId: people.patientA.id } },
+      });
+      const { id: _id, createdAt: _c, updatedAt: _u, ...copy } = base;
+      const created = await prisma.appointment.create({
+        data: { ...copy, startAt, endAt: new Date(startAt.getTime() + 3_600_000) },
+      });
+      made.push(created.id);
+      return created;
+    }
+    const messages = (who: Actor, id: string) =>
+      call(who, 'GET', `/chat/conversations/${id}/messages`);
+
+    it('gives it to the doctor, follows a change, and closes after the appointment', async () => {
+      const upcoming = await appointment(new Date(Date.now() + 20 * 86_400_000));
+      const created = await start(upcoming.id);
+      const id = created.data.id;
+      expect(created.data.assignedStaff.id).toBe(people.doctorA.id);
+      await prisma.appointment.update({
+        where: { id: upcoming.id },
+        data: { doctorId: people.otherDoctorA.id },
+      });
+      expect(
+        (await call(people.patientA, 'GET', `/chat/conversations/${id}`)).data.assignedStaff.id,
+      ).toBe(people.otherDoctorA.id);
+      expect((await send(people.doctorA, id)).status).toBe(403);
+      expect((await send(people.otherDoctorA, id)).status).toBe(201);
+
+      await prisma.appointment.update({
+        where: { id: upcoming.id },
+        data: {
+          startAt: new Date(Date.now() - 3 * 3_600_000),
+          endAt: new Date(Date.now() - 2.5 * 3_600_000),
+        },
+      });
+      for (const who of [people.patientA, people.otherDoctorA]) {
+        const refused = await send(who, id);
+        expect([refused.status, refused.code]).toEqual([409, 'CHAT_CONVERSATION_CLOSED']);
+        expect(
+          (
+            await upload(
+              who,
+              id,
+              await sharp({ create: { width: 5, height: 5, channels: 3, background: '#000' } })
+                .jpeg()
+                .toBuffer(),
+            )
+          ).status,
+        ).toBe(409);
+      }
+      expect((await start(upcoming.id)).data).toMatchObject({ id, status: 'closed' });
+      const closed = await call(people.adminA, 'GET', '/chat/inbox?status=closed');
+      expect(closed.data.items.map((i: { id: string }) => i.id)).toContain(id);
+      const past = await appointment(new Date(Date.now() - 5 * 3_600_000));
+      expect((await start(past.id)).status).toBe(409);
+    });
+
+    it('deletes a message for both sides, and a conversation for one side only', async () => {
+      const next = await appointment(new Date(Date.now() + 30 * 86_400_000));
+      const id = (await start(next.id)).data.id;
+      const base = `/chat/conversations/${id}`;
+      const first = (await send(people.patientA, id, { body: 'first' })).data;
+      const reply = (await send(people.doctorA, id, { body: 'reply', replyToId: first.id })).data;
+      expect((await call(people.doctorA, 'DELETE', `${base}/messages/${first.id}`)).status).toBe(
+        403,
+      );
+      expect((await call(people.patientB, 'DELETE', `${base}/messages/${first.id}`)).status).toBe(
+        404,
+      );
+      await call(people.patientA, 'POST', `${base}/messages/${first.id}/pin`, { pinned: true });
+      expect((await call(people.patientA, 'DELETE', `${base}/messages/${first.id}`)).status).toBe(
+        200,
+      );
+      for (const who of [people.patientA, people.doctorA]) {
+        const { data } = await messages(who, id);
+        expect(data.items.map((m: { id: string }) => m.id)).toEqual([reply.id]);
+        expect(data.items[0].replyTo).toBeNull();
+        expect(data.pinned).toEqual([]);
+        expect(data.deletedIds).toEqual([first.id]);
+      }
+
+      const listed = async (who: Actor) => {
+        const result = await call(
+          who,
+          'GET',
+          who.portal === 'user' ? '/chat/my/conversations' : '/chat/inbox?limit=100',
+        );
+        const items = who.portal === 'user' ? result.data : result.data.items;
+        return items.find((i: { id: string }) => i.id === id);
+      };
+      expect((await call(people.patientA, 'DELETE', base)).status).toBe(200);
+      expect(await listed(people.patientA)).toBeUndefined();
+      expect(await listed(people.doctorA)).toBeDefined();
+      expect((await messages(people.doctorA, id)).data.items).toHaveLength(1);
+
+      // Opening the appointment again shows it, without what came before.
+      expect((await start(next.id)).data.id).toBe(id);
+      expect(await listed(people.patientA)).toMatchObject({
+        unreadCount: 0,
+        lastMessagePreview: null,
+      });
+      expect((await messages(people.patientA, id)).data.items).toEqual([]);
+
+      // The clinic deletes; a new message brings it back with only what is new.
+      expect((await call(people.doctorA, 'DELETE', base)).status).toBe(200);
+      expect(await listed(people.doctorA)).toBeUndefined();
+      await send(people.patientA, id, { body: 'again' });
+      expect(await listed(people.doctorA)).toMatchObject({ unreadCount: 1 });
+      const seen = (await messages(people.doctorA, id)).data.items;
+      expect(seen.map((m: { body: string }) => m.body)).toEqual(['again']);
     });
   });
 

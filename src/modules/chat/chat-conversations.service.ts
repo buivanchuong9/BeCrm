@@ -20,6 +20,7 @@ import {
   ChatAccessService,
 } from './chat-access.service';
 import { ChatRealtimeService } from './chat-realtime.service';
+import { clearedColumn, expiredError, expiryCutoff, isExpired } from './chat-rules';
 import { ChatRequestContext } from './chat.types';
 import { ListInboxQuery, StartConversationRequest } from './dto/chat.dto';
 
@@ -37,6 +38,7 @@ const SUMMARY_INCLUDE = {
     },
   },
   organization: { select: { id: true, name: true } },
+  appointment: { select: { startAt: true } },
   assignedStaff: { select: { id: true, displayName: true, avatarFileId: true } },
 } satisfies Prisma.ChatConversationInclude;
 
@@ -70,13 +72,13 @@ export class ChatConversationsService {
   async listMine(principal: AuthenticatedPrincipal) {
     this.access.assertPortal(principal, 'user');
     const rows = await this.prisma.chatConversation.findMany({
-      where: this.access.scope(principal),
+      where: { AND: [this.access.scope(principal), { patientHidden: false }] },
       include: SUMMARY_INCLUDE,
       orderBy: { lastMessageAt: 'desc' },
     });
     const ids = rows.map((row) => row.id);
-    const unread = await this.unreadCounts(principal.userId, ids);
-    const previews = await this.lastMessagePreviews(ids);
+    const unread = await this.unreadCounts(principal, ids);
+    const previews = await this.lastMessagePreviews(principal, ids);
     const avatars = await this.peopleAvatars(rows);
     return { data: rows.map((row) => this.toSummary(row, unread, previews, avatars, principal)) };
   }
@@ -93,18 +95,35 @@ export class ChatConversationsService {
       AND: [{ organizationId, appointmentId: appointmentId ?? null }, this.access.scope(principal)],
     };
     const existing = await this.prisma.chatConversation.findFirst({ where: mine });
-    if (existing) return this.detail(principal, existing.id);
+    if (existing) {
+      // Opening it again brings back a conversation the patient had deleted.
+      if (existing.patientHidden) {
+        await this.prisma.chatConversation.update({
+          where: { id: existing.id },
+          data: { patientHidden: false },
+        });
+      }
+      return this.detail(principal, existing.id);
+    }
 
     // Someone else's appointment looks exactly like one that does not exist.
     const appointment = appointmentId
       ? await this.prisma.appointment.findFirst({
           where: { id: appointmentId, organizationId, patient: { userId: principal.userId } },
-          select: { id: true, clinicLocationId: true, encounter: { select: { id: true } } },
+          select: {
+            id: true,
+            clinicLocationId: true,
+            doctorId: true,
+            startAt: true,
+            encounter: { select: { id: true } },
+          },
         })
       : null;
     if (appointmentId && !appointment) {
       throw new NotFoundAppError('Không tìm thấy lịch hẹn.', 'APPOINTMENT_NOT_FOUND');
     }
+
+    if (isExpired(appointment)) throw expiredError();
 
     const relationship = await this.careRelationship(principal.userId);
     if (!relationship || relationship.organizationId !== organizationId) {
@@ -123,6 +142,8 @@ export class ChatConversationsService {
               ? appointment.clinicLocationId
               : relationship.clinicLocationId,
             appointmentId: appointment?.id ?? null,
+            // The appointment's doctor answers it.
+            assignedStaffId: appointment?.doctorId ?? null,
             encounterId: appointment
               ? (appointment.encounter?.id ?? null)
               : relationship.encounterId,
@@ -174,8 +195,16 @@ export class ChatConversationsService {
 
   async inbox(principal: AuthenticatedPrincipal, query: ListInboxQuery) {
     this.access.assertPortal(principal, 'admin');
-    const filters: Prisma.ChatConversationWhereInput[] = [this.access.scope(principal)];
-    if (query.status) filters.push({ status: query.status });
+    const filters: Prisma.ChatConversationWhereInput[] = [
+      this.access.scope(principal),
+      { clinicHidden: false },
+    ];
+    // An expired appointment's conversation counts as closed, whatever is stored.
+    const expired: Prisma.ChatConversationWhereInput = {
+      appointment: { is: { startAt: { lt: expiryCutoff() } } },
+    };
+    if (query.status === 'closed') filters.push({ OR: [{ status: 'closed' }, expired] });
+    else if (query.status) filters.push({ status: query.status }, { NOT: expired });
     if (query.unread !== undefined) {
       const ids = await this.unreadConversationIds(principal);
       filters.push({ id: query.unread ? { in: ids } : { notIn: ids } });
@@ -204,8 +233,8 @@ export class ChatConversationsService {
     });
     const page = toCursorPage(rows, query.limit, (row) => row.lastMessageAt.toISOString());
     const ids = page.data.map((row) => row.id);
-    const unread = await this.unreadCounts(principal.userId, ids);
-    const previews = await this.lastMessagePreviews(ids);
+    const unread = await this.unreadCounts(principal, ids);
+    const previews = await this.lastMessagePreviews(principal, ids);
     const avatars = await this.peopleAvatars(page.data);
     return {
       data: {
@@ -288,6 +317,13 @@ export class ChatConversationsService {
     this.access.assertPortal(principal, 'admin');
     const conversation = await this.access.loadVisible(principal, id);
     this.assertManages(principal, conversation);
+    if (!closed && conversation.appointmentId) {
+      const appointment = await this.prisma.appointment.findUnique({
+        where: { id: conversation.appointmentId },
+        select: { startAt: true },
+      });
+      if (isExpired(appointment)) throw expiredError();
+    }
     if ((conversation.status === 'closed') === closed) {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
@@ -314,6 +350,31 @@ export class ChatConversationsService {
     });
     await this.realtime.publish(id, { type: 'changed' });
     return this.detail(principal, id);
+  }
+
+  /** Hides the conversation from the caller's side only. Nothing is erased. */
+  async remove(principal: AuthenticatedPrincipal, id: string, context: ChatRequestContext) {
+    const conversation = await this.access.loadVisible(principal, id);
+    const patient = principal.portal === 'user';
+    if (!patient) this.assertManages(principal, conversation);
+    await this.prisma.$transaction(async (tx) => {
+      // Read under the row lock: a message arriving meanwhile is not swallowed.
+      const { lastSeq } = await tx.chatConversation.update({
+        where: { id },
+        data: patient ? { patientHidden: true } : { clinicHidden: true },
+        select: { lastSeq: true },
+      });
+      await tx.chatConversation.update({
+        where: { id },
+        data: patient ? { patientClearedSeq: lastSeq } : { clinicClearedSeq: lastSeq },
+      });
+      await this.record(principal, conversation, 'chat.conversation.delete', context, tx, {
+        side: patient ? 'patient' : 'clinic',
+        throughSeq: lastSeq,
+      });
+    });
+    await this.realtime.publish(id, { type: 'changed' });
+    return { data: { id } };
   }
 
   /** The assignee runs the conversation; a medical administrator may step in. */
@@ -365,8 +426,8 @@ export class ChatConversationsService {
       include: SUMMARY_INCLUDE,
     });
     if (!row) throw new NotFoundAppError('Không tìm thấy hội thoại.');
-    const unread = await this.unreadCounts(principal.userId, [row.id]);
-    const previews = await this.lastMessagePreviews([row.id]);
+    const unread = await this.unreadCounts(principal, [row.id]);
+    const previews = await this.lastMessagePreviews(principal, [row.id]);
     const avatars = await this.peopleAvatars([row]);
     const summary = this.toSummary(row, unread, previews, avatars, principal);
     const manages =
@@ -420,7 +481,7 @@ export class ChatConversationsService {
   ) {
     const base = {
       id: row.id,
-      status: row.status,
+      status: isExpired(row.appointment) ? ('closed' as const) : row.status,
       lastSeq: row.lastSeq,
       lastMessageAt: row.lastMessageAt.toISOString(),
       unreadCount: unread.get(row.id) ?? 0,
@@ -452,27 +513,37 @@ export class ChatConversationsService {
   }
 
   /** The newest message that was not removed, shortened, per conversation. */
-  private async lastMessagePreviews(ids: string[]): Promise<Map<string, string>> {
+  private async lastMessagePreviews(
+    principal: AuthenticatedPrincipal,
+    ids: string[],
+  ): Promise<Map<string, string>> {
     if (ids.length === 0) return new Map();
     const rows = await this.prisma.$queryRaw<Array<{ id: string; body: string }>>`
-      SELECT DISTINCT ON (conversation_id) conversation_id AS id, LEFT(body, ${PREVIEW_LENGTH}::int) AS body
-      FROM messages
-      WHERE conversation_id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
-        AND deleted_at IS NULL
-      ORDER BY conversation_id, seq DESC`;
+      SELECT DISTINCT ON (m.conversation_id) m.conversation_id AS id, LEFT(m.body, ${PREVIEW_LENGTH}::int) AS body
+      FROM messages m
+      JOIN conversations c ON c.id = m.conversation_id
+      WHERE m.conversation_id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
+        AND m.deleted_at IS NULL
+        AND m.seq > ${clearedColumn(principal)}
+      ORDER BY m.conversation_id, m.seq DESC`;
     // Only a message with attachments may have an empty body.
     return new Map(rows.map((row) => [row.id, row.body || 'Đã gửi tệp đính kèm']));
   }
 
   /** Messages from someone else past the caller's read position, per conversation. */
-  private async unreadCounts(userId: string, ids: string[]): Promise<Map<string, number>> {
+  private async unreadCounts(
+    principal: AuthenticatedPrincipal,
+    ids: string[],
+  ): Promise<Map<string, number>> {
     if (ids.length === 0) return new Map();
+    const { userId } = principal;
     const rows = await this.prisma.$queryRaw<Array<{ id: string; unread: number }>>`
       SELECT m.conversation_id AS id, COUNT(*)::int AS unread
       FROM messages m
+      JOIN conversations c ON c.id = m.conversation_id
       LEFT JOIN conversation_participants p
         ON p.conversation_id = m.conversation_id AND p.user_id = ${userId}::uuid
-      WHERE m.conversation_id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
+      WHERE m.seq > ${clearedColumn(principal)} AND m.conversation_id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
         AND m.sender_id <> ${userId}::uuid
         AND m.deleted_at IS NULL
         AND m.seq > COALESCE(p.last_read_seq, 0)
@@ -490,7 +561,7 @@ export class ChatConversationsService {
       JOIN conversations c ON c.id = m.conversation_id
       LEFT JOIN conversation_participants p
         ON p.conversation_id = m.conversation_id AND p.user_id = ${userId}::uuid
-      WHERE c.organization_id IN (${Prisma.join(organizations.map((id) => Prisma.sql`${id}::uuid`))})
+      WHERE m.seq > c.clinic_cleared_seq AND c.organization_id IN (${Prisma.join(organizations.map((id) => Prisma.sql`${id}::uuid`))})
         AND m.sender_id <> ${userId}::uuid
         AND m.deleted_at IS NULL
         AND m.seq > COALESCE(p.last_read_seq, 0)`;

@@ -197,6 +197,31 @@ export class ChatController {
     return this.conversations.detail(principal, id);
   }
 
+  @Delete('conversations/:conversationId/messages/:messageId')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle(CHAT_SEND_LIMIT)
+  @ApiOperation({ summary: '[v2.9.9 NEW] Người gửi xoá tin của mình (mất ở cả hai phía)' })
+  removeMessage(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('conversationId', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Req() req: Request,
+  ) {
+    return this.messages.remove(principal, id, messageId, contextOf(req));
+  }
+
+  @Delete('conversations/:conversationId')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.9 NEW] Xoá cuộc trò chuyện ở phía người gọi' })
+  removeConversation(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('conversationId', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    return this.conversations.remove(principal, id, contextOf(req));
+  }
+
   @Get('conversations/:conversationId/messages')
   @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({

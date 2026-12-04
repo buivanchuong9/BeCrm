@@ -6,6 +6,7 @@ import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
 import {
   ConflictAppError,
+  ForbiddenAppError,
   NotFoundAppError,
   ValidationAppError,
 } from '../../core/errors/app-error';
@@ -13,6 +14,7 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { ChatAccessService } from './chat-access.service';
 import { detectDocument, documentName } from './chat-document';
+import { clearedSeq, expiredError, isExpired } from './chat-rules';
 import { processChatImage, STORED_MIME } from './chat-image';
 import { ChatRequestContext } from './chat.types';
 
@@ -41,7 +43,20 @@ export class ChatAttachmentsService {
     context: ChatRequestContext,
   ) {
     const conversation = await this.access.loadVisible(principal, conversationId);
-    // Same rule as sending text: nobody has to claim the conversation first.
+    // Same rules as sending text.
+    if (conversation.appointmentId) {
+      const appointment = await this.prisma.appointment.findUnique({
+        where: { id: conversation.appointmentId },
+        select: { startAt: true },
+      });
+      if (isExpired(appointment)) throw expiredError();
+    }
+    if (principal.portal === 'admin' && conversation.assignedStaffId !== principal.userId) {
+      throw new ForbiddenAppError(
+        'AUTH_FORBIDDEN',
+        'Chỉ người đang phụ trách hội thoại được trả lời.',
+      );
+    }
     if (principal.portal === 'admin' && conversation.status === 'closed') {
       throw new ConflictAppError(
         'CHAT_CONVERSATION_CLOSED',
@@ -115,6 +130,17 @@ export class ChatAttachmentsService {
     context: ChatRequestContext,
   ): Promise<{ bytes: Buffer; mime: string; fileName: string | null }> {
     const { attachment, conversation } = await this.load(principal, attachmentId);
+    // A file goes with its message: deleted, or deleted with this side's history.
+    if (attachment.messageId) {
+      const visible = await this.prisma.chatMessage.count({
+        where: {
+          id: attachment.messageId,
+          deletedAt: null,
+          seq: { gt: clearedSeq(conversation, principal.portal) },
+        },
+      });
+      if (!visible) throw new NotFoundAppError(NOT_FOUND);
+    }
     const bytes = await this.storage.readObjectBytes(
       thumbnail && attachment.kind === 'image' ? attachment.thumbKey : attachment.storageKey,
     );

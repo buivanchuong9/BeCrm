@@ -1012,6 +1012,7 @@ model Appointment {
   checkInTokens  AppointmentCheckInToken[]
   queueTickets   QueueTicket[]
   history        AppointmentHistory[]
+  chatConversation ChatConversation?
 
   @@index([organizationId, clinicLocationId])
   @@index([doctorId, startAt])
@@ -2895,6 +2896,12 @@ model ChatConversation {
   /// Null for the general conversation. A partial unique index (see migration
   /// 20261212090000) allows one general conversation per patient and clinic.
   appointmentId    String?                @unique @map("appointment_id") @db.Uuid
+  /// Deleting a conversation hides it from one side: messages up to the cleared
+  /// sequence stay stored but are no longer shown to that side.
+  patientClearedSeq Int                   @default(0) @map("patient_cleared_seq")
+  patientHidden     Boolean               @default(false) @map("patient_hidden")
+  clinicClearedSeq  Int                   @default(0) @map("clinic_cleared_seq")
+  clinicHidden      Boolean               @default(false) @map("clinic_hidden")
   encounterId      String?                @map("encounter_id") @db.Uuid
   status           ChatConversationStatus @default(open)
   /// Highest message seq handed out; incremented under the row lock.
@@ -2907,6 +2914,7 @@ model ChatConversation {
   organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   clinicLocation ClinicLocation?   @relation(fields: [clinicLocationId], references: [id], onDelete: SetNull)
   assignedStaff  User?             @relation("ChatAssignee", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  appointment    Appointment?      @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
   messages       ChatMessage[]
   attachments    ChatAttachment[]
   participants   ChatParticipant[]

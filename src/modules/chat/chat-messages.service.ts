@@ -3,12 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import { ChatConversation, Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { Response } from 'express';
+import { AuditService } from '../../core/audit/audit.service';
 import { AppConfiguration } from '../../core/configuration/configuration';
 import { PrismaService } from '../../core/database/prisma.service';
 import { withWriteConflictRetry } from '../../core/database/write-conflict-retry';
 import {
   AppError,
   ConflictAppError,
+  ForbiddenAppError,
   NotFoundAppError,
   ValidationAppError,
 } from '../../core/errors/app-error';
@@ -16,6 +18,8 @@ import { IdempotencyService } from '../../core/idempotency/idempotency.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ChatAccessService } from './chat-access.service';
 import { ChatRealtimeService } from './chat-realtime.service';
+import { clearedColumn, clearedSeq, expiredError, isExpired } from './chat-rules';
+import { ChatRequestContext } from './chat.types';
 import { ListMessagesQuery, SendMessageRequest } from './dto/chat.dto';
 
 const MESSAGE_INCLUDE = {
@@ -37,6 +41,9 @@ const keyReused = () =>
     'Mã tin nhắn này đã được dùng cho nội dung khác. Vui lòng tạo mã mới.',
     HttpStatus.UNPROCESSABLE_ENTITY,
   );
+
+const notAssignee = () =>
+  new ForbiddenAppError('AUTH_FORBIDDEN', 'Chỉ người đang phụ trách hội thoại được trả lời.');
 
 const closedError = () =>
   new ConflictAppError(
@@ -60,14 +67,21 @@ export class ChatMessagesService {
     private readonly idempotency: IdempotencyService,
     private readonly config: ConfigService<AppConfiguration, true>,
     private readonly realtime: ChatRealtimeService,
+    private readonly audit: AuditService,
   ) {}
 
   async list(principal: AuthenticatedPrincipal, conversationId: string, query: ListMessagesQuery) {
     const conversation = await this.access.loadVisible(principal, conversationId);
     const { beforeSeq } = query;
     const older = beforeSeq !== undefined;
+    const cleared = clearedSeq(conversation, principal.portal);
     const rows = await this.prisma.chatMessage.findMany({
-      where: { conversationId, seq: older ? { lt: beforeSeq } : { gt: query.afterSeq } },
+      where: {
+        conversationId,
+        deletedAt: null,
+        // What this side deleted with the conversation stays out of sight.
+        seq: older ? { lt: beforeSeq, gt: cleared } : { gt: Math.max(query.afterSeq, cleared) },
+      },
       include: MESSAGE_INCLUDE,
       orderBy: { seq: older ? 'desc' : 'asc' },
       take: query.limit + 1,
@@ -78,18 +92,20 @@ export class ChatMessagesService {
     const reactionsFrom = query.reactionsFromSeq ?? (older ? (page[0]?.seq ?? 0) : 0);
     return {
       data: {
-        items: await this.present(principal, page),
+        items: await this.present(principal, page, cleared),
+        // Every deleted message, so a client drops ones it already holds.
+        deletedIds: await this.deletedIds(conversationId),
         // Left out of a delta read; the client keeps what it has.
         ...(query.delta
           ? {}
           : {
               // Not just this page: a reaction can land on a message the client already holds.
               reactions: await this.reactions(principal, conversationId, reactionsFrom),
-              pinned: await this.pinned(conversationId),
+              pinned: await this.pinned(conversationId, cleared),
               ...(await this.peerState(principal, conversation)),
             }),
         hasMore: rows.length > query.limit,
-        status: conversation.status,
+        status: (await this.expired(conversation)) ? 'closed' : conversation.status,
         lastSeq: conversation.lastSeq,
         assignedStaffId: conversation.assignedStaffId,
       },
@@ -106,7 +122,7 @@ export class ChatMessagesService {
         { field: 'body', code: 'VALIDATION_ERROR', message: 'Tin nhắn cần có nội dung hoặc ảnh.' },
       ]);
     }
-    this.assertMaySend(principal, conversation);
+    await this.assertMaySend(principal, conversation);
     const senderRole = this.access.senderRole(principal, conversation.organizationId);
     const contentHash = createHash('sha256')
       .update(
@@ -159,10 +175,75 @@ export class ChatMessagesService {
     }
   }
 
-  private assertMaySend(principal: AuthenticatedPrincipal, conversation: ChatConversation): void {
+  private async assertMaySend(
+    principal: AuthenticatedPrincipal,
+    conversation: ChatConversation,
+  ): Promise<void> {
+    if (await this.expired(conversation)) throw expiredError();
     if (principal.portal === 'user') return;
-    // Any staff member who may see the conversation may answer it; nobody has to claim first.
+    if (conversation.assignedStaffId !== principal.userId) throw notAssignee();
     if (conversation.status === 'closed') throw closedError();
+  }
+
+  private async expired(conversation: ChatConversation): Promise<boolean> {
+    if (!conversation.appointmentId) return false;
+    const appointment = await this.prisma.appointment.findUnique({
+      where: { id: conversation.appointmentId },
+      select: { startAt: true },
+    });
+    return isExpired(appointment);
+  }
+
+  /** Only the sender. The row is kept for the record; nobody is shown it again. */
+  async remove(
+    principal: AuthenticatedPrincipal,
+    conversationId: string,
+    messageId: string,
+    context: ChatRequestContext,
+  ) {
+    const conversation = await this.access.loadVisible(principal, conversationId);
+    const message = await this.prisma.chatMessage.findFirst({
+      where: { id: messageId, conversationId },
+      select: { senderId: true, deletedAt: true },
+    });
+    if (!message) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
+    if (message.senderId !== principal.userId) {
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn chỉ xoá được tin nhắn của chính mình.');
+    }
+    if (!message.deletedAt) {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.chatMessage.update({
+          where: { id: messageId },
+          data: { deletedAt: new Date(), pinnedAt: null },
+        });
+        await this.audit.write(
+          {
+            actorId: principal.userId,
+            action: 'chat.message.delete',
+            resourceType: 'chat_message',
+            resourceId: messageId,
+            patientId: conversation.patientId,
+            organizationId: conversation.organizationId,
+            requestId: context.requestId ?? null,
+            ip: context.ip ?? null,
+            userAgent: context.userAgent ?? null,
+            result: 'success',
+            sourceModule: 'chat',
+          },
+          tx,
+        );
+      });
+      await this.realtime.publish(conversationId, { type: 'changed' });
+    }
+    return { data: { id: messageId } };
+  }
+
+  private async deletedIds(conversationId: string): Promise<string[]> {
+    const rows = await this.prisma.chatMessage.findMany({
+      where: { conversationId, deletedAt: { not: null } },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
   }
 
   private async append(
@@ -185,10 +266,11 @@ export class ChatMessagesService {
     const { count } = await tx.chatConversation.updateMany({
       where: {
         id: conversation.id,
-        // A close that happened meanwhile stops a staff reply.
-        ...(isPatient ? {} : { status: { not: 'closed' } }),
+        // A close or a transfer that happened meanwhile stops a staff reply.
+        ...(isPatient ? {} : { status: { not: 'closed' }, assignedStaffId: principal.userId }),
       },
-      data: { lastSeq: { increment: 1 } },
+      // A new message brings back a conversation either side had deleted.
+      data: { lastSeq: { increment: 1 }, patientHidden: false, clinicHidden: false },
     });
     if (count !== 1) throw closedError();
 
@@ -217,17 +299,10 @@ export class ChatMessagesService {
       data: { status: isPatient ? 'waiting_staff' : 'waiting_patient', lastMessageAt: now },
       select: { lastSeq: true },
     });
-    // The first staff member to answer takes responsibility; an existing assignee keeps it.
-    if (!isPatient) {
-      await tx.chatConversation.updateMany({
-        where: { id: conversation.id, assignedStaffId: null },
-        data: { assignedStaffId: principal.userId },
-      });
-    }
     if (input.replyToId) {
       // Never quote a message from another conversation.
       const quoted = await tx.chatMessage.count({
-        where: { id: input.replyToId, conversationId: conversation.id },
+        where: { id: input.replyToId, conversationId: conversation.id, deletedAt: null },
       });
       if (!quoted) throw new NotFoundAppError('Không tìm thấy tin nhắn được trả lời.');
     }
@@ -346,6 +421,7 @@ export class ChatMessagesService {
       where: {
         AND: [
           this.access.scope(principal),
+          principal.portal === 'user' ? { patientHidden: false } : { clinicHidden: false },
           { messages: { some: { senderId: { not: principal.userId }, deletedAt: null } } },
         ],
       },
@@ -355,18 +431,20 @@ export class ChatMessagesService {
     const [{ unread }] = await this.prisma.$queryRaw<Array<{ unread: number }>>`
       SELECT COUNT(*)::int AS unread
       FROM messages m
+      JOIN conversations c ON c.id = m.conversation_id
       LEFT JOIN conversation_participants p
         ON p.conversation_id = m.conversation_id AND p.user_id = ${principal.userId}::uuid
-      WHERE m.conversation_id IN (${Prisma.join(rows.map((r) => Prisma.sql`${r.id}::uuid`))})
+      WHERE m.seq > ${clearedColumn(principal)}
+        AND m.conversation_id IN (${Prisma.join(rows.map((r) => Prisma.sql`${r.id}::uuid`))})
         AND m.sender_id <> ${principal.userId}::uuid
         AND m.deleted_at IS NULL
         AND m.seq > COALESCE(p.last_read_seq, 0)`;
     return { data: { count: unread } };
   }
 
-  private async pinned(conversationId: string) {
+  private async pinned(conversationId: string, cleared: number) {
     const rows = await this.prisma.chatMessage.findMany({
-      where: { conversationId, pinnedAt: { not: null }, deletedAt: null },
+      where: { conversationId, pinnedAt: { not: null }, deletedAt: null, seq: { gt: cleared } },
       orderBy: { pinnedAt: 'desc' },
       take: 20,
     });
@@ -415,7 +493,7 @@ export class ChatMessagesService {
   async typing(principal: AuthenticatedPrincipal, conversationId: string) {
     const conversation = await this.access.loadVisible(principal, conversationId);
     // Someone who cannot send is not "typing a reply".
-    this.assertMaySend(principal, conversation);
+    await this.assertMaySend(principal, conversation);
     await this.realtime.publish(conversationId, {
       type: 'typing',
       side: principal.portal === 'user' ? 'patient' : 'staff',
@@ -459,7 +537,7 @@ export class ChatMessagesService {
     return { data: message };
   }
 
-  private async present(principal: AuthenticatedPrincipal, rows: MessageRow[]) {
+  private async present(principal: AuthenticatedPrincipal, rows: MessageRow[], cleared = 0) {
     const quoted = rows.flatMap((row) => (row.replyTo ? [row.replyTo] : []));
     const staffIds = [
       ...new Set(
@@ -486,15 +564,17 @@ export class ChatMessagesService {
       body: row.deletedAt ? '' : row.body,
       createdAt: row.createdAt.toISOString(),
       deleted: row.deletedAt !== null,
-      replyTo: row.replyTo
-        ? {
-            seq: row.replyTo.seq,
-            senderRole: row.replyTo.senderRole,
-            senderName: names.get(row.replyTo.senderId) ?? null,
-            excerpt: row.replyTo.deletedAt ? '' : row.replyTo.body.slice(0, 140),
-            attachmentCount: row.replyTo.attachmentCount,
-          }
-        : null,
+      // Nothing of a deleted message comes back through a quote of it.
+      replyTo:
+        row.replyTo && !row.replyTo.deletedAt && row.replyTo.seq > cleared
+          ? {
+              seq: row.replyTo.seq,
+              senderRole: row.replyTo.senderRole,
+              senderName: names.get(row.replyTo.senderId) ?? null,
+              excerpt: row.replyTo.body.slice(0, 140),
+              attachmentCount: row.replyTo.attachmentCount,
+            }
+          : null,
       attachmentCount: row.attachmentCount,
       attachments: row.deletedAt
         ? []
