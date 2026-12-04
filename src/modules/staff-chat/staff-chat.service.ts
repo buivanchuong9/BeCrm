@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import { Response } from 'express';
 import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
 import { avatarUrls, stableTtl } from '../../core/storage/avatar-urls';
@@ -16,10 +17,14 @@ import { detectDocument, documentName } from '../chat/chat-document';
 import { processChatImage, STORED_MIME } from '../chat/chat-image';
 import { CHAT_STAFF_ROLES, ChatAccessService } from '../chat/chat-access.service';
 import { normalizeBody } from '../chat/chat-messages.service';
+import { ChatRealtimeService } from '../chat/chat-realtime.service';
 import { CreateGroupRequest, GroupMessageRequest } from './staff-chat.dto';
 
 const GROUP_ROLES: UserRole[] = [...CHAT_STAFF_ROLES, UserRole.super_administrator];
 const PAGE = 100;
+const OLDER_PAGE = 20;
+/** Signal channel of a group, apart from patient conversations. */
+const channel = (groupId: string) => `group:${groupId}`;
 const MAX_MEMBERS = 100;
 const MAX_DEPUTIES = 3;
 type GroupRole = 'owner' | 'deputy' | 'member';
@@ -40,6 +45,7 @@ export class StaffChatService {
     private readonly access: ChatAccessService,
     private readonly audit: AuditService,
     private readonly storage: ObjectStorageService,
+    private readonly realtime: ChatRealtimeService,
   ) {}
 
   /**
@@ -520,25 +526,45 @@ export class StaffChatService {
     return { data: { avatarUrl: await this.groupAvatar(created.id) } };
   }
 
-  async messages(principal: AuthenticatedPrincipal, groupId: string, afterSeq: number) {
+  /** Signals only; the messages are still read through messages(). */
+  async stream(principal: AuthenticatedPrincipal, groupId: string, res: Response) {
     await this.membership(principal, groupId);
+    await this.realtime.open(channel(groupId), principal.userId, 'staff', res);
+  }
+
+  async messages(
+    principal: AuthenticatedPrincipal,
+    groupId: string,
+    afterSeq: number,
+    beforeSeq?: number,
+    delta = false,
+  ) {
+    await this.membership(principal, groupId);
+    const older = beforeSeq !== undefined;
+    const size = older ? OLDER_PAGE : PAGE;
     const rows = await this.prisma.staffGroupMessage.findMany({
-      where: { groupId, seq: { gt: afterSeq } },
-      orderBy: { seq: 'asc' },
-      take: PAGE + 1,
+      where: { groupId, seq: older ? { lt: beforeSeq } : { gt: afterSeq } },
+      orderBy: { seq: older ? 'desc' : 'asc' },
+      take: size + 1,
     });
+    const page = rows.slice(0, size);
+    if (older) page.reverse();
     return {
       data: {
-        items: await this.present(principal, rows.slice(0, PAGE)),
-        hasMore: rows.length > PAGE,
-        pinned: await this.present(
-          principal,
-          await this.prisma.staffGroupMessage.findMany({
-            where: { groupId, pinnedAt: { not: null } },
-            orderBy: { pinnedAt: 'desc' },
-            take: 20,
-          }),
-        ),
+        items: await this.present(principal, page),
+        hasMore: rows.length > size,
+        ...(delta
+          ? {}
+          : {
+              pinned: await this.present(
+                principal,
+                await this.prisma.staffGroupMessage.findMany({
+                  where: { groupId, pinnedAt: { not: null } },
+                  orderBy: { pinnedAt: 'desc' },
+                  take: 20,
+                }),
+              ),
+            }),
       },
     };
   }
@@ -602,6 +628,7 @@ export class StaffChatService {
     ) {
       throw new ConflictAppError('CONFLICT', 'Mã tin nhắn này đã được dùng. Vui lòng gửi lại.');
     }
+    await this.realtime.publish(channel(groupId), { type: 'changed', only: 'messages' });
     const [message] = await this.present(principal, [row]);
     return { data: message };
   }
@@ -662,6 +689,7 @@ export class StaffChatService {
     if (!row || row.senderId !== principal.userId || !row.fileKey) {
       throw new ConflictAppError('CONFLICT', 'Mã tin nhắn này đã được dùng. Vui lòng gửi lại.');
     }
+    await this.realtime.publish(channel(groupId), { type: 'changed', only: 'messages' });
     const [message] = await this.present(principal, [row]);
     return { data: message };
   }
@@ -689,6 +717,7 @@ export class StaffChatService {
       data: { pinnedAt: pinned ? new Date() : null },
     });
     if (!count) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
+    await this.realtime.publish(channel(groupId), { type: 'changed' });
     return { data: { messageId, pinned } };
   }
 

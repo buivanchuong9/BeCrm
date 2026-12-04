@@ -8,6 +8,7 @@ import { ChatController, PatientChatController, StaffChatController } from './ch
 
 @Module({
   controllers: [PatientChatController, StaffChatController, ChatController],
+  exports: [ChatRealtimeService],
   providers: [
     ChatAccessService,
     ChatConversationsService,

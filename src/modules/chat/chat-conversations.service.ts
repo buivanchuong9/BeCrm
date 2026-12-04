@@ -26,7 +26,16 @@ import { ListInboxQuery, StartConversationRequest } from './dto/chat.dto';
 const PREVIEW_LENGTH = 140;
 
 const SUMMARY_INCLUDE = {
-  patient: { select: { id: true, code: true, name: true, dob: true, gender: true } },
+  patient: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      dob: true,
+      gender: true,
+      user: { select: { id: true, avatarFileId: true } },
+    },
+  },
   organization: { select: { id: true, name: true } },
   assignedStaff: { select: { id: true, displayName: true, avatarFileId: true } },
 } satisfies Prisma.ChatConversationInclude;
@@ -68,7 +77,7 @@ export class ChatConversationsService {
     const ids = rows.map((row) => row.id);
     const unread = await this.unreadCounts(principal.userId, ids);
     const previews = await this.lastMessagePreviews(ids);
-    const avatars = await this.staffAvatars(rows);
+    const avatars = await this.peopleAvatars(rows);
     return { data: rows.map((row) => this.toSummary(row, unread, previews, avatars, principal)) };
   }
 
@@ -197,7 +206,7 @@ export class ChatConversationsService {
     const ids = page.data.map((row) => row.id);
     const unread = await this.unreadCounts(principal.userId, ids);
     const previews = await this.lastMessagePreviews(ids);
-    const avatars = await this.staffAvatars(page.data);
+    const avatars = await this.peopleAvatars(page.data);
     return {
       data: {
         items: page.data.map((row) => this.toSummary(row, unread, previews, avatars, principal)),
@@ -358,7 +367,7 @@ export class ChatConversationsService {
     if (!row) throw new NotFoundAppError('Không tìm thấy hội thoại.');
     const unread = await this.unreadCounts(principal.userId, [row.id]);
     const previews = await this.lastMessagePreviews([row.id]);
-    const avatars = await this.staffAvatars([row]);
+    const avatars = await this.peopleAvatars([row]);
     const summary = this.toSummary(row, unread, previews, avatars, principal);
     const manages =
       principal.portal === 'admin' &&
@@ -391,11 +400,14 @@ export class ChatConversationsService {
     return rows;
   }
 
-  private staffAvatars(rows: Summary[]) {
+  /** Avatars of the assignees and patients, by user id. */
+  private peopleAvatars(rows: Summary[]) {
     return avatarUrls(
       this.prisma,
       this.storage,
-      rows.flatMap((row) => (row.assignedStaff ? [row.assignedStaff] : [])),
+      rows.flatMap((row) =>
+        [row.assignedStaff, row.patient.user].flatMap((person) => (person ? [person] : [])),
+      ),
     );
   }
 
@@ -434,6 +446,7 @@ export class ChatConversationsService {
         name: row.patient.name,
         dob: row.patient.dob.toISOString().slice(0, 10),
         gender: row.patient.gender,
+        avatarUrl: (row.patient.user && avatars.get(row.patient.user.id)) ?? null,
       },
     };
   }

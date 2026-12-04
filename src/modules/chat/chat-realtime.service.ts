@@ -9,6 +9,8 @@ export type ChatSide = 'patient' | 'staff';
 export interface ChatSignal {
   type: 'changed' | 'typing';
   side?: ChatSide;
+  /** Only new messages: reactions, pins and read state are as they were. */
+  only?: 'messages';
 }
 
 const CHANNEL = 'chat:signals';

@@ -64,24 +64,34 @@ export class ChatMessagesService {
 
   async list(principal: AuthenticatedPrincipal, conversationId: string, query: ListMessagesQuery) {
     const conversation = await this.access.loadVisible(principal, conversationId);
+    const { beforeSeq } = query;
+    const older = beforeSeq !== undefined;
     const rows = await this.prisma.chatMessage.findMany({
-      where: { conversationId, seq: { gt: query.afterSeq } },
+      where: { conversationId, seq: older ? { lt: beforeSeq } : { gt: query.afterSeq } },
       include: MESSAGE_INCLUDE,
-      orderBy: { seq: 'asc' },
+      orderBy: { seq: older ? 'desc' : 'asc' },
       take: query.limit + 1,
     });
     const page = rows.slice(0, query.limit);
+    // Items are always returned oldest first.
+    if (older) page.reverse();
+    const reactionsFrom = query.reactionsFromSeq ?? (older ? (page[0]?.seq ?? 0) : 0);
     return {
       data: {
         items: await this.present(principal, page),
-        // All of them: a reaction can land on a message the client already holds.
-        reactions: await this.reactions(principal, conversationId),
-        pinned: await this.pinned(conversationId),
+        // Left out of a delta read; the client keeps what it has.
+        ...(query.delta
+          ? {}
+          : {
+              // Not just this page: a reaction can land on a message the client already holds.
+              reactions: await this.reactions(principal, conversationId, reactionsFrom),
+              pinned: await this.pinned(conversationId),
+              ...(await this.peerState(principal, conversation)),
+            }),
         hasMore: rows.length > query.limit,
         status: conversation.status,
         lastSeq: conversation.lastSeq,
         assignedStaffId: conversation.assignedStaffId,
-        ...(await this.peerState(principal, conversation)),
       },
     };
   }
@@ -141,7 +151,7 @@ export class ChatMessagesService {
         () => new ConflictAppError('CONCURRENCY_CONFLICT', 'Hệ thống đang bận. Vui lòng gửi lại.'),
       );
       await this.idempotency.complete(outcome.recordId, HttpStatus.CREATED, { messageId });
-      await this.realtime.publish(conversationId, { type: 'changed' });
+      await this.realtime.publish(conversationId, { type: 'changed', only: 'messages' });
       return this.one(principal, messageId);
     } catch (error) {
       await this.idempotency.fail(outcome.recordId);
@@ -374,9 +384,13 @@ export class ChatMessagesService {
     }));
   }
 
-  private async reactions(principal: AuthenticatedPrincipal, conversationId: string) {
+  private async reactions(
+    principal: AuthenticatedPrincipal,
+    conversationId: string,
+    fromSeq: number,
+  ) {
     const rows = await this.prisma.chatMessageReaction.findMany({
-      where: { message: { conversationId, deletedAt: null } },
+      where: { message: { conversationId, seq: { gte: fromSeq }, deletedAt: null } },
       orderBy: { createdAt: 'asc' },
     });
     const grouped = new Map<

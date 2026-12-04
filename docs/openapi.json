@@ -109427,6 +109427,33 @@
             }
           },
           {
+            "name": "beforeSeq",
+            "required": false,
+            "in": "query",
+            "description": "Lấy các tin mới nhất có seq nhỏ hơn số này (cuộn lên xem tin cũ). Khi có, bỏ qua afterSeq; hasMore nghĩa là còn tin cũ hơn.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "reactionsFromSeq",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ trả cảm xúc của tin có seq từ số này (tin cũ nhất client đang giữ).",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "delta",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ lấy tin mới và trạng thái; bỏ cảm xúc, ghim, đã xem, trực tuyến.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -109506,7 +109533,8 @@
                       "message": "Dữ liệu gửi lên không hợp lệ: afterSeq — Giá trị phải lớn hơn hoặc bằng 0.",
                       "errors": {
                         "afterSeq": "Giá trị phải lớn hơn hoặc bằng 0.",
-                        "limit": "Giá trị phải lớn hơn hoặc bằng 1."
+                        "beforeSeq": "Giá trị phải lớn hơn hoặc bằng 1.",
+                        "reactionsFromSeq": "Giá trị phải lớn hơn hoặc bằng 0."
                       },
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -109781,7 +109809,7 @@
             "bearer": []
           }
         ],
-        "summary": "[v2.9.2 NEW] Tin nhắn sau số thứ tự afterSeq (dùng để polling)",
+        "summary": "[v2.9.2 NEW] Tin nhắn sau afterSeq (polling) hoặc trước beforeSeq (tin cũ)",
         "tags": [
           "chat"
         ],
@@ -115687,6 +115715,24 @@
                 }
               ]
             }
+          },
+          {
+            "name": "beforeSeq",
+            "required": false,
+            "in": "query",
+            "description": "Trả 20 tin ngay trước số này; khi có thì bỏ qua afterSeq.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "delta",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ lấy tin mới và trạng thái; bỏ cảm xúc, ghim, đã xem, trực tuyến.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -115753,7 +115799,9 @@
                       "code": "VALIDATION_ERROR",
                       "message": "Dữ liệu gửi lên không hợp lệ: afterSeq — Giá trị phải lớn hơn hoặc bằng 0.",
                       "errors": {
-                        "afterSeq": "Giá trị phải lớn hơn hoặc bằng 0."
+                        "afterSeq": "Giá trị phải lớn hơn hoặc bằng 0.",
+                        "beforeSeq": "Giá trị phải lớn hơn hoặc bằng 1.",
+                        "delta": "Giá trị phải là một trong: true."
                       },
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -118561,6 +118609,363 @@
         },
         "tags": [
           "Health"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/staff-groups/{groupId}/events": {
+      "get": {
+        "operationId": "StaffGroupsController_events_v1",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_REQUEST_PARAMETER"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "groupId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Vai trò của bạn không được dùng chat nội bộ. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*\n- `PORTAL_MISMATCH` — Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN",
+                            "PORTAL_MISMATCH"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Vai trò của bạn không được dùng chat nội bộ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Vai trò của bạn không được dùng chat nội bộ.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  },
+                  "PORTAL_MISMATCH": {
+                    "summary": "PORTAL_MISMATCH — Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "PORTAL_MISMATCH",
+                      "message": "Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy nhóm. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy nhóm.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy nhóm.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/staff-groups/3fa85f64-5717-4562-b3fc-2c963f66afa6/events"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.9.9 NEW] Luồng sự kiện (SSE) của nhóm: có thay đổi",
+        "tags": [
+          "staff-groups"
         ],
         "x-success-schema": "generic-fallback"
       }

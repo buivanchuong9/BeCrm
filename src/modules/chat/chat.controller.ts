@@ -29,6 +29,7 @@ import { ChatConversationsService } from './chat-conversations.service';
 import { attachmentHeader } from './chat-document';
 import { MAX_CHAT_IMAGE_BYTES } from './chat-image';
 import { ChatMessagesService } from './chat-messages.service';
+import { CHAT_SEND_LIMIT, CHAT_SYNC_LIMIT } from './chat-rate';
 import { ChatRequestContext } from './chat.types';
 import {
   ListInboxQuery,
@@ -62,6 +63,7 @@ export class PatientChatController {
   }
 
   @Get('conversations')
+  @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({ summary: '[v2.9.2 NEW] Hội thoại của chính bệnh nhân' })
   list(@CurrentUser() principal: AuthenticatedPrincipal) {
     return this.conversations.listMine(principal);
@@ -90,6 +92,7 @@ export class StaffChatController {
   constructor(private readonly conversations: ChatConversationsService) {}
 
   @Get('inbox')
+  @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({ summary: '[v2.9.2 NEW] Hộp thư bệnh nhân của nhân viên' })
   inbox(@CurrentUser() principal: AuthenticatedPrincipal, @Query() query: ListInboxQuery) {
     return this.conversations.inbox(principal, query);
@@ -164,6 +167,7 @@ export class ChatController {
   ) {}
 
   @Get('unread')
+  @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({ summary: '[v2.9.7 NEW] Tổng số tin chưa đọc (số đỏ trên menu)' })
   unread(@CurrentUser() principal: AuthenticatedPrincipal) {
     return this.messages.unreadTotal(principal);
@@ -184,6 +188,7 @@ export class ChatController {
   }
 
   @Get('conversations/:conversationId')
+  @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({ summary: '[v2.9.2 NEW] Thông tin một hội thoại' })
   detail(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -193,7 +198,10 @@ export class ChatController {
   }
 
   @Get('conversations/:conversationId/messages')
-  @ApiOperation({ summary: '[v2.9.2 NEW] Tin nhắn sau số thứ tự afterSeq (dùng để polling)' })
+  @Throttle(CHAT_SYNC_LIMIT)
+  @ApiOperation({
+    summary: '[v2.9.2 NEW] Tin nhắn sau afterSeq (polling) hoặc trước beforeSeq (tin cũ)',
+  })
   list(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('conversationId', ParseUUIDPipe) id: string,
@@ -204,7 +212,7 @@ export class ChatController {
 
   @Post('conversations/:conversationId/messages')
   @UseGuards(AccountThrottlerGuard)
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Throttle(CHAT_SEND_LIMIT)
   @ApiOperation({ summary: '[v2.9.2 NEW] Gửi tin nhắn (clientMessageId chống gửi trùng)' })
   send(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -215,6 +223,7 @@ export class ChatController {
   }
 
   @Post('conversations/:conversationId/read')
+  @Throttle(CHAT_SYNC_LIMIT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '[v2.9.2 NEW] Đánh dấu đã đọc' })
   read(
@@ -292,6 +301,7 @@ export class ChatController {
   }
 
   @Get('attachments/:attachmentId/content')
+  @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({ summary: '[v2.9.2 NEW] Nội dung ảnh (thành viên hội thoại); ?variant=thumb' })
   async content(
     @CurrentUser() principal: AuthenticatedPrincipal,

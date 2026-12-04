@@ -70,6 +70,21 @@ export class GroupMessagesQuery {
   @IsInt()
   @Min(0)
   afterSeq = 0;
+
+  @ApiPropertyOptional({ description: 'Trả 20 tin ngay trước số này; khi có thì bỏ qua afterSeq.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2_147_483_647)
+  beforeSeq?: number;
+
+  @ApiPropertyOptional({
+    description: 'Chỉ lấy tin mới và trạng thái; bỏ cảm xúc, ghim, đã xem, trực tuyến.',
+  })
+  @IsOptional()
+  @IsIn(['true'])
+  delta?: string;
 }
 
 export class GroupReadRequest {

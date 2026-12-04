@@ -19,6 +19,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { attachmentHeader } from '../chat/chat-document';
 import { MAX_CHAT_IMAGE_BYTES } from '../chat/chat-image';
+import { CHAT_SEND_LIMIT, CHAT_SYNC_LIMIT } from '../chat/chat-rate';
 import { AccountThrottlerGuard } from '../../core/security/account-throttler.guard';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { CurrentUser } from '../../core/security/current-user.decorator';
@@ -48,6 +49,7 @@ export class StaffGroupsController {
   constructor(private readonly groups: StaffChatService) {}
 
   @Get()
+  @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({ summary: `${tag}Nhóm của tôi và lời mời đang chờ` })
   overview(@CurrentUser() principal: Principal) {
     return this.groups.overview(principal);
@@ -60,6 +62,7 @@ export class StaffGroupsController {
   }
 
   @Get(':groupId')
+  @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({ summary: `${tag}Thành viên của nhóm` })
   detail(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
     return this.groups.detail(principal, id);
@@ -178,18 +181,35 @@ export class StaffGroupsController {
   }
 
   @Get(':groupId/messages')
+  @Throttle(CHAT_SYNC_LIMIT)
   @ApiOperation({ summary: `${tag}Tin nhắn sau afterSeq` })
   messages(
     @CurrentUser() principal: Principal,
     @Param('groupId', ParseUUIDPipe) id: string,
     @Query() query: GroupMessagesQuery,
   ) {
-    return this.groups.messages(principal, id, query.afterSeq);
+    return this.groups.messages(
+      principal,
+      id,
+      query.afterSeq,
+      query.beforeSeq,
+      query.delta === 'true',
+    );
+  }
+
+  @Get(':groupId/events')
+  @ApiOperation({ summary: '[v2.9.9 NEW] Luồng sự kiện (SSE) của nhóm: có thay đổi' })
+  async events(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ) {
+    await this.groups.stream(principal, id, res);
   }
 
   @Post(':groupId/messages')
   @UseGuards(AccountThrottlerGuard)
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Throttle(CHAT_SEND_LIMIT)
   @ApiOperation({ summary: `${tag}Gửi tin, có thể tag thành viên` })
   send(
     @CurrentUser() principal: Principal,
@@ -257,6 +277,7 @@ export class StaffGroupsController {
   }
 
   @Post(':groupId/read')
+  @Throttle(CHAT_SYNC_LIMIT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: `${tag}Đánh dấu đã đọc` })
   read(

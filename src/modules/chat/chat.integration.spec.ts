@@ -544,6 +544,35 @@ describeDb('patient <-> clinic chat', () => {
       expect(conversation.lastSeq).toBe(seqs.length);
     });
 
+    it('lets someone type fast without being refused', async () => {
+      // More than the old limit of 60 a minute.
+      for (let i = 0; i < 70; i += 1) {
+        expect((await send(people.patientA, conversationA)).status).toBe(201);
+      }
+      await prisma.chatMessage.deleteMany({ where: { conversationId: conversationA } });
+      await prisma.chatConversation.update({
+        where: { id: conversationA },
+        data: { lastSeq: 0, status: 'open' },
+      });
+    });
+
+    it('counts the limit per account, and a delta read leaves the extras out', async () => {
+      const path = `/chat/conversations/${conversationB}/messages?afterSeq=0`;
+      const remaining = async (who: Actor) =>
+        Number((await call(who, 'GET', path)).headers.get('x-ratelimit-remaining'));
+      const first = await remaining(people.patientB);
+      expect(await remaining(people.patientB)).toBe(first - 1);
+      // Same address, another account: its own allowance.
+      expect(await remaining(people.adminB)).toBeGreaterThan(first - 1);
+
+      const delta = await call(people.patientB, 'GET', `${path}&delta=true`);
+      expect(delta.data.items).toBeDefined();
+      expect(delta.data.status).toBeDefined();
+      for (const key of ['reactions', 'pinned', 'peerReadSeq', 'peerOnline']) {
+        expect(delta.data[key]).toBeUndefined();
+      }
+    });
+
     it('pages forward with afterSeq', async () => {
       const total = (await messagesOf(conversationB)).length;
       const page = await call(
@@ -559,6 +588,29 @@ describeDb('patient <-> clinic chat', () => {
         `/chat/conversations/${conversationB}/messages?afterSeq=${total}`,
       );
       expect(end.data).toMatchObject({ items: [], hasMore: false, lastSeq: total });
+    });
+
+    it('pages backward with beforeSeq, newest page first', async () => {
+      const all = (await messagesOf(conversationB)).map((m) => m.seq);
+      const get = (query: string) =>
+        call(people.patientB, 'GET', `/chat/conversations/${conversationB}/messages?${query}`);
+      const latest = await get('beforeSeq=2147483647&limit=20');
+      expect(latest.data.items.map((m: { seq: number }) => m.seq)).toEqual(all.slice(-20));
+      expect(latest.data.hasMore).toBe(all.length > 20);
+      const first = await get('beforeSeq=3&limit=20');
+      expect(first.data.items.map((m: { seq: number }) => m.seq)).toEqual([1, 2]);
+      expect(first.data.hasMore).toBe(false);
+
+      const target = (await messagesOf(conversationB))[0];
+      await call(
+        people.patientB,
+        'POST',
+        `/chat/conversations/${conversationB}/messages/${target.id}/reaction`,
+        { emoji: '👍' },
+      );
+      expect((await get('afterSeq=0&reactionsFromSeq=1')).data.reactions).toHaveLength(1);
+      expect((await get('afterSeq=0&reactionsFromSeq=2')).data.reactions).toEqual([]);
+      await prisma.chatMessageReaction.deleteMany({ where: { messageId: target.id } });
     });
 
     it('keeps text as plain text and limits its length', async () => {
@@ -616,6 +668,28 @@ describeDb('patient <-> clinic chat', () => {
       const reopened = await call(people.patientB, 'GET', base);
       expect(reopened.data.status).toBe('waiting_staff');
       expect(reopened.data.patient).toBeUndefined();
+
+      // Staff see the patient's own picture, in the inbox and in the detail.
+      const asStaff = await call(people.adminB, 'GET', base);
+      expect(asStaff.data.patient.avatarUrl).toBeNull();
+      const file = await prisma.uploadObject.create({
+        data: {
+          ownerId: people.patientB.id,
+          fileName: 'me.jpg',
+          contentType: 'image/jpeg',
+          context: 'avatar',
+          storageKey: `avatar-${randomUUID()}`,
+          status: 'confirmed',
+          expiresAt: new Date(Date.now() + 86_400_000),
+        },
+      });
+      await prisma.user.update({
+        where: { id: people.patientB.id },
+        data: { avatarFileId: file.id },
+      });
+      expect((await call(people.adminB, 'GET', base)).data.patient.avatarUrl).toContain(file.id);
+      const inbox = await call(people.adminB, 'GET', '/chat/inbox');
+      expect(inbox.data.items[0].patient.avatarUrl).toContain(file.id);
     });
 
     it('pages the inbox with a cursor', async () => {
@@ -987,6 +1061,32 @@ describeDb('patient <-> clinic chat', () => {
       const list = await call(people.patientA, 'GET', '/practitioners');
       expect(list.status).toBe(200);
       expect(list.data.every((p: object) => 'avatarUrl' in p)).toBe(true);
+    });
+  });
+
+  describe('staff group history', () => {
+    it('reads the newest 20, then the ones before, for members only', async () => {
+      const group = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'Lịch sử',
+      });
+      const base = `/staff-groups/${group.data.id}`;
+      for (let i = 1; i <= 23; i += 1) {
+        await call(people.doctorA, 'POST', `${base}/messages`, {
+          body: `m${i}`,
+          clientMessageId: randomUUID(),
+        });
+      }
+      const seqs = (data: { items: Array<{ seq: number }> }) => data.items.map((m) => m.seq);
+      const latest = await call(people.doctorA, 'GET', `${base}/messages?beforeSeq=2147483647`);
+      expect(seqs(latest.data)).toEqual(Array.from({ length: 20 }, (_, i) => i + 4));
+      expect(latest.data.hasMore).toBe(true);
+      const first = await call(people.doctorA, 'GET', `${base}/messages?beforeSeq=4`);
+      expect(seqs(first.data)).toEqual([1, 2, 3]);
+      expect(first.data.hasMore).toBe(false);
+      for (const path of ['messages?beforeSeq=4', 'events']) {
+        expect((await call(people.otherDoctorA, 'GET', `${base}/${path}`)).status).toBe(404);
+      }
     });
   });
 

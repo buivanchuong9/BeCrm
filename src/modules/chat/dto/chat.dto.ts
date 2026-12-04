@@ -80,6 +80,34 @@ export class ListMessagesQuery {
   @Min(0)
   afterSeq = 0;
 
+  @ApiPropertyOptional({
+    description:
+      'Lấy các tin mới nhất có seq nhỏ hơn số này (cuộn lên xem tin cũ). Khi có, bỏ qua afterSeq; hasMore nghĩa là còn tin cũ hơn.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2_147_483_647)
+  beforeSeq?: number;
+
+  @ApiPropertyOptional({
+    description: 'Chỉ trả cảm xúc của tin có seq từ số này (tin cũ nhất client đang giữ).',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(2_147_483_647)
+  reactionsFromSeq?: number;
+
+  @ApiPropertyOptional({
+    description: 'Chỉ lấy tin mới và trạng thái; bỏ cảm xúc, ghim, đã xem, trực tuyến.',
+  })
+  @IsOptional()
+  @IsIn(['true'])
+  delta?: string;
+
   @ApiPropertyOptional({ default: 50, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
