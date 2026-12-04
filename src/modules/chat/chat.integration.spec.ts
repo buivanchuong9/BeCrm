@@ -1064,6 +1064,21 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('system load', () => {
+    it('is for the super administrator only and reports what was served', async () => {
+      for (const who of [people.doctorA, people.adminA, people.patientA]) {
+        expect((await call(who, 'GET', '/owner/system-load')).status).toBe(403);
+      }
+      const result = await call(people.superAdmin, 'GET', '/owner/system-load');
+      expect(result.status).toBe(200);
+      expect(result.data.lastMinute.requests).toBeGreaterThan(0);
+      expect(result.data.database.ok).toBe(true);
+      expect(result.data.redis.ok).toBe(true);
+      // Route templates only, never the ids that were asked for.
+      expect(JSON.stringify(result.data.topRoutes)).not.toContain(conversationA);
+    });
+  });
+
   describe('staff group history', () => {
     it('reads the newest 20, then the ones before, for members only', async () => {
       const group = await call(people.doctorA, 'POST', '/staff-groups', {

@@ -10,6 +10,7 @@ import { ResponseInterceptor } from './core/http/response.interceptor';
 import { ValidationAppError } from './core/errors/app-error';
 import { AppConfiguration } from './core/configuration/configuration';
 import { RejectBlankStringsPipe } from './core/http/reject-blank-strings.pipe';
+import { LoadMetricsService } from './core/metrics/load-metrics.service';
 import { RequestIdMiddleware } from './core/http/request-id.middleware';
 import { viMessageForConstraint } from './core/http/validation-messages';
 import { bodyParserErrorHandler } from './core/http/body-parser-error.handler';
@@ -28,6 +29,7 @@ export function configureApp(app: INestApplication): void {
     app.getHttpAdapter().getInstance().set('trust proxy', trustProxyHops);
   }
   app.use(requestIdMiddleware.use.bind(requestIdMiddleware));
+  app.use(app.get(LoadMetricsService).middleware);
   app.use(helmet());
   app.use(json({ limit: config.get('requestBodyLimit', { infer: true }) }));
   app.use(urlencoded({ extended: true, limit: config.get('requestBodyLimit', { infer: true }) }));

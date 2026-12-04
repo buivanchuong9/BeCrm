@@ -118969,6 +118969,246 @@
         ],
         "x-success-schema": "generic-fallback"
       }
+    },
+    "/api/v1/owner/system-load": {
+      "get": {
+        "operationId": "SystemLoadController_current_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/owner/system-load"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/owner/system-load"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/owner/system-load"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Thao tác này yêu cầu một trong các vai trò: super_administrator. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Thao tác này yêu cầu một trong các vai trò: super_administrator.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Thao tác này yêu cầu một trong các vai trò: super_administrator.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/owner/system-load"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/owner/system-load"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/owner/system-load"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.9.9 NEW] Tải hiện tại của tiến trình API, database và Redis",
+        "tags": [
+          "system-load"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
     }
   },
   "info": {

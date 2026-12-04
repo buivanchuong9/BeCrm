@@ -12,6 +12,7 @@ import { buildConfiguration, AppConfiguration } from './core/configuration/confi
 
 import { PrismaModule } from './core/database/prisma.module';
 import { RedisModule } from './core/cache/redis.module';
+import { LoadMetricsModule } from './core/metrics/load-metrics.module';
 
 import { AuditModule } from './core/audit/audit.module';
 import { OutboxModule } from './core/outbox/outbox.module';
@@ -112,6 +113,7 @@ import { StaffChatModule } from './modules/staff-chat/staff-chat.module';
     ObjectStorageModule,
     DomainEventsModule,
     RedisModule,
+    LoadMetricsModule,
     AuditModule,
     OutboxModule,
     IdempotencyModule,
