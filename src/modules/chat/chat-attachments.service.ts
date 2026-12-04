@@ -14,7 +14,7 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { ChatAccessService } from './chat-access.service';
 import { detectDocument, documentName } from './chat-document';
-import { clearedSeq, expiredError, isExpired } from './chat-rules';
+import { assertAppointmentOpen, clearedSeq } from './chat-rules';
 import { processChatImage, STORED_MIME } from './chat-image';
 import { ChatRequestContext } from './chat.types';
 
@@ -47,9 +47,9 @@ export class ChatAttachmentsService {
     if (conversation.appointmentId) {
       const appointment = await this.prisma.appointment.findUnique({
         where: { id: conversation.appointmentId },
-        select: { startAt: true },
+        select: { startAt: true, status: true },
       });
-      if (isExpired(appointment)) throw expiredError();
+      assertAppointmentOpen(appointment);
     }
     if (principal.portal === 'admin' && conversation.assignedStaffId !== principal.userId) {
       throw new ForbiddenAppError(

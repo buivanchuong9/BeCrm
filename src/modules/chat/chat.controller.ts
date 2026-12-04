@@ -56,6 +56,13 @@ const contextOf = (req: Request): ChatRequestContext => ({
 export class PatientChatController {
   constructor(private readonly conversations: ChatConversationsService) {}
 
+  @Get('hidden-appointments')
+  @Throttle(CHAT_SYNC_LIMIT)
+  @ApiOperation({ summary: '[v2.9.9 NEW] Lịch hẹn mà bệnh nhân đã xoá cuộc trò chuyện' })
+  hiddenAppointments(@CurrentUser() principal: AuthenticatedPrincipal) {
+    return this.conversations.hiddenAppointments(principal);
+  }
+
   @Get('clinics')
   @ApiOperation({ summary: '[v2.9.2 NEW] Phòng khám mà bệnh nhân được phép nhắn tin' })
   clinics(@CurrentUser() principal: AuthenticatedPrincipal) {

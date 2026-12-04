@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 328 endpoint, 22 module.
+Tổng: 329 endpoint, 22 module.
 
 ## Module `ai-assessment`
 
@@ -802,6 +802,18 @@ Tổng: 328 endpoint, 22 module.
 | 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
 
 ### `GET /chat/my/clinics` _(PatientChatController_clinics)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. | service |
+| 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /chat/my/hidden-appointments` _(PatientChatController_hiddenAppointments)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|

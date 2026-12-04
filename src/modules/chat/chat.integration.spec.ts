@@ -1225,6 +1225,61 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('appointment conversations: hidden list and cancelled', () => {
+    it('lists deleted ones for every device and closes a cancelled appointment', async () => {
+      const base = await prisma.appointment.findFirstOrThrow({
+        where: { patient: { userId: people.patientA.id } },
+      });
+      const { id: _id, createdAt: _c, updatedAt: _u, ...copy } = base;
+      const startAt = new Date(Date.now() + 40 * 86_400_000);
+      const make = (offset: number) =>
+        prisma.appointment.create({
+          data: {
+            ...copy,
+            status: 'upcoming',
+            startAt: new Date(startAt.getTime() + offset),
+            endAt: new Date(startAt.getTime() + offset + 3_600_000),
+          },
+        });
+      const first = await make(0);
+      const second = await make(7_200_000);
+      const start = (appointmentId: string) =>
+        call(people.patientA, 'POST', '/chat/my/conversations', {
+          organizationId: orgA,
+          appointmentId,
+        });
+      const hidden = async (who: Actor) =>
+        (await call(who, 'GET', '/chat/my/hidden-appointments')).data.appointmentIds;
+      try {
+        const id = (await start(first.id)).data.id;
+        expect(await hidden(people.patientA)).not.toContain(first.id);
+        await call(people.patientA, 'DELETE', `/chat/conversations/${id}`);
+        expect(await hidden(people.patientA)).toContain(first.id);
+        expect(await hidden(people.patientB)).not.toContain(first.id);
+        // A new message brings the appointment back.
+        await send(people.doctorA, id);
+        expect(await hidden(people.patientA)).not.toContain(first.id);
+
+        await prisma.appointment.updateMany({
+          where: { id: { in: [first.id, second.id] } },
+          data: { status: 'cancelled' },
+        });
+        for (const who of [people.patientA, people.doctorA]) {
+          const refused = await send(who, id);
+          expect([refused.status, refused.code]).toEqual([409, 'CHAT_CONVERSATION_CLOSED']);
+        }
+        expect((await start(second.id)).status).toBe(409);
+        expect((await start(first.id)).data).toMatchObject({ id, status: 'closed' });
+        const closed = await call(people.adminA, 'GET', '/chat/inbox?status=closed&limit=100');
+        expect(closed.data.items.map((i: { id: string }) => i.id)).toContain(id);
+      } finally {
+        const where = { appointmentId: { in: [first.id, second.id] } };
+        await prisma.chatConversation.deleteMany({ where });
+        await prisma.appointment.deleteMany({ where: { id: { in: [first.id, second.id] } } });
+      }
+    });
+  });
+
   describe('staff group history', () => {
     it('reads the newest 20, then the ones before, for members only', async () => {
       const group = await call(people.doctorA, 'POST', '/staff-groups', {

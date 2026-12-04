@@ -18,7 +18,7 @@ import { IdempotencyService } from '../../core/idempotency/idempotency.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ChatAccessService } from './chat-access.service';
 import { ChatRealtimeService } from './chat-realtime.service';
-import { clearedColumn, clearedSeq, expiredError, isExpired } from './chat-rules';
+import { assertAppointmentOpen, clearedColumn, clearedSeq, isOver } from './chat-rules';
 import { ChatRequestContext } from './chat.types';
 import { ListMessagesQuery, SendMessageRequest } from './dto/chat.dto';
 
@@ -105,7 +105,7 @@ export class ChatMessagesService {
               ...(await this.peerState(principal, conversation)),
             }),
         hasMore: rows.length > query.limit,
-        status: (await this.expired(conversation)) ? 'closed' : conversation.status,
+        status: isOver(await this.appointmentOf(conversation)) ? 'closed' : conversation.status,
         lastSeq: conversation.lastSeq,
         assignedStaffId: conversation.assignedStaffId,
       },
@@ -179,19 +179,18 @@ export class ChatMessagesService {
     principal: AuthenticatedPrincipal,
     conversation: ChatConversation,
   ): Promise<void> {
-    if (await this.expired(conversation)) throw expiredError();
+    assertAppointmentOpen(await this.appointmentOf(conversation));
     if (principal.portal === 'user') return;
     if (conversation.assignedStaffId !== principal.userId) throw notAssignee();
     if (conversation.status === 'closed') throw closedError();
   }
 
-  private async expired(conversation: ChatConversation): Promise<boolean> {
-    if (!conversation.appointmentId) return false;
-    const appointment = await this.prisma.appointment.findUnique({
+  private async appointmentOf(conversation: ChatConversation) {
+    if (!conversation.appointmentId) return null;
+    return this.prisma.appointment.findUnique({
       where: { id: conversation.appointmentId },
-      select: { startAt: true },
+      select: { startAt: true, status: true },
     });
-    return isExpired(appointment);
   }
 
   /** Only the sender. The row is kept for the record; nobody is shown it again. */

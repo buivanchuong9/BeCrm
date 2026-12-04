@@ -20,7 +20,7 @@ import {
   ChatAccessService,
 } from './chat-access.service';
 import { ChatRealtimeService } from './chat-realtime.service';
-import { clearedColumn, expiredError, expiryCutoff, isExpired } from './chat-rules';
+import { assertAppointmentOpen, clearedColumn, expiryCutoff, isOver } from './chat-rules';
 import { ChatRequestContext } from './chat.types';
 import { ListInboxQuery, StartConversationRequest } from './dto/chat.dto';
 
@@ -38,7 +38,7 @@ const SUMMARY_INCLUDE = {
     },
   },
   organization: { select: { id: true, name: true } },
-  appointment: { select: { startAt: true } },
+  appointment: { select: { startAt: true, status: true } },
   assignedStaff: { select: { id: true, displayName: true, avatarFileId: true } },
 } satisfies Prisma.ChatConversationInclude;
 
@@ -83,6 +83,18 @@ export class ChatConversationsService {
     return { data: rows.map((row) => this.toSummary(row, unread, previews, avatars, principal)) };
   }
 
+  /** Appointments whose conversation the patient deleted and nothing new has arrived in. */
+  async hiddenAppointments(principal: AuthenticatedPrincipal) {
+    this.access.assertPortal(principal, 'user');
+    const rows = await this.prisma.chatConversation.findMany({
+      where: {
+        AND: [this.access.scope(principal), { patientHidden: true, appointmentId: { not: null } }],
+      },
+      select: { appointmentId: true },
+    });
+    return { data: { appointmentIds: rows.map((row) => row.appointmentId!) } };
+  }
+
   /** Returns the patient's conversation for an appointment (or the general one
    * with the clinic), creating it when there is none yet. */
   async getOrCreate(
@@ -115,6 +127,7 @@ export class ChatConversationsService {
             clinicLocationId: true,
             doctorId: true,
             startAt: true,
+            status: true,
             encounter: { select: { id: true } },
           },
         })
@@ -123,7 +136,7 @@ export class ChatConversationsService {
       throw new NotFoundAppError('Không tìm thấy lịch hẹn.', 'APPOINTMENT_NOT_FOUND');
     }
 
-    if (isExpired(appointment)) throw expiredError();
+    assertAppointmentOpen(appointment);
 
     const relationship = await this.careRelationship(principal.userId);
     if (!relationship || relationship.organizationId !== organizationId) {
@@ -199,9 +212,11 @@ export class ChatConversationsService {
       this.access.scope(principal),
       { clinicHidden: false },
     ];
-    // An expired appointment's conversation counts as closed, whatever is stored.
+    // An expired or cancelled appointment's conversation counts as closed, whatever is stored.
     const expired: Prisma.ChatConversationWhereInput = {
-      appointment: { is: { startAt: { lt: expiryCutoff() } } },
+      appointment: {
+        is: { OR: [{ startAt: { lt: expiryCutoff() } }, { status: 'cancelled' }] },
+      },
     };
     if (query.status === 'closed') filters.push({ OR: [{ status: 'closed' }, expired] });
     else if (query.status) filters.push({ status: query.status }, { NOT: expired });
@@ -320,9 +335,9 @@ export class ChatConversationsService {
     if (!closed && conversation.appointmentId) {
       const appointment = await this.prisma.appointment.findUnique({
         where: { id: conversation.appointmentId },
-        select: { startAt: true },
+        select: { startAt: true, status: true },
       });
-      if (isExpired(appointment)) throw expiredError();
+      assertAppointmentOpen(appointment);
     }
     if ((conversation.status === 'closed') === closed) {
       throw new ConflictAppError(
@@ -481,7 +496,7 @@ export class ChatConversationsService {
   ) {
     const base = {
       id: row.id,
-      status: isExpired(row.appointment) ? ('closed' as const) : row.status,
+      status: isOver(row.appointment) ? ('closed' as const) : row.status,
       lastSeq: row.lastSeq,
       lastMessageAt: row.lastMessageAt.toISOString(),
       unreadCount: unread.get(row.id) ?? 0,
