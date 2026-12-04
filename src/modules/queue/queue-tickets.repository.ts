@@ -18,7 +18,7 @@ export class QueueTicketsRepository {
     });
   }
 
-  list(params: {
+  async list(params: {
     organizationId: string;
     clinicLocationId: string;
     clinicDate: Date;
@@ -28,7 +28,7 @@ export class QueueTicketsRepository {
   }): Promise<QueueTicket[]> {
     // Fixed ordering (urgent > priority > normal, then issuedAt, then id) —
     // never client-choosable (docs/api.md section 11).
-    return this.prisma.queueTicket.findMany({
+    const rows = await this.prisma.queueTicket.findMany({
       where: {
         organizationId: params.organizationId,
         clinicLocationId: params.clinicLocationId,
@@ -38,6 +38,22 @@ export class QueueTicketsRepository {
         ...(params.serviceStation ? { serviceStation: params.serviceStation } : {}),
       },
       orderBy: [{ priority: 'desc' }, { issuedAt: 'asc' }, { id: 'asc' }],
+    });
+    const visits = await this.prisma.visit.findMany({
+      where: { appointmentId: { in: rows.flatMap((r) => r.appointmentId ?? []) } },
+    });
+    const place = (row: QueueTicket) => {
+      const visit = visits.find((v) => v.appointmentId === row.appointmentId);
+      return {
+        priority: ['urgent', 'priority', 'normal'].indexOf(row.priority),
+        results: visit?.status === 'results_ready' ? 0 : 1,
+        key: visit?.queueKey ?? row.issuedAt.getTime(),
+      };
+    };
+    return rows.sort((x, y) => {
+      const a = place(x);
+      const b = place(y);
+      return a.priority - b.priority || a.results - b.results || a.key - b.key;
     });
   }
 
@@ -126,36 +142,26 @@ export class QueueTicketsRepository {
     department: string | null,
     calledByUserId: string,
   ): Promise<QueueTicket | null> {
-    const rows = await tx.$queryRaw<{ id: string }[]>(
-      department != null
-        ? Prisma.sql`
-            SELECT id FROM queue_tickets
-            WHERE organization_id    = ${organizationId}::uuid
-              AND clinic_location_id = ${clinicLocationId}::uuid
-              AND clinic_date        = ${clinicDate}::date
-              AND department         = ${department}
-              AND status             = 'waiting'
-            ORDER BY
-              CASE priority WHEN 'urgent' THEN 0 WHEN 'priority' THEN 1 ELSE 2 END,
-              issued_at ASC,
-              id ASC
-            FOR UPDATE SKIP LOCKED
-            LIMIT 1
-          `
-        : Prisma.sql`
-            SELECT id FROM queue_tickets
-            WHERE organization_id    = ${organizationId}::uuid
-              AND clinic_location_id = ${clinicLocationId}::uuid
-              AND clinic_date        = ${clinicDate}::date
-              AND status             = 'waiting'
-            ORDER BY
-              CASE priority WHEN 'urgent' THEN 0 WHEN 'priority' THEN 1 ELSE 2 END,
-              issued_at ASC,
-              id ASC
-            FOR UPDATE SKIP LOCKED
-            LIMIT 1
-          `,
-    );
+    // The visit decides the order: results first, then the room queue, which already
+    // carries the late-arrival penalty. Walk-ins queue by the time they arrived.
+    const inDepartment =
+      department != null ? Prisma.sql`AND q.department = ${department}` : Prisma.empty;
+    const rows = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT q.id FROM queue_tickets q
+      LEFT JOIN visits v ON v.appointment_id = q.appointment_id
+      WHERE q.organization_id    = ${organizationId}::uuid
+        AND q.clinic_location_id = ${clinicLocationId}::uuid
+        AND q.clinic_date        = ${clinicDate}::date
+        AND q.status             = 'waiting'
+        ${inDepartment}
+      ORDER BY
+        CASE q.priority WHEN 'urgent' THEN 0 WHEN 'priority' THEN 1 ELSE 2 END,
+        CASE WHEN v.status = 'results_ready' THEN 0 ELSE 1 END,
+        COALESCE(v.queue_key, EXTRACT(EPOCH FROM q.issued_at) * 1000),
+        q.id
+      FOR UPDATE OF q SKIP LOCKED
+      LIMIT 1
+    `);
 
     const ticketId = rows[0]?.id;
     if (!ticketId) return null;

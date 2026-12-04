@@ -41,7 +41,7 @@ import { ClinicalWrite } from '../../core/security/clinical-write.decorator';
 import { RequirePermission } from '../../common/authorization/require-permission.decorator';
 import { PERMISSIONS } from '../../common/authorization/permissions.catalog';
 
-const STATUS_VALUES = ['upcoming', 'done', 'cancelled', 'missed'] as const;
+const STATUS_VALUES = ['pending', 'rejected', 'upcoming', 'done', 'cancelled', 'missed'] as const;
 
 class ListAppointmentsQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;

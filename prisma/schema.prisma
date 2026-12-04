@@ -979,6 +979,8 @@ enum AppointmentMode {
 }
 
 enum AppointmentStatus {
+  pending
+  rejected
   upcoming
   done
   cancelled
@@ -1013,6 +1015,8 @@ model Appointment {
   queueTickets   QueueTicket[]
   history        AppointmentHistory[]
   chatConversation ChatConversation?
+  visit            Visit?
+  visitAttachments VisitAttachment[]
 
   @@index([organizationId, clinicLocationId])
   @@index([doctorId, startAt])
@@ -3086,4 +3090,64 @@ model StaffGroupMessage {
   @@unique([groupId, seq])
   @@unique([groupId, clientMessageId])
   @@map("staff_group_messages")
+}
+
+model ClinicRoom {
+  id               String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String  @map("organization_id") @db.Uuid
+  clinicLocationId String  @map("clinic_location_id") @db.Uuid
+  name             String
+  active           Boolean @default(true)
+
+  shifts RoomShift[]
+
+  @@unique([clinicLocationId, name])
+  @@map("clinic_rooms")
+}
+
+model RoomShift {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roomId         String   @map("room_id") @db.Uuid
+  practitionerId String   @map("practitioner_id") @db.Uuid
+  date           DateTime @db.Date
+  /// morning, afternoon or evening
+  shift          String
+
+  room ClinicRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, date, shift])
+  @@unique([practitionerId, date, shift])
+  @@map("room_shifts")
+}
+
+/// The clinical journey of one appointment. See modules/visits/visit-flow.ts.
+model Visit {
+  appointmentId String   @id @map("appointment_id") @db.Uuid
+  status        String
+  version       Int      @default(1)
+  queueKey      Float?   @map("queue_key")
+  lateMinutes   Int?     @map("late_minutes")
+  data          Json     @default("{}")
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("visits")
+}
+
+model VisitAttachment {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appointmentId String   @map("appointment_id") @db.Uuid
+  /// photo or signed_scan
+  kind          String
+  fileName      String   @map("file_name")
+  mime          String
+  storageKey    String   @map("storage_key")
+  uploadedBy    String   @map("uploaded_by") @db.Uuid
+  uploadedAt    DateTime @default(now()) @map("uploaded_at") @db.Timestamptz
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@map("visit_attachments")
 }

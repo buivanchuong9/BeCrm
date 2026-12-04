@@ -16,6 +16,7 @@ import { toQueueTicketResponse } from './queue-ticket-response.mapper';
 import { estimateQueuePosition } from './queue-estimate.util';
 import { allocateQueueNumber } from './queue-number-allocator';
 import { toClinicDate } from './clinic-date.util';
+import { effectiveStatus, enterQueue, notCheckable, peopleAheadOf } from '../visits/visit-flow';
 import { CreateCheckInRequest } from './dto/create-check-in.dto';
 import { CheckInResponseDto } from './dto/responses/check-in-response.dto';
 import { OutboxService } from '../../core/outbox/outbox.service';
@@ -123,6 +124,9 @@ export class CheckInService {
     }
 
     const appointment = await this.appointments.findById(tokenRecord.appointmentId);
+    if (appointment && ['pending', 'rejected', 'cancelled'].includes(appointment.status)) {
+      throw notCheckable(effectiveStatus(appointment.status, null));
+    }
     if (
       !appointment ||
       appointment.status !== 'upcoming' ||
@@ -153,6 +157,12 @@ export class CheckInService {
       );
     }
 
+    // Already checked in at the desk: the same ticket, never a second one.
+    const existing = await this.queueTickets.findLiveByAppointmentId(appointment.id);
+    if (existing) {
+      return { data: { ticket: await this.withEstimate(existing), repeated: true } };
+    }
+
     const encounter = await this.prisma.medicalEncounter.findUnique({
       where: { appointmentId: appointment.id },
     });
@@ -177,6 +187,7 @@ export class CheckInService {
 
     try {
       const ticket = await this.prisma.$transaction(async (tx) => {
+        await enterQueue(tx, appointment, { actorId: null, actorName: 'Máy check-in' });
         const { seqNumber, displayCode } = await allocateQueueNumber(tx, {
           organizationId: appointment.organizationId,
           clinicLocationId: appointment.clinicLocationId,
@@ -255,7 +266,7 @@ export class CheckInService {
         return created;
       });
 
-      return { data: { ticket: toQueueTicketResponse(ticket, estimate), repeated: false } };
+      return { data: { ticket: await this.withEstimate(ticket), repeated: false } };
     } catch (err) {
       // Two truly concurrent redemptions of the same never-yet-used token both
       // pass every check above and race to create the ticket — the partial
@@ -276,12 +287,14 @@ export class CheckInService {
   private async withEstimate(
     ticket: NonNullable<Awaited<ReturnType<QueueTicketsRepository['findById']>>>,
   ) {
-    const aheadCount = await this.queueTickets.countWaitingAhead(
-      ticket.organizationId,
-      ticket.clinicLocationId,
-      ticket.clinicDate,
-      ticket.department,
-    );
+    const aheadCount =
+      (await peopleAheadOf(this.prisma, ticket.appointmentId)) ??
+      (await this.queueTickets.countWaitingAhead(
+        ticket.organizationId,
+        ticket.clinicLocationId,
+        ticket.clinicDate,
+        ticket.department,
+      ));
     return toQueueTicketResponse(ticket, estimateQueuePosition(aheadCount));
   }
 }

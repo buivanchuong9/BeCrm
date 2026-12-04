@@ -178,8 +178,10 @@ describeDb('patient <-> clinic chat', () => {
     path: string,
     body?: unknown,
     target: Booted = server,
+    extraHeaders: Record<string, string> = {},
   ) {
     const headers: Record<string, string> = {
+      ...extraHeaders,
       Authorization: `Bearer ${target.token(who)}`,
       Origin: who.portal === 'user' ? USER_ORIGIN : ADMIN_ORIGIN,
     };
@@ -1277,6 +1279,256 @@ describeDb('patient <-> clinic chat', () => {
         await prisma.chatConversation.deleteMany({ where });
         await prisma.appointment.deleteMany({ where: { id: { in: [first.id, second.id] } } });
       }
+    });
+  });
+
+  describe('visit journey', () => {
+    it('goes from approval to pharmacy, with roles, versions and the old queue', async () => {
+      const lab = await actor('lab_technician', orgA, 'admin');
+      const pharmacist = await actor('pharmacist', orgA, 'admin');
+      const base = await prisma.appointment.findFirstOrThrow({
+        where: { patient: { userId: people.patientA.id } },
+      });
+      const { id: _id, createdAt: _c, updatedAt: _u, ...copy } = base;
+      const startAt = new Date(Date.now() - 20 * 60_000);
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(startAt);
+      const appointment = await prisma.appointment.create({
+        data: {
+          ...copy,
+          status: 'pending',
+          startAt,
+          endAt: new Date(startAt.getTime() + 60_000),
+        },
+      });
+      const id = appointment.id;
+      const url = `/visits/${id}`;
+      const view = async (who: Actor) => (await call(who, 'GET', url)).data;
+      const act = async (who: Actor, action: string, extra: object = {}) => {
+        const { version } = await view(who);
+        return call(who, 'POST', `${url}/actions`, { action, version, ...extra }, server, {
+          'Idempotency-Key': randomUUID(),
+        });
+      };
+      const ok = async (who: Actor, action: string, extra: object = {}) => {
+        const result = await act(who, action, extra);
+        expect([action, result.status, result.code]).toEqual([action, 200, undefined]);
+        return result.data;
+      };
+
+      expect((await view(people.receptionA)).allowedActions).toEqual([
+        'approve',
+        'reject',
+        'cancel',
+      ]);
+      expect((await call(people.patientB, 'GET', url)).status).toBe(404);
+      expect((await act(people.doctorA, 'approve')).status).toBe(403);
+      expect((await act(people.receptionA, 'check_in')).status).toBe(409);
+      expect((await ok(people.receptionA, 'approve')).status).toBe('confirmed');
+      const stale = await call(
+        people.receptionA,
+        'POST',
+        `${url}/actions`,
+        { action: 'check_in', version: 1 },
+        server,
+        { 'Idempotency-Key': randomUUID() },
+      );
+      expect(stale.status).toBe(409);
+
+      const waiting = await ok(people.receptionA, 'check_in');
+      expect(waiting).toMatchObject({ status: 'waiting', queuePosition: 1 });
+      expect(waiting.lateMinutes).toBeGreaterThanOrEqual(20);
+      expect(await prisma.queueTicket.count({ where: { appointmentId: id } })).toBe(1);
+
+      await ok(people.doctorA, 'call');
+      await ok(people.doctorA, 'save_preliminary', { note: 'nấm' });
+      const asked = await ok(people.doctorA, 'request_tests', { tests: ['Soi nấm', 'Cấy'] });
+      expect(asked.tests[0].sampleCode).toMatch(/^XN-\d{6}$/);
+      await ok(lab, 'collect_sample');
+      const [first, second] = asked.tests;
+      const part = await ok(lab, 'record_results', {
+        results: [{ testId: first.id, result: 'dương tính' }],
+      });
+      expect(part.status).toBe('awaiting_results');
+      const full = await ok(lab, 'record_results', {
+        results: [{ testId: second.id, result: 'âm tính' }],
+      });
+      expect(full).toMatchObject({ status: 'results_ready', queuePosition: 1 });
+      await ok(people.doctorA, 'call');
+      await ok(people.doctorA, 'submit_conclusion', {
+        diagnosis: 'Nấm da',
+        medications: [{ name: 'A', dose: '1', frequency: '2', durationDays: 7 }],
+      });
+      // Nothing clinical reaches the patient before signing, nor reception at all.
+      expect((await view(people.patientA)).diagnosis).toBeNull();
+      expect((await view(people.receptionA)).diagnosis).toBeNull();
+      const signed = await ok(people.doctorA, 'sign_electronic');
+      expect(signed.status).toBe('awaiting_pharmacy');
+      expect((await view(people.patientA)).diagnosis).toBe('Nấm da');
+      const done = await ok(pharmacist, 'dispense');
+      expect(done.status).toBe('closed');
+      await ok(people.doctorA, 'add_addendum', { note: 'tái khám' });
+      const row = await prisma.appointment.findUniqueOrThrow({ where: { id } });
+      expect(row.status).toBe('done');
+
+      const listed = await call(people.receptionA, 'GET', `/visits?date=${day}&status=closed`);
+      expect(listed.data.map((v: { appointmentId: string }) => v.appointmentId)).toContain(id);
+
+      // Rooms and shifts.
+      const location = base.clinicLocationId;
+      const room = await call(people.adminA, 'POST', '/clinic-rooms', {
+        clinicLocationId: location,
+        name: 'P.201',
+      });
+      expect(room.status).toBe(201);
+      expect(
+        (await call(people.receptionA, 'POST', '/clinic-rooms', {
+          clinicLocationId: location,
+          name: 'P.202',
+        })).status,
+      ).toBe(403);
+      expect((await call(people.receptionA, 'GET', '/clinic-rooms')).data).toHaveLength(1);
+    });
+  });
+
+  describe('visits with booking and the old queue', () => {
+    it('books as pending within the rostered shift and follows old queue actions', async () => {
+      const code = `V-${randomUUID().slice(0, 6)}`;
+      // A fresh test database has no grants; real deployments set them per role.
+      for (const [role, permissionCode] of [
+        ['patient', 'appointment.book'],
+        ['receptionist', 'queue.call'],
+        ['receptionist', 'queue.view'],
+      ] as const) {
+        await prisma.permission.upsert({
+          where: { code: permissionCode },
+          create: { code: permissionCode, description: permissionCode },
+          update: {},
+        });
+        await prisma.rolePermission.createMany({
+          data: [{ role, permissionCode }],
+          skipDuplicates: true,
+        });
+      }
+      const location = await prisma.clinicLocation.create({
+        data: { organizationId: orgA, code, name: code },
+      });
+      const department = await prisma.department.create({
+        data: { organizationId: orgA, clinicLocationId: location.id, code, name: code },
+      });
+      const doctor = await actor('doctor', orgA, 'admin');
+      await prisma.practitionerProfile.create({
+        data: { userId: doctor.id, licenseNumber: code },
+      });
+      const assignment = await prisma.practitionerClinicAssignment.create({
+        data: {
+          practitionerUserId: doctor.id,
+          organizationId: orgA,
+          clinicLocationId: location.id,
+          departmentId: department.id,
+        },
+      });
+      const date = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
+      await prisma.practitionerSchedule.create({
+        data: {
+          assignmentId: assignment.id,
+          dayOfWeek: new Date(`${date}T00:00:00Z`).getUTCDay(),
+          startMinute: 480,
+          endMinute: 1020,
+          effectiveFrom: new Date('2020-01-01'),
+        },
+      });
+      const key = () => ({ 'Idempotency-Key': randomUUID() });
+      const slots = async () =>
+        (
+          await call(
+            people.patientA,
+            'GET',
+            `/practitioners/${doctor.id}/availability?date=${date}&clinicLocationId=${location.id}`,
+          )
+        ).data.slots as Array<{ slotId: string; startsAt: string; selectable: boolean }>;
+      const open = async () => (await slots()).filter((slot) => slot.selectable);
+      const before = (await open()).length;
+      expect(before).toBeGreaterThan(0);
+
+      // Once rooms are rostered, only the doctor's shift is offered.
+      const room = await call(people.adminA, 'POST', '/clinic-rooms', {
+        clinicLocationId: location.id,
+        name: code,
+      });
+      const shift = { roomId: room.data.id, practitionerId: doctor.id, date, shift: 'morning' };
+      expect((await call(people.adminA, 'POST', '/room-shifts', shift)).status).toBe(201);
+      expect((await call(people.adminA, 'POST', '/room-shifts', shift)).status).toBe(409);
+      const mornings = await open();
+      expect(mornings.length).toBeLessThan(before);
+
+      const booked = await call(
+        people.patientA,
+        'POST',
+        '/appointments',
+        { slotId: mornings[0].slotId, mode: 'in_person' },
+        server,
+        key(),
+      );
+      expect([booked.status, booked.code]).toEqual([201, undefined]);
+      expect(booked.data).toMatchObject({ status: 'pending', checkInToken: null });
+      const id = booked.data.id;
+      expect((await open()).map((slot) => slot.startsAt)).not.toContain(mornings[0].startsAt);
+
+      const view = async (who: Actor) => (await call(who, 'GET', `/visits/${id}`)).data;
+      expect((await view(people.patientA)).roomName).toBe(code);
+      for (const action of ['approve', 'check_in']) {
+        const { version } = await view(people.receptionA);
+        const result = await call(
+          people.receptionA,
+          'POST',
+          `/visits/${id}/actions`,
+          { action, version },
+          server,
+          key(),
+        );
+        expect([action, result.status, result.code]).toEqual([action, 200, undefined]);
+      }
+
+      // Move it to today so the old queue screens see it.
+      await prisma.queueTicket.updateMany({
+        where: { appointmentId: id },
+        data: {
+          clinicDate: new Date(
+            new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()),
+          ),
+        },
+      });
+      const called = await call(
+        people.receptionA,
+        'POST',
+        '/queue-tickets/calls',
+        { clinicLocationId: location.id },
+        server,
+        key(),
+      );
+      expect([called.status, called.code]).toEqual([200, undefined]);
+      expect((await view(people.receptionA)).status).toBe('in_exam');
+      const list = await call(
+        people.receptionA,
+        'GET',
+        `/queue-tickets?clinicLocationId=${location.id}`,
+      );
+      expect(list.status).toBe(200);
+
+      const png = await sharp({
+        create: { width: 8, height: 8, channels: 3, background: '#fff' },
+      })
+        .png()
+        .toBuffer();
+      const form = new FormData();
+      form.append('kind', 'photo');
+      form.append('file', new Blob([new Uint8Array(png)]), 'da.png');
+      const uploaded = await call(doctor, 'POST', `/visits/${id}/attachments`, form);
+      expect([uploaded.status, uploaded.code]).toEqual([201, undefined]);
+      const file = uploaded.data.attachments[0].url.replace('/api/v1', '');
+      expect((await call(doctor, 'GET', file)).status).toBe(200);
+      expect((await call(people.patientA, 'GET', file)).status).toBe(404);
+      expect((await call(people.receptionA, 'GET', file)).status).toBe(404);
     });
   });
 

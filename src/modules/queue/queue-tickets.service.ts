@@ -15,6 +15,7 @@ import { toQueueTicketResponse } from './queue-ticket-response.mapper';
 import { estimateQueuePosition } from './queue-estimate.util';
 import { allocateQueueNumber } from './queue-number-allocator';
 import { toClinicDate } from './clinic-date.util';
+import { followTicket, peopleAheadOf } from '../visits/visit-flow';
 import { CallNextRequest } from './dto/call-next.dto';
 import { CompleteTicketRequest, TicketActionRequest } from './dto/ticket-action.dto';
 
@@ -50,6 +51,8 @@ export class QueueTicketsService {
     }
     // Use the stored clinicDate (already timezone-correct when it was created)
     // rather than recomputing now() so cross-midnight reads stay accurate.
+    const inRoom = await peopleAheadOf(this.prisma, ticket.appointmentId);
+    if (inRoom !== null) return toQueueTicketResponse(ticket, estimateQueuePosition(inRoom));
     const ahead = await this.prisma.queueTicket.count({
       where: {
         organizationId: ticket.organizationId,
@@ -149,6 +152,10 @@ export class QueueTicketsService {
         principal.userId,
       );
       if (!ticket) return null;
+      await followTicket(tx, ticket.appointmentId, 'in_exam', {
+        actorId: principal.userId,
+        actorName: principal.displayName,
+      });
       await this.audit.write(
         {
           actorId: principal.userId,
@@ -379,6 +386,15 @@ export class QueueTicketsService {
           'OPTIMISTIC_LOCK_FAILED',
           'Số thứ tự vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
+      }
+      const follow = (
+        { in_service: 'in_exam', no_show: 'no_show', cancelled: 'cancelled' } as const
+      )[data.status as 'in_service' | 'no_show' | 'cancelled'];
+      if (follow) {
+        await followTicket(tx, ticket.appointmentId, follow, {
+          actorId: principal.userId,
+          actorName: principal.displayName,
+        });
       }
       await this.audit.write(
         {

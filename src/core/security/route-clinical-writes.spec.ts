@@ -17,6 +17,8 @@ jest.mock('argon2', () => ({}));
  */
 const NON_CLINICAL_WRITES: Record<string, string> = {
   AiCommercialRequestsController: 'commercial approval of AI credit/plan requests',
+  ClinicRoomsController: 'room setup, no clinical record',
+  RoomShiftsController: 'staff rostering, no clinical record',
   AuditController: 'client-reported audit events',
   BreakGlassController: 'owner governance: the audited way platform admins reach clinical data',
   DangerousActionsController: 'owner governance approvals',

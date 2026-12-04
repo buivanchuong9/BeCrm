@@ -28,6 +28,7 @@ import {
   toPractitionerScheduleResponse,
   toScheduleExceptionResponse,
 } from './practitioner-schedule.mapper';
+import { shiftOf } from '../visits/visit-flow';
 
 export interface RequestContext {
   requestId?: string;
@@ -306,7 +307,7 @@ export class PractitionersService {
     const dayStart = clinicLocalMinuteToUtc(date, 0, timezone);
     const dayEnd = clinicLocalMinuteToUtc(date, 1440, timezone);
     const dateValue = new Date(`${date}T00:00:00.000Z`);
-    const [schedules, exceptions, appointments] = await Promise.all([
+    const [schedules, exceptions, appointments, roomShifts, rostered] = await Promise.all([
       db.practitionerSchedule.findMany({
         where: {
           assignmentId: assignment.id,
@@ -324,13 +325,22 @@ export class PractitionersService {
           ...(options.excludeAppointmentId ? { id: { not: options.excludeAppointmentId } } : {}),
           doctorId: assignment.practitionerUserId,
           clinicLocationId: assignment.clinicLocationId,
-          status: 'upcoming',
+          status: { in: ['pending', 'upcoming'] },
           startAt: { lt: dayEnd },
           endAt: { gt: dayStart },
         },
         select: { startAt: true, endAt: true },
       }),
+      db.roomShift.findMany({
+        where: { practitionerId: assignment.practitionerUserId, date: dateValue },
+        select: { shift: true },
+      }),
+      // A clinic that has not started rostering rooms keeps booking as before.
+      db.roomShift.count({
+        where: { room: { clinicLocationId: assignment.clinicLocationId } },
+      }),
     ]);
+    const onShift = (at: Date) => !rostered || roomShifts.some((s) => s.shift === shiftOf(at));
 
     const windows = schedules
       .map((schedule) => ({ start: schedule.startMinute, end: schedule.endMinute }))
@@ -408,6 +418,7 @@ export class PractitionersService {
       ).length;
       if (startsAt.getTime() <= now) return { status: 'PAST', bookedCount };
       if (
+        !onShift(startsAt) ||
         blockingExceptions.some((exception) =>
           overlaps(startsAt, endsAt, exception.startsAt, exception.endsAt),
         )
@@ -561,7 +572,7 @@ export class PractitionersService {
         where: {
           id: { not: excludeAppointmentId },
           doctorId: payload.practitionerId,
-          status: 'upcoming',
+          status: { in: ['pending', 'upcoming'] },
           startAt: { lt: endsAt },
           endAt: { gt: startsAt },
         },

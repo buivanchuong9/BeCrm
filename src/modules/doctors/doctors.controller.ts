@@ -41,7 +41,9 @@ class MyAppointmentsQuery {
   @IsOptional() @Matches(ISO_DATE) date?: string;
   @IsOptional() @Matches(ISO_DATE) from?: string;
   @IsOptional() @Matches(ISO_DATE) to?: string;
-  @IsOptional() @IsIn(['upcoming', 'done', 'cancelled', 'missed']) status?:
+  @IsOptional() @IsIn(['pending', 'rejected', 'upcoming', 'done', 'cancelled', 'missed']) status?:
+    | 'pending'
+    | 'rejected'
     | 'upcoming'
     | 'done'
     | 'cancelled'

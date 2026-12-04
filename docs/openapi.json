@@ -121461,6 +121461,4153 @@
         ],
         "x-success-schema": "generic-fallback"
       }
+    },
+    "/api/v1/visits": {
+      "get": {
+        "operationId": "VisitsController_list_v1",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-04",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_approval",
+                "rejected",
+                "confirmed",
+                "cancelled",
+                "no_show",
+                "waiting",
+                "in_exam",
+                "awaiting_sample",
+                "awaiting_results",
+                "results_ready",
+                "awaiting_signature",
+                "awaiting_pharmacy",
+                "closed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu.",
+                      "errors": {
+                        "date": "Giá trị không đúng định dạng yêu cầu.",
+                        "status": "Giá trị phải là một trong: …."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Vai trò của bạn không được xem lượt khám. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Vai trò của bạn không được xem lượt khám.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Vai trò của bạn không được xem lượt khám.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Lượt khám trong ngày, theo thứ tự gọi",
+        "tags": [
+          "visits"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/visits/{appointmentId}": {
+      "get": {
+        "operationId": "VisitsController_detail_v1",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_REQUEST_PARAMETER"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "appointmentId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_FOUND` — Không tìm thấy lượt khám. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "APPOINTMENT_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "APPOINTMENT_NOT_FOUND": {
+                    "summary": "APPOINTMENT_NOT_FOUND — Không tìm thấy lượt khám.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "APPOINTMENT_NOT_FOUND",
+                      "message": "Không tìm thấy lượt khám.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Chi tiết lượt khám và thao tác được phép",
+        "tags": [
+          "visits"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/visits/{appointmentId}/actions": {
+      "post": {
+        "operationId": "VisitsController_act_v1",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa duy nhất (UUID) cho mỗi lần gửi; chỉ dùng lại khi gửi lại đúng nội dung đó.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_KEY_REQUIRED` — Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "IDEMPOTENCY_KEY_REQUIRED",
+                            "INVALID_REQUEST_PARAMETER",
+                            "VALIDATION_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "IDEMPOTENCY_KEY_REQUIRED": {
+                    "summary": "IDEMPOTENCY_KEY_REQUIRED — Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "IDEMPOTENCY_KEY_REQUIRED",
+                      "message": "Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  },
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "appointmentId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1.",
+                      "errors": {
+                        "version": "Giá trị phải lớn hơn hoặc bằng 1.",
+                        "action": "Giá trị phải là một trong: ….",
+                        "tests": "Danh sách chỉ được có tối đa 30 phần tử."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Bạn không được thực hiện thao tác này. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Bạn không được thực hiện thao tác này.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Bạn không được thực hiện thao tác này.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_FOUND` — Không tìm thấy lượt khám. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "APPOINTMENT_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "APPOINTMENT_NOT_FOUND": {
+                    "summary": "APPOINTMENT_NOT_FOUND — Không tìm thấy lượt khám.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "APPOINTMENT_NOT_FOUND",
+                      "message": "Không tìm thấy lượt khám.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `INVALID_STATE_TRANSITION` — Lượt khám không còn ở trạng thái cho phép thao tác này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `OPTIMISTIC_LOCK_FAILED` — Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            409
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "IDEMPOTENCY_IN_PROGRESS",
+                            "IDEMPOTENCY_KEY_REUSED",
+                            "INVALID_STATE_TRANSITION",
+                            "OPTIMISTIC_LOCK_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "IDEMPOTENCY_IN_PROGRESS": {
+                    "summary": "IDEMPOTENCY_IN_PROGRESS — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_IN_PROGRESS",
+                      "message": "Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  },
+                  "IDEMPOTENCY_KEY_REUSED": {
+                    "summary": "IDEMPOTENCY_KEY_REUSED — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "IDEMPOTENCY_KEY_REUSED",
+                      "message": "Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  },
+                  "INVALID_STATE_TRANSITION": {
+                    "summary": "INVALID_STATE_TRANSITION — Lượt khám không còn ở trạng thái cho phép thao tác này.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "INVALID_STATE_TRANSITION",
+                      "message": "Lượt khám không còn ở trạng thái cho phép thao tác này.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  },
+                  "OPTIMISTIC_LOCK_FAILED": {
+                    "summary": "OPTIMISTIC_LOCK_FAILED — Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "OPTIMISTIC_LOCK_FAILED",
+                      "message": "Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/actions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Chuyển trạng thái lượt khám",
+        "tags": [
+          "visits"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/visits/{appointmentId}/attachments": {
+      "post": {
+        "operationId": "VisitsController_upload_v1",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "file"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "photo",
+                      "signed_scan"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_IMAGE_INVALID` — Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ. *(FE: Hiển thị `message` cho người dùng.)*\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `INVALID_STORAGE_KEY` — Khóa lưu trữ tệp không hợp lệ. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: kind — Giá trị phải là một trong: photo, signed_scan. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CHAT_IMAGE_INVALID",
+                            "INVALID_REQUEST_PARAMETER",
+                            "INVALID_STORAGE_KEY",
+                            "VALIDATION_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "CHAT_IMAGE_INVALID": {
+                    "summary": "CHAT_IMAGE_INVALID — Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "CHAT_IMAGE_INVALID",
+                      "message": "Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  },
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "appointmentId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  },
+                  "INVALID_STORAGE_KEY": {
+                    "summary": "INVALID_STORAGE_KEY — Khóa lưu trữ tệp không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_STORAGE_KEY",
+                      "message": "Khóa lưu trữ tệp không hợp lệ.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: kind — Giá trị phải là một trong: photo, signed_scan.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Dữ liệu gửi lên không hợp lệ: kind — Giá trị phải là một trong: photo, signed_scan.",
+                      "errors": {
+                        "kind": "Giá trị phải là một trong: photo, signed_scan."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ bác sĩ của lượt khám hoặc điều dưỡng được tải tệp lên. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ bác sĩ của lượt khám hoặc điều dưỡng được tải tệp lên.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ bác sĩ của lượt khám hoặc điều dưỡng được tải tệp lên.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_FOUND` — Không tìm thấy lượt khám. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "APPOINTMENT_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "APPOINTMENT_NOT_FOUND": {
+                    "summary": "APPOINTMENT_NOT_FOUND — Không tìm thấy lượt khám.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "APPOINTMENT_NOT_FOUND",
+                      "message": "Không tìm thấy lượt khám.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_STATE_TRANSITION` — Lượt khám này chưa nhận tệp. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            409
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_STATE_TRANSITION"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_STATE_TRANSITION": {
+                    "summary": "INVALID_STATE_TRANSITION — Lượt khám này chưa nhận tệp.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "INVALID_STATE_TRANSITION",
+                      "message": "Lượt khám này chưa nhận tệp.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "**Lỗi 415.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_IMAGE_HEIC_UNSUPPORTED` — Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP. *(FE: Hiển thị `message` cho người dùng.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            415
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CHAT_IMAGE_HEIC_UNSUPPORTED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "CHAT_IMAGE_HEIC_UNSUPPORTED": {
+                    "summary": "CHAT_IMAGE_HEIC_UNSUPPORTED — Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 415,
+                      "code": "CHAT_IMAGE_HEIC_UNSUPPORTED",
+                      "message": "Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "**Dịch vụ phụ trợ tạm thời không khả dụng.** Các mã lỗi endpoint này có thể trả:\n\n- `STORAGE_NOT_CONFIGURED` — Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            503
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "STORAGE_NOT_CONFIGURED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "STORAGE_NOT_CONFIGURED": {
+                    "summary": "STORAGE_NOT_CONFIGURED — Kho lưu trữ tệp chưa được cấu hình trên hệ thống này.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "code": "STORAGE_NOT_CONFIGURED",
+                      "message": "Kho lưu trữ tệp chưa được cấu hình trên hệ thống này.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Tải ảnh bệnh hoặc bản ký giấy, tối đa 10 MB",
+        "tags": [
+          "visits"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/visits/{appointmentId}/attachments/{attachmentId}": {
+      "get": {
+        "operationId": "VisitsController_download_v1",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `INVALID_STORAGE_KEY` — Khóa lưu trữ tệp không hợp lệ. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_REQUEST_PARAMETER",
+                            "INVALID_STORAGE_KEY"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "appointmentId": "Phải là mã định danh (UUID) hợp lệ.",
+                        "attachmentId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "INVALID_STORAGE_KEY": {
+                    "summary": "INVALID_STORAGE_KEY — Khóa lưu trữ tệp không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_STORAGE_KEY",
+                      "message": "Khóa lưu trữ tệp không hợp lệ.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_FOUND` — Không tìm thấy lượt khám. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `RESOURCE_NOT_FOUND` — Không tìm thấy tệp. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "APPOINTMENT_NOT_FOUND",
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "APPOINTMENT_NOT_FOUND": {
+                    "summary": "APPOINTMENT_NOT_FOUND — Không tìm thấy lượt khám.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "APPOINTMENT_NOT_FOUND",
+                      "message": "Không tìm thấy lượt khám.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy tệp.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy tệp.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `UPLOAD_OBJECT_MISSING` — Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            409
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "UPLOAD_OBJECT_MISSING"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "UPLOAD_OBJECT_MISSING": {
+                    "summary": "UPLOAD_OBJECT_MISSING — Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "UPLOAD_OBJECT_MISSING",
+                      "message": "Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "**Dịch vụ phụ trợ tạm thời không khả dụng.** Các mã lỗi endpoint này có thể trả:\n\n- `STORAGE_NOT_CONFIGURED` — Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            503
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "STORAGE_NOT_CONFIGURED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "STORAGE_NOT_CONFIGURED": {
+                    "summary": "STORAGE_NOT_CONFIGURED — Kho lưu trữ tệp chưa được cấu hình trên hệ thống này.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 503,
+                      "code": "STORAGE_NOT_CONFIGURED",
+                      "message": "Kho lưu trữ tệp chưa được cấu hình trên hệ thống này.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visits/3fa85f64-5717-4562-b3fc-2c963f66afa6/attachments/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Tải một tệp của lượt khám",
+        "tags": [
+          "visits"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/clinic-rooms": {
+      "get": {
+        "operationId": "ClinicRoomsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Danh sách phòng khám",
+        "tags": [
+          "clinic-rooms"
+        ],
+        "x-success-schema": "generic-fallback"
+      },
+      "post": {
+        "operationId": "ClinicRoomsController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: clinicLocationId — Phải là mã định danh (UUID) hợp lệ. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: clinicLocationId — Phải là mã định danh (UUID) hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Dữ liệu gửi lên không hợp lệ: clinicLocationId — Phải là mã định danh (UUID) hợp lệ.",
+                      "errors": {
+                        "clinicLocationId": "Phải là mã định danh (UUID) hợp lệ.",
+                        "name": "Độ dài tối đa là 80 ký tự."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CLINIC_LOCATION_NOT_FOUND` — Không tìm thấy cơ sở khám. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CLINIC_LOCATION_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "CLINIC_LOCATION_NOT_FOUND": {
+                    "summary": "CLINIC_LOCATION_NOT_FOUND — Không tìm thấy cơ sở khám.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "CLINIC_LOCATION_NOT_FOUND",
+                      "message": "Không tìm thấy cơ sở khám.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONFLICT` — Thao tác xung đột với trạng thái hiện tại của dữ liệu. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            409
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "CONFLICT": {
+                    "summary": "CONFLICT — Thao tác xung đột với trạng thái hiện tại của dữ liệu.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "CONFLICT",
+                      "message": "Thao tác xung đột với trạng thái hiện tại của dữ liệu.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Thêm phòng",
+        "tags": [
+          "clinic-rooms"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/clinic-rooms/{id}": {
+      "patch": {
+        "operationId": "ClinicRoomsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoomRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: name — Độ dài tối đa là 80 ký tự. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_REQUEST_PARAMETER",
+                            "VALIDATION_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "id": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: name — Độ dài tối đa là 80 ký tự.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Dữ liệu gửi lên không hợp lệ: name — Độ dài tối đa là 80 ký tự.",
+                      "errors": {
+                        "name": "Độ dài tối đa là 80 ký tự.",
+                        "active": "Phải là true hoặc false."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy phòng. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy phòng.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy phòng.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONFLICT` — Thao tác xung đột với trạng thái hiện tại của dữ liệu. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            409
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "CONFLICT": {
+                    "summary": "CONFLICT — Thao tác xung đột với trạng thái hiện tại của dữ liệu.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "CONFLICT",
+                      "message": "Thao tác xung đột với trạng thái hiện tại của dữ liệu.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/clinic-rooms/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Đổi tên hoặc ngừng dùng phòng",
+        "tags": [
+          "clinic-rooms"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/room-shifts": {
+      "get": {
+        "operationId": "RoomShiftsController_list_v1",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-04",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu.",
+                      "errors": {
+                        "date": "Giá trị không đúng định dạng yêu cầu."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Ca trực trong ngày",
+        "tags": [
+          "room-shifts"
+        ],
+        "x-success-schema": "generic-fallback"
+      },
+      "post": {
+        "operationId": "RoomShiftsController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `VALIDATION_ERROR` — Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. *(FE: Gắn `errors[tênField]` vào từng ô nhập của form.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "VALIDATION_ERROR — Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "VALIDATION_ERROR",
+                      "message": "Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi.",
+                      "errors": {
+                        "shift": "Giá trị phải là một trong: ….",
+                        "roomId": "Phải là mã định danh (UUID) hợp lệ.",
+                        "practitionerId": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Bác sĩ này không làm việc tại cơ sở của phòng. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Bác sĩ này không làm việc tại cơ sở của phòng.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Bác sĩ này không làm việc tại cơ sở của phòng.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CONFLICT` — Phòng này đang ngừng sử dụng. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            409
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "CONFLICT": {
+                    "summary": "CONFLICT — Phòng này đang ngừng sử dụng.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 409,
+                      "code": "CONFLICT",
+                      "message": "Phòng này đang ngừng sử dụng.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Xếp bác sĩ vào phòng theo ca",
+        "tags": [
+          "room-shifts"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
+    },
+    "/api/v1/room-shifts/{id}": {
+      "delete": {
+        "operationId": "RoomShiftsController_remove_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "**Dữ liệu yêu cầu không hợp lệ.** Các mã lỗi endpoint này có thể trả:\n\n- `INVALID_REQUEST_PARAMETER` — Tham số trên đường dẫn không hợp lệ. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            400
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_REQUEST_PARAMETER"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_REQUEST_PARAMETER": {
+                    "summary": "INVALID_REQUEST_PARAMETER — Tham số trên đường dẫn không hợp lệ.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 400,
+                      "code": "INVALID_REQUEST_PARAMETER",
+                      "message": "Tham số trên đường dẫn không hợp lệ.",
+                      "errors": {
+                        "id": "Phải là mã định danh (UUID) hợp lệ."
+                      },
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID",
+                            "AUTH_UNAUTHORIZED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  },
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "**Không đủ quyền thực hiện.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_FORBIDDEN` — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. *(FE: Hiện thông báo không đủ quyền; không tự thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            403
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_FORBIDDEN": {
+                    "summary": "AUTH_FORBIDDEN — Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 403,
+                      "code": "AUTH_FORBIDDEN",
+                      "message": "Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy ca trực. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            404
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RESOURCE_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "summary": "RESOURCE_NOT_FOUND — Không tìm thấy ca trực.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "RESOURCE_NOT_FOUND",
+                      "message": "Không tìm thấy ca trực.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/room-shifts/3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Xoá ca trực",
+        "tags": [
+          "room-shifts"
+        ]
+      }
     }
   },
   "info": {
@@ -124604,6 +128751,8 @@
           "status": {
             "type": "string",
             "enum": [
+              "pending",
+              "rejected",
               "upcoming",
               "done",
               "cancelled",
@@ -124749,6 +128898,8 @@
           "status": {
             "type": "string",
             "enum": [
+              "pending",
+              "rejected",
               "upcoming",
               "done",
               "cancelled",
@@ -124784,7 +128935,13 @@
             "format": "date-time"
           },
           "checkInToken": {
-            "$ref": "#/components/schemas/CheckInTokenIssuedResponseDto"
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInTokenIssuedResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -128372,6 +132529,170 @@
         },
         "required": [
           "secondsPerStep"
+        ]
+      },
+      "VisitActionRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "cancel",
+              "check_in",
+              "mark_no_show",
+              "call",
+              "save_preliminary",
+              "request_tests",
+              "collect_sample",
+              "reject_sample",
+              "record_results",
+              "submit_conclusion",
+              "return_to_exam",
+              "sign_electronic",
+              "confirm_paper_signature",
+              "dispense",
+              "close_without_purchase",
+              "add_addendum"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestResultDto"
+            }
+          },
+          "testId": {
+            "type": "string"
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "advice": {
+            "type": "string"
+          },
+          "medications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedicationDto"
+            }
+          }
+        },
+        "required": [
+          "action",
+          "version"
+        ]
+      },
+      "TestResultDto": {
+        "type": "object",
+        "properties": {
+          "testId": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "testId",
+          "result"
+        ]
+      },
+      "MedicationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "dose": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "durationDays": {
+            "type": "number"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "dose",
+          "frequency",
+          "durationDays"
+        ]
+      },
+      "CreateRoomRequest": {
+        "type": "object",
+        "properties": {
+          "clinicLocationId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clinicLocationId",
+          "name"
+        ]
+      },
+      "UpdateRoomRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateShiftRequest": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string"
+          },
+          "practitionerId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-12-04"
+          },
+          "shift": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "afternoon",
+              "evening"
+            ]
+          }
+        },
+        "required": [
+          "roomId",
+          "practitionerId",
+          "date",
+          "shift"
         ]
       }
     }

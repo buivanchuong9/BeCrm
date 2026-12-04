@@ -183,13 +183,15 @@ export class AppointmentsService {
         mode: dto.mode,
         startAt,
         endAt,
+        // Reception approves it before it becomes a visit.
+        status: 'pending',
       });
       await tx.appointmentHistory.create({
         data: {
           appointmentId: appointment.id,
           actorId: principal.userId,
           action: 'booked',
-          toStatus: 'upcoming',
+          toStatus: 'pending',
           startsAt: startAt,
           endsAt: endAt,
         },
@@ -206,14 +208,6 @@ export class AppointmentsService {
         department: assignment.department.code,
       });
       await this.encounters.addEvent(tx, encounter.id, 'Created from appointment booking', 'info');
-
-      const { record: tokenRecord, rawToken } = await this.checkInTokens.issue(tx, {
-        appointmentId: appointment.id,
-        patientId: patient.id,
-        clinicLocationId: assignment.clinicLocationId,
-        validFrom: new Date(startAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
-        expiresAt: new Date(startAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
-      });
 
       await this.audit.write(
         {
@@ -237,21 +231,15 @@ export class AppointmentsService {
         eventType: 'appointment.booked',
         payload: { appointmentId: appointment.id, patientId: patient.id },
       });
-      await this.outbox.write(tx, {
-        aggregateType: 'appointment',
-        aggregateId: appointment.id,
-        eventType: 'appointment.qr_issued',
-        payload: { appointmentId: appointment.id, patientId: patient.id },
-      });
-
-      return { appointment, encounter, tokenRecord, rawToken };
+      return { appointment, encounter };
     });
 
     return {
       data: {
         ...toAppointmentResponse(created.appointment),
         encounterId: created.encounter.id,
-        checkInToken: toCheckInTokenIssuedResponse(created.tokenRecord, created.rawToken),
+        // No QR until reception approves; it is then issued on request.
+        checkInToken: null,
       },
     };
   }
@@ -311,7 +299,7 @@ export class AppointmentsService {
     context: RequestContext,
   ) {
     const { appointment } = await this.assertModifiable(principal, appointmentId);
-    if (appointment.status !== 'upcoming') {
+    if (appointment.status !== 'upcoming' && appointment.status !== 'pending') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
         'Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra.',
@@ -320,7 +308,7 @@ export class AppointmentsService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const result = await tx.appointment.updateMany({
-        where: { id: appointmentId, version: dto.version, status: 'upcoming' },
+        where: { id: appointmentId, version: dto.version, status: appointment.status },
         data: { status: 'cancelled', cancelReason: dto.reason ?? null, version: { increment: 1 } },
       });
       if (result.count === 0) {
@@ -377,7 +365,7 @@ export class AppointmentsService {
     context: RequestContext,
   ) {
     const { appointment } = await this.assertModifiable(principal, appointmentId);
-    if (appointment.status !== 'upcoming') {
+    if (appointment.status !== 'upcoming' && appointment.status !== 'pending') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
         'Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra.',
@@ -412,20 +400,23 @@ export class AppointmentsService {
           'Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
-      const issuedToken = await this.checkInTokens.issue(tx, {
-        appointmentId,
-        patientId: appointment.patientId,
-        clinicLocationId: appointment.clinicLocationId,
-        validFrom: new Date(newStartAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
-        expiresAt: new Date(newStartAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
-      });
+      const issuedToken =
+        appointment.status === 'pending'
+          ? null
+          : await this.checkInTokens.issue(tx, {
+              appointmentId,
+              patientId: appointment.patientId,
+              clinicLocationId: appointment.clinicLocationId,
+              validFrom: new Date(newStartAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
+              expiresAt: new Date(newStartAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
+            });
       await tx.appointmentHistory.create({
         data: {
           appointmentId,
           actorId: principal.userId,
           action: 'rescheduled',
           fromStatus: appointment.status,
-          toStatus: 'upcoming',
+          toStatus: appointment.status,
           startsAt: newStartAt,
           endsAt: newEndAt,
         },
@@ -466,10 +457,9 @@ export class AppointmentsService {
     return {
       data: {
         ...toAppointmentResponse(updated.updatedAppointment),
-        checkInToken: toCheckInTokenIssuedResponse(
-          updated.issuedToken.record,
-          updated.issuedToken.rawToken,
-        ),
+        checkInToken:
+          updated.issuedToken &&
+          toCheckInTokenIssuedResponse(updated.issuedToken.record, updated.issuedToken.rawToken),
       },
     };
   }
@@ -551,7 +541,9 @@ export class AppointmentsService {
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
-        'Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.',
+        appointment.status === 'pending'
+          ? 'Lịch hẹn đang chờ lễ tân duyệt nên chưa có mã check-in.'
+          : 'Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.',
       );
     }
 

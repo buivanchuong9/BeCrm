@@ -53,6 +53,7 @@ import { LesionTrackingModule } from './modules/lesion-tracking/lesion-tracking.
 import { DoctorsModule } from './modules/doctors/doctors.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { StaffChatModule } from './modules/staff-chat/staff-chat.module';
+import { VisitsModule } from './modules/visits/visits.module';
 
 @Module({
   imports: [
@@ -147,6 +148,7 @@ import { StaffChatModule } from './modules/staff-chat/staff-chat.module';
     DoctorsModule,
     ChatModule,
     StaffChatModule,
+    VisitsModule,
     HealthModule,
   ],
   providers: [

@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 329 endpoint, 22 module.
+Tổng: 340 endpoint, 23 module.
 
 ## Module `ai-assessment`
 
@@ -358,7 +358,7 @@ Tổng: 329 endpoint, 22 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
 | 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
-| 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. | service |
+| 409 | `APPOINTMENT_NOT_CANCELLABLE` | Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -375,7 +375,7 @@ Tổng: 329 endpoint, 22 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
 | 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
-| 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. | service |
+| 409 | `APPOINTMENT_NOT_CANCELLABLE` | Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1253,7 +1253,7 @@ Tổng: 329 endpoint, 22 module.
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: page — Giá trị phải lớn hơn hoặc bằng 1. — `page`: Giá trị phải lớn hơn hoặc bằng 1.; `limit`: Giá trị phải lớn hơn hoặc bằng 1.; `status`: Giá trị phải là một trong: upcoming, done, cancelled, missed. | dto |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: page — Giá trị phải lớn hơn hoặc bằng 1. — `page`: Giá trị phải lớn hơn hoặc bằng 1.; `limit`: Giá trị phải lớn hơn hoặc bằng 1.; `status`: Giá trị phải là một trong: pending, rejected, upcoming, done, cancelled, missed. | dto |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
@@ -3559,6 +3559,8 @@ Tổng: 329 endpoint, 22 module.
 | 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: clinicLocationId — Phải là mã định danh (UUID) hợp lệ. — `clinicLocationId`: Phải là mã định danh (UUID) hợp lệ.; `deviceId`: Phải là mã định danh (UUID) hợp lệ.; `token`: Phải là chuỗi ký tự. | dto |
 | 403 | `KIOSK_DEVICE_UNAUTHORIZED` | Thiết bị này chưa được cấp quyền check-in cho bệnh nhân. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Lịch hẹn này chưa có lượt khám liên kết. | service |
+| 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
+| 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 422 | `QR_EXPIRED` | Mã check-in đã hết hạn. | service |
 | 422 | `QR_INVALID` | Mã check-in không hợp lệ. | service |
 | 422 | `QR_REVOKED` | Mã check-in đã bị thu hồi. | service |
@@ -3572,6 +3574,8 @@ Tổng: 329 endpoint, 22 module.
 | 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: clinicLocationId — Phải là mã định danh (UUID) hợp lệ. — `clinicLocationId`: Phải là mã định danh (UUID) hợp lệ.; `deviceId`: Phải là mã định danh (UUID) hợp lệ.; `token`: Phải là chuỗi ký tự. | dto |
 | 403 | `KIOSK_DEVICE_UNAUTHORIZED` | Thiết bị này chưa được cấp quyền check-in cho bệnh nhân. | service |
 | 404 | `ENCOUNTER_NOT_FOUND` | Lịch hẹn này chưa có lượt khám liên kết. | service |
+| 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
+| 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 422 | `QR_EXPIRED` | Mã check-in đã hết hạn. | service |
 | 422 | `QR_INVALID` | Mã check-in không hợp lệ. | service |
 | 422 | `QR_REVOKED` | Mã check-in đã bị thu hồi. | service |
@@ -3664,6 +3668,7 @@ Tổng: 329 endpoint, 22 module.
 | 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
 | 404 | `QUEUE_EMPTY` | Hiện không có bệnh nhân nào đang chờ ở khoa này. | service |
+| 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -3838,6 +3843,7 @@ Tổng: 329 endpoint, 22 module.
 | 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
 | 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
 | 404 | `QUEUE_EMPTY` | Hiện không có bệnh nhân nào đang chờ ở khoa này. | service |
+| 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -4294,6 +4300,165 @@ Tổng: 329 endpoint, 22 module.
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy nhóm. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+## Module `visits`
+
+### `POST /clinic-rooms` _(ClinicRoomsController_create)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: clinicLocationId — Phải là mã định danh (UUID) hợp lệ. — `clinicLocationId`: Phải là mã định danh (UUID) hợp lệ.; `name`: Độ dài tối đa là 80 ký tự. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. | service |
+| 404 | `CLINIC_LOCATION_NOT_FOUND` | Không tìm thấy cơ sở khám. | service |
+| 409 | `CONFLICT` | Thao tác xung đột với trạng thái hiện tại của dữ liệu. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /clinic-rooms` _(ClinicRoomsController_list)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `PATCH /clinic-rooms/:id` _(ClinicRoomsController_update)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `id`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: name — Độ dài tối đa là 80 ký tự. — `name`: Độ dài tối đa là 80 ký tự.; `active`: Phải là true hoặc false. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy phòng. | service |
+| 409 | `CONFLICT` | Thao tác xung đột với trạng thái hiện tại của dữ liệu. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /room-shifts` _(RoomShiftsController_create)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `shift`: Giá trị phải là một trong: ….; `roomId`: Phải là mã định danh (UUID) hợp lệ.; `practitionerId`: Phải là mã định danh (UUID) hợp lệ. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Bác sĩ này không làm việc tại cơ sở của phòng. | service |
+| 409 | `CONFLICT` | Phòng này đang ngừng sử dụng. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /room-shifts` _(RoomShiftsController_list)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu. — `date`: Giá trị không đúng định dạng yêu cầu. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `DELETE /room-shifts/:id` _(RoomShiftsController_remove)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `id`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy ca trực. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /visits/:appointmentId/actions` _(VisitsController_act)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này. | guard |
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `appointmentId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1. — `version`: Giá trị phải lớn hơn hoặc bằng 1.; `action`: Giá trị phải là một trong: ….; `tests`: Danh sách chỉ được có tối đa 30 phần tử. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Bạn không được thực hiện thao tác này. | service |
+| 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
+| 409 | `INVALID_STATE_TRANSITION` | Lượt khám không còn ở trạng thái cho phép thao tác này. | service |
+| 409 | `OPTIMISTIC_LOCK_FAILED` | Lượt khám vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /visits/:appointmentId` _(VisitsController_detail)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `appointmentId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /visits/:appointmentId/attachments/:attachmentId` _(VisitsController_download)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `appointmentId`: Phải là mã định danh (UUID) hợp lệ.; `attachmentId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy tệp. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `GET /visits` _(VisitsController_list)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu. — `date`: Giá trị không đúng định dạng yêu cầu.; `status`: Giá trị phải là một trong: …. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Vai trò của bạn không được xem lượt khám. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /visits/:appointmentId/attachments` _(VisitsController_upload)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `CHAT_IMAGE_INVALID` | Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ. | service |
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `appointmentId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: kind — Giá trị phải là một trong: photo, signed_scan. — `kind`: Giá trị phải là một trong: photo, signed_scan. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ bác sĩ của lượt khám hoặc điều dưỡng được tải tệp lên. | service |
+| 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 409 | `INVALID_STATE_TRANSITION` | Lượt khám này chưa nhận tệp. | service |
+| 415 | `CHAT_IMAGE_HEIC_UNSUPPORTED` | Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
 
 ## Module `workflow`
 

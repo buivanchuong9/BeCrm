@@ -195,7 +195,7 @@ export class PatientsRepository {
     const [activeAppointmentCount, activeEncounter, activeCarePlan] =
       await this.prisma.$transaction([
         this.prisma.appointment.count({
-          where: { patientId, status: 'upcoming' },
+          where: { patientId, status: { in: ['pending', 'upcoming'] } },
         }),
         this.prisma.medicalEncounter.findFirst({
           where: { patientId, status: { notIn: ['closed', 'follow_up_linked'] } },

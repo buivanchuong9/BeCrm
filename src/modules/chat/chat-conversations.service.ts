@@ -215,7 +215,7 @@ export class ChatConversationsService {
     // An expired or cancelled appointment's conversation counts as closed, whatever is stored.
     const expired: Prisma.ChatConversationWhereInput = {
       appointment: {
-        is: { OR: [{ startAt: { lt: expiryCutoff() } }, { status: 'cancelled' }] },
+        is: { OR: [{ startAt: { lt: expiryCutoff() } }, { status: { in: ['cancelled', 'rejected'] } }] },
       },
     };
     if (query.status === 'closed') filters.push({ OR: [{ status: 'closed' }, expired] });
