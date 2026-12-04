@@ -1,20 +1,25 @@
-# Hướng dẫn tích hợp API DermaHealth (dành cho team FE) — v2.9.5
+# Hướng dẫn tích hợp API DermaHealth (dành cho team FE) — v2.9.6
 
 Tài liệu này hướng dẫn gắn API backend vào frontend và cách xử lý lỗi theo hợp đồng lỗi mới.
 Tài liệu tham chiếu chi tiết (tự sinh, luôn đúng với code):
 
 | Cần gì | Xem ở đâu |
 |---|---|
-| Swagger UI (bản mới nhất) | `/api/docs` (đường dẫn cố định), hoặc `/api/docs/2.9.5` |
+| Swagger UI (bản mới nhất) | `/api/docs` (đường dẫn cố định), hoặc `/api/docs/2.9.6` |
 | File OpenAPI | `/api/docs/openapi.json` · bản lưu trong repo: [openapi.json](openapi.json) |
 | Mọi mã lỗi + cách FE xử lý | [error-codes.md](error-codes.md) |
 | Lỗi có thể xảy ra của từng endpoint | [error-coverage.md](error-coverage.md) |
 | Hợp đồng API bác sĩ (phía FE đề xuất) | `dermahealth/docs/doctor-backend-api.md` |
 
-> Swagger trên server chỉ hiện 2.9.5 sau khi BE build và deploy bản mới.
+> Swagger trên server chỉ hiện 2.9.6 sau khi BE build và deploy bản mới.
 > Trong Swagger, endpoint mới có tiền tố `[v2.9.2 NEW]` ở phần summary.
 
 ---
+
+## Mới ở v2.9.6
+
+- `GET /api/v1/staff-groups/{groupId}/candidates`: `[{ id, displayName, email, avatarUrl }]`, những người còn mời được.
+- Thành viên trong `GET /api/v1/staff-groups/{groupId}` có thêm `avatarUrl` (có thể `null`).
 
 ## Mới ở v2.9.5: nhóm chat nội bộ (chỉ cổng quản trị)
 

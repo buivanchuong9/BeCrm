@@ -852,6 +852,37 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('staff groups across the two spellings of one hospital', () => {
+    it('lists and admits a colleague of the twin organisation, never another hospital', async () => {
+      const { code } = await prisma.organization.findUniqueOrThrow({ where: { id: orgA } });
+      const twin = await prisma.organization.create({
+        data: { code: code.toLowerCase(), name: code },
+      });
+      const director = await actor('super_administrator', twin.id, 'admin');
+      const created = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'Hai mã',
+      });
+      const base = `/staff-groups/${created.data.id}`;
+      const candidates = await call(people.doctorA, 'GET', `${base}/candidates`);
+      const ids = candidates.data.map((c: { id: string }) => c.id);
+      expect(ids).toContain(director.id);
+      expect(ids).toContain(people.otherDoctorA.id);
+      for (const outsider of [people.doctorA, people.doctorB, people.patientA, people.receptionA]) {
+        expect(ids).not.toContain(outsider.id);
+      }
+      const invited = await call(people.doctorA, 'POST', `${base}/invitations`, {
+        email: director.email,
+      });
+      expect(invited.status).toBe(201);
+      expect((await call(director, 'GET', `${base}/candidates`)).status).toBe(404);
+      expect((await call(director, 'POST', `${base}/accept`)).status).toBe(200);
+      expect((await call(director, 'GET', `${base}/messages`)).status).toBe(200);
+      expect((await call(director, 'GET', '/staff-groups')).data.clinics).toHaveLength(1);
+      expect((await call(people.doctorB, 'GET', `${base}/candidates`)).status).toBe(404);
+    });
+  });
+
   describe('realtime', () => {
     async function listen(who: Actor, conversation: string) {
       const abort = new AbortController();

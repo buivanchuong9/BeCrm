@@ -55,6 +55,12 @@ export class StaffGroupsController {
     return this.groups.detail(principal, id);
   }
 
+  @Get(':groupId/candidates')
+  @ApiOperation({ summary: '[v2.9.6 NEW] Đồng nghiệp có thể mời, kèm ảnh đại diện' })
+  candidates(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
+    return this.groups.candidates(principal, id);
+  }
+
   @Post(':groupId/invitations')
   @UseGuards(AccountThrottlerGuard)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })

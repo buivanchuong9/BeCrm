@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
+import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import {
   ConflictAppError,
   ForbiddenAppError,
@@ -29,10 +30,27 @@ export class StaffChatService {
     private readonly prisma: PrismaService,
     private readonly access: ChatAccessService,
     private readonly audit: AuditService,
+    private readonly storage: ObjectStorageService,
   ) {}
 
-  /** Clinics where the caller currently holds a chat staff role. */
-  private clinicIds(principal: AuthenticatedPrincipal): string[] {
+  /**
+   * Organisations whose codes differ only by letter case are the same hospital
+   * (production holds both `DERMAHEALTH` and `dermahealth`). Group chat treats
+   * them as one; nothing else does.
+   */
+  private async sameHospital(organizationIds: string[]) {
+    const all = await this.prisma.organization.findMany({
+      select: { id: true, name: true, code: true },
+      orderBy: { code: 'asc' },
+    });
+    const codes = new Set(
+      all.filter((o) => organizationIds.includes(o.id)).map((o) => o.code.toLowerCase()),
+    );
+    return all.filter((o) => codes.has(o.code.toLowerCase()));
+  }
+
+  /** Clinics open to the caller because they currently hold a chat staff role there. */
+  private async clinics(principal: AuthenticatedPrincipal) {
     this.access.assertPortal(principal, 'admin');
     const ids = principal.memberships
       .filter((m) => GROUP_ROLES.includes(m.role))
@@ -40,7 +58,11 @@ export class StaffChatService {
     if (ids.length === 0) {
       throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Vai trò của bạn không được dùng chat nội bộ.');
     }
-    return [...new Set(ids)];
+    return this.sameHospital(ids);
+  }
+
+  private async clinicIds(principal: AuthenticatedPrincipal): Promise<string[]> {
+    return (await this.clinics(principal)).map((o) => o.id);
   }
 
   /** A group the caller may not see looks like one that does not exist. */
@@ -50,7 +72,7 @@ export class StaffChatService {
         groupId,
         userId: principal.userId,
         acceptedAt: accepted ? { not: null } : null,
-        group: { organizationId: { in: this.clinicIds(principal) } },
+        group: { organizationId: { in: await this.clinicIds(principal) } },
       },
       include: { group: true },
     });
@@ -59,17 +81,16 @@ export class StaffChatService {
   }
 
   async overview(principal: AuthenticatedPrincipal) {
-    const clinicIds = this.clinicIds(principal);
+    const open = await this.clinics(principal);
+    const clinicIds = open.map((o) => o.id);
     const mine = await this.prisma.staffGroupMember.findMany({
       where: { userId: principal.userId, group: { organizationId: { in: clinicIds } } },
       include: { group: true },
       orderBy: { group: { createdAt: 'desc' } },
     });
     const inviters = await this.names(mine.filter((m) => !m.acceptedAt).map((m) => m.invitedBy));
-    const clinics = await this.prisma.organization.findMany({
-      where: { id: { in: clinicIds } },
-      select: { id: true, name: true, code: true },
-    });
+    // One entry per hospital, so nobody has to choose between two identical names.
+    const clinics = [...new Map(open.map((o) => [o.code.toLowerCase(), o])).values()];
     const groups = await Promise.all(
       mine
         .filter((m) => m.acceptedAt)
@@ -104,7 +125,7 @@ export class StaffChatService {
   }
 
   async create(principal: AuthenticatedPrincipal, dto: CreateGroupRequest) {
-    if (!this.clinicIds(principal).includes(dto.organizationId)) {
+    if (!(await this.clinicIds(principal)).includes(dto.organizationId)) {
       throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không thuộc phòng khám này.');
     }
     const name = dto.name.trim();
@@ -130,14 +151,15 @@ export class StaffChatService {
   async detail(principal: AuthenticatedPrincipal, groupId: string) {
     const { group } = await this.membership(principal, groupId);
     const members = await this.prisma.staffGroupMember.findMany({ where: { groupId } });
-    const names = await this.names(members.map((m) => m.userId));
+    const people = await this.people(members.map((m) => m.userId));
     return {
       data: {
         id: group.id,
         name: group.name,
         members: members.map((m) => ({
           id: m.userId,
-          displayName: names.get(m.userId) ?? '',
+          displayName: people.get(m.userId)?.displayName ?? '',
+          avatarUrl: people.get(m.userId)?.avatarUrl ?? null,
           accepted: m.acceptedAt !== null,
           me: m.userId === principal.userId,
         })),
@@ -145,22 +167,57 @@ export class StaffChatService {
     };
   }
 
+  /** Colleagues who can still be invited, for the picker. */
+  async candidates(principal: AuthenticatedPrincipal, groupId: string) {
+    const { group } = await this.membership(principal, groupId);
+    const already = await this.prisma.staffGroupMember.findMany({
+      where: { groupId },
+      select: { userId: true },
+    });
+    const users = await this.prisma.user.findMany({
+      where: {
+        ...(await this.invitable(group.organizationId)),
+        id: { notIn: already.map((m) => m.userId) },
+      },
+      select: { id: true, email: true },
+      orderBy: { displayName: 'asc' },
+      take: 500,
+    });
+    const people = await this.people(users.map((u) => u.id));
+    return {
+      data: users.map((u) => ({
+        id: u.id,
+        email: u.email,
+        displayName: people.get(u.id)?.displayName ?? '',
+        avatarUrl: people.get(u.id)?.avatarUrl ?? null,
+      })),
+    };
+  }
+
+  /** Active accounts holding a group role in the group's hospital right now. */
+  private async invitable(organizationId: string): Promise<Prisma.UserWhereInput> {
+    const clinics = await this.sameHospital([organizationId]);
+    const now = new Date();
+    return {
+      status: 'active',
+      memberships: {
+        some: {
+          organizationId: { in: clinics.map((o) => o.id) },
+          role: { in: GROUP_ROLES },
+          status: 'active',
+          startsAt: { lte: now },
+          OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+        },
+      },
+    };
+  }
+
   async invite(principal: AuthenticatedPrincipal, groupId: string, email: string) {
     const { group } = await this.membership(principal, groupId);
-    const now = new Date();
     const user = await this.prisma.user.findFirst({
       where: {
         email: email.trim().toLowerCase(),
-        status: 'active',
-        memberships: {
-          some: {
-            organizationId: group.organizationId,
-            role: { in: GROUP_ROLES },
-            status: 'active',
-            startsAt: { lte: now },
-            OR: [{ endsAt: null }, { endsAt: { gt: now } }],
-          },
-        },
+        ...(await this.invitable(group.organizationId)),
       },
       select: { id: true },
     });
@@ -196,7 +253,7 @@ export class StaffChatService {
 
   /** Declines an invitation, or leaves a group already joined. */
   async leave(principal: AuthenticatedPrincipal, groupId: string) {
-    this.clinicIds(principal);
+    await this.clinicIds(principal);
     const row = await this.prisma.staffGroupMember.findUnique({
       where: { groupId_userId: { groupId, userId: principal.userId } },
       include: { group: true },
@@ -291,6 +348,28 @@ export class StaffChatService {
         })
       : [];
     return new Map(users.map((u) => [u.id, u.displayName]));
+  }
+
+  /** Names and signed avatar links; only the owner's own confirmed avatar counts. */
+  private async people(ids: string[]) {
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, displayName: true, avatarFileId: true },
+    });
+    const uploads = await this.prisma.uploadObject.findMany({
+      where: {
+        id: { in: users.flatMap((u) => (u.avatarFileId ? [u.avatarFileId] : [])) },
+        context: 'avatar',
+        status: 'confirmed',
+      },
+    });
+    return new Map(
+      users.map((u) => {
+        const file = uploads.find((f) => f.id === u.avatarFileId && f.ownerId === u.id);
+        const avatarUrl = file ? this.storage.signApiDownload(file.id, file.storageKey) : null;
+        return [u.id, { displayName: u.displayName, avatarUrl }];
+      }),
+    );
   }
 
   private async present(
