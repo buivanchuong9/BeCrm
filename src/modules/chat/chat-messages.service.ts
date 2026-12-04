@@ -6,7 +6,12 @@ import { Response } from 'express';
 import { AppConfiguration } from '../../core/configuration/configuration';
 import { PrismaService } from '../../core/database/prisma.service';
 import { withWriteConflictRetry } from '../../core/database/write-conflict-retry';
-import { AppError, ConflictAppError, ValidationAppError } from '../../core/errors/app-error';
+import {
+  AppError,
+  ConflictAppError,
+  NotFoundAppError,
+  ValidationAppError,
+} from '../../core/errors/app-error';
 import { IdempotencyService } from '../../core/idempotency/idempotency.service';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ChatAccessService } from './chat-access.service';
@@ -18,6 +23,7 @@ const MESSAGE_INCLUDE = {
     where: { status: 'ready' },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
+  replyTo: true,
 } satisfies Prisma.ChatMessageInclude;
 
 type MessageRow = Prisma.ChatMessageGetPayload<{ include: typeof MESSAGE_INCLUDE }>;
@@ -68,6 +74,8 @@ export class ChatMessagesService {
     return {
       data: {
         items: await this.present(principal, page),
+        // All of them: a reaction can land on a message the client already holds.
+        reactions: await this.reactions(principal, conversationId),
         hasMore: rows.length > query.limit,
         status: conversation.status,
         lastSeq: conversation.lastSeq,
@@ -90,7 +98,14 @@ export class ChatMessagesService {
     this.assertMaySend(principal, conversation);
     const senderRole = this.access.senderRole(principal, conversation.organizationId);
     const contentHash = createHash('sha256')
-      .update(JSON.stringify([body, [...attachmentIds].sort()]))
+      .update(
+        JSON.stringify([
+          body,
+          [...attachmentIds].sort(),
+          // Left out when absent, so hashes of earlier messages still match.
+          ...(dto.replyToId ? [dto.replyToId] : []),
+        ]),
+      )
       .digest('hex');
 
     // Only the message id is stored with the key, never the text.
@@ -118,6 +133,7 @@ export class ChatMessagesService {
               attachmentIds,
               contentHash,
               senderRole,
+              replyToId: dto.replyToId,
               clientMessageId: dto.clientMessageId,
             }),
           ),
@@ -148,6 +164,7 @@ export class ChatMessagesService {
       contentHash: string;
       senderRole: Prisma.ChatMessageCreateInput['senderRole'];
       clientMessageId: string;
+      replyToId?: string;
     },
   ): Promise<string> {
     const isPatient = principal.portal === 'user';
@@ -196,6 +213,13 @@ export class ChatMessagesService {
         data: { assignedStaffId: principal.userId },
       });
     }
+    if (input.replyToId) {
+      // Never quote a message from another conversation.
+      const quoted = await tx.chatMessage.count({
+        where: { id: input.replyToId, conversationId: conversation.id },
+      });
+      if (!quoted) throw new NotFoundAppError('Không tìm thấy tin nhắn được trả lời.');
+    }
     const message = await tx.chatMessage.create({
       data: {
         conversationId: conversation.id,
@@ -205,6 +229,7 @@ export class ChatMessagesService {
         body: input.body,
         clientMessageId: input.clientMessageId,
         contentHash: input.contentHash,
+        replyToId: input.replyToId,
         attachmentCount: input.attachmentIds.length,
         createdAt: now,
       },
@@ -260,6 +285,57 @@ export class ChatMessagesService {
     return { data: { lastReadSeq: rows[0].last_read_seq } };
   }
 
+  /** One reaction per person per message; null takes it back. */
+  async react(
+    principal: AuthenticatedPrincipal,
+    conversationId: string,
+    messageId: string,
+    emoji: string | null,
+  ) {
+    await this.access.loadVisible(principal, conversationId);
+    const message = await this.prisma.chatMessage.findFirst({
+      where: { id: messageId, conversationId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!message) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
+    const key = { messageId, userId: principal.userId };
+    if (emoji) {
+      await this.prisma.chatMessageReaction.upsert({
+        where: { messageId_userId: key },
+        create: { ...key, emoji },
+        update: { emoji },
+      });
+    } else {
+      await this.prisma.chatMessageReaction.deleteMany({ where: key });
+    }
+    await this.realtime.publish(conversationId, { type: 'changed' });
+    return { data: { messageId, emoji } };
+  }
+
+  private async reactions(principal: AuthenticatedPrincipal, conversationId: string) {
+    const rows = await this.prisma.chatMessageReaction.findMany({
+      where: { message: { conversationId, deletedAt: null } },
+      orderBy: { createdAt: 'asc' },
+    });
+    const grouped = new Map<
+      string,
+      { messageId: string; emoji: string; count: number; mine: boolean }
+    >();
+    for (const row of rows) {
+      const id = `${row.messageId}:${row.emoji}`;
+      const item = grouped.get(id) ?? {
+        messageId: row.messageId,
+        emoji: row.emoji,
+        count: 0,
+        mine: false,
+      };
+      item.count += 1;
+      item.mine ||= row.userId === principal.userId;
+      grouped.set(id, item);
+    }
+    return [...grouped.values()];
+  }
+
   async typing(principal: AuthenticatedPrincipal, conversationId: string) {
     const conversation = await this.access.loadVisible(principal, conversationId);
     // Someone who cannot send is not "typing a reply".
@@ -308,8 +384,13 @@ export class ChatMessagesService {
   }
 
   private async present(principal: AuthenticatedPrincipal, rows: MessageRow[]) {
+    const quoted = rows.flatMap((row) => (row.replyTo ? [row.replyTo] : []));
     const staffIds = [
-      ...new Set(rows.filter((row) => row.senderRole !== 'patient').map((row) => row.senderId)),
+      ...new Set(
+        [...rows, ...quoted]
+          .filter((row) => row.senderRole !== 'patient')
+          .map((row) => row.senderId),
+      ),
     ];
     const staff = staffIds.length
       ? await this.prisma.user.findMany({
@@ -329,6 +410,15 @@ export class ChatMessagesService {
       body: row.deletedAt ? '' : row.body,
       createdAt: row.createdAt.toISOString(),
       deleted: row.deletedAt !== null,
+      replyTo: row.replyTo
+        ? {
+            seq: row.replyTo.seq,
+            senderRole: row.replyTo.senderRole,
+            senderName: names.get(row.replyTo.senderId) ?? null,
+            excerpt: row.replyTo.deletedAt ? '' : row.replyTo.body.slice(0, 140),
+            attachmentCount: row.replyTo.attachmentCount,
+          }
+        : null,
       attachmentCount: row.attachmentCount,
       attachments: row.deletedAt
         ? []

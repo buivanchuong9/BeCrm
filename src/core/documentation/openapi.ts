@@ -67,6 +67,11 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       [
         'Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.',
         '',
+        '## Release 2.9.4',
+        '',
+        '- **NEW** `POST /api/v1/chat/conversations/{id}/messages/{messageId}/reaction`.',
+        '- **CHANGED** Gửi tin nhận thêm `replyToId`; mỗi tin có `replyTo`; `GET .../messages` có `reactions`.',
+        '',
         '## Release 2.9.3',
         '',
         '- **CHANGED** Nhân viên được xem hội thoại thì trả lời được ngay, không cần `claim`. Người trả lời đầu tiên thành người phụ trách.',

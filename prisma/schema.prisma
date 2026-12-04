@@ -2929,9 +2929,13 @@ model ChatMessage {
   attachmentCount Int       @default(0) @map("attachment_count")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
+  replyToId       String?   @map("reply_to_id") @db.Uuid
 
-  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation ChatConversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   attachments  ChatAttachment[]
+  replyTo      ChatMessage?          @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      ChatMessage[]         @relation("ChatReply")
+  reactions    ChatMessageReaction[]
 
   // Also the (conversationId, seq) index used by polling.
   @@unique([conversationId, seq])
@@ -2978,4 +2982,16 @@ model ChatParticipant {
   @@id([conversationId, userId])
   @@index([userId])
   @@map("conversation_participants")
+}
+
+model ChatMessageReaction {
+  messageId String   @map("message_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  emoji     String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@map("message_reactions")
 }
