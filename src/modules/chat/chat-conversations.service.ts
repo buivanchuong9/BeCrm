@@ -17,6 +17,7 @@ import {
   CHAT_STAFF_ROLES,
   ChatAccessService,
 } from './chat-access.service';
+import { ChatRealtimeService } from './chat-realtime.service';
 import { ChatRequestContext } from './chat.types';
 import { ListInboxQuery } from './dto/chat.dto';
 
@@ -35,6 +36,7 @@ export class ChatConversationsService {
     private readonly access: ChatAccessService,
     private readonly audit: AuditService,
     private readonly config: ConfigService<AppConfiguration, true>,
+    private readonly realtime: ChatRealtimeService,
   ) {}
 
   // ---- patient --------------------------------------------------------
@@ -202,6 +204,7 @@ export class ChatConversationsService {
         }
         await this.record(principal, conversation, 'chat.conversation.claim', context, tx);
       });
+      await this.realtime.publish(id, { type: 'changed' });
     }
     return this.detail(principal, id);
   }
@@ -241,6 +244,7 @@ export class ChatConversationsService {
         to: target.id,
       });
     });
+    await this.realtime.publish(id, { type: 'changed' });
     // The caller may have just given up its own access, so nothing is read back.
     return { data: { id, assignedStaffId: target.id } };
   }
@@ -278,6 +282,7 @@ export class ChatConversationsService {
       const action = closed ? 'chat.conversation.close' : 'chat.conversation.reopen';
       await this.record(principal, conversation, action, context, tx);
     });
+    await this.realtime.publish(id, { type: 'changed' });
     return this.detail(principal, id);
   }
 

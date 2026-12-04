@@ -67,6 +67,11 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       [
         'Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.',
         '',
+        '## Release 2.9.3',
+        '',
+        '- **NEW** `GET /api/v1/chat/conversations/{id}/events` (SSE) và `POST .../typing`.',
+        '- **CHANGED** `GET .../messages` trả thêm `peerReadSeq` (đã xem đến đâu) và `peerOnline`.',
+        '',
         '## Release 2.9.2',
         '',
         'Chat bệnh nhân ↔ phòng khám (chữ + ảnh), tag `chat`. Chưa có WebSocket, video, thông báo đẩy: client tự polling.',
