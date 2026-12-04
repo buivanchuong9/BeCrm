@@ -695,7 +695,6 @@ Tổng: 296 endpoint, 21 module.
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
 | 409 | `CHAT_ATTACHMENT_UNAVAILABLE` | Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại. | service |
 | 409 | `CHAT_CONVERSATION_CLOSED` | Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. | service |
-| 409 | `CHAT_NOT_ASSIGNED` | Bạn cần nhận hội thoại này trước khi trả lời. | service |
 | 409 | `CONCURRENCY_CONFLICT` | Hệ thống đang bận. Vui lòng gửi lại. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | service |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng với nội dung yêu cầu khác. Vui lòng tạo khóa mới. | service |
@@ -714,7 +713,6 @@ Tổng: 296 endpoint, 21 module.
 | 403 | `AUTH_FORBIDDEN` | Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | service |
 | 409 | `CHAT_CONVERSATION_CLOSED` | Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. | service |
-| 409 | `CHAT_NOT_ASSIGNED` | Bạn cần nhận hội thoại này trước khi trả lời. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 

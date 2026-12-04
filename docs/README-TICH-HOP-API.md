@@ -22,6 +22,8 @@ Tài liệu tham chiếu chi tiết (tự sinh, luôn đúng với code):
 - `POST /api/v1/chat/conversations/{id}/typing`: gọi tối đa 3 giây một lần khi đang gõ.
 - `GET .../messages` trả thêm `peerReadSeq` (tin của mình có `seq <= peerReadSeq` là đã xem) và `peerOnline` (bên kia đang mở hội thoại này).
 
+- **Đổi so với 2.9.2:** nhân viên trả lời được ngay, không cần `claim`; không còn trả `CHAT_NOT_ASSIGNED`. Người trả lời đầu tiên thành người phụ trách.
+
 ## Mới ở v2.9.2: chat bệnh nhân ↔ phòng khám
 
 Chữ và ảnh. Chưa có WebSocket, video, thông báo đẩy/email. Mọi đường dẫn dưới đây có tiền tố `/api/v1`; dữ liệu nằm trong `data`.
@@ -39,7 +41,7 @@ Chữ và ảnh. Chưa có WebSocket, video, thông báo đẩy/email. Mọi đ�
 | Method | Đường dẫn | Dùng để |
 |---|---|---|
 | GET | `/chat/inbox?status=&unread=&cursor=&limit=` | Hộp thư: `{ items, nextCursor }` |
-| POST | `/chat/conversations/{id}/claim` | Nhận hội thoại (bắt buộc trước khi trả lời) |
+| POST | `/chat/conversations/{id}/claim` | Nhận phụ trách hội thoại (tuỳ chọn từ 2.9.3) |
 | GET | `/chat/conversations/{id}/transfer-targets` | `[{ id, displayName }]` |
 | POST | `/chat/conversations/{id}/transfer` | Body `{ staffUserId }`, trả `{ id, assignedStaffId }` |
 | POST | `/chat/conversations/{id}/close` · `/reopen` | Đóng, mở lại |

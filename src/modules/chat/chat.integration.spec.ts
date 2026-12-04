@@ -512,9 +512,6 @@ describeDb('patient <-> clinic chat', () => {
   describe('staff workflow', () => {
     it('claim, reply, unread, read, transfer, close and reopen', async () => {
       const base = `/chat/conversations/${conversationB}`;
-      const unclaimed = await send(people.doctorB, conversationB);
-      expect([unclaimed.status, unclaimed.code]).toEqual([409, 'CHAT_NOT_ASSIGNED']);
-
       const unread = await call(people.doctorB, 'GET', '/chat/inbox?unread=true');
       expect(unread.data.items.map((i: { id: string }) => i.id)).toContain(conversationB);
 
@@ -733,6 +730,23 @@ describeDb('patient <-> clinic chat', () => {
         `/chat/conversations/${conversationA}/messages?afterSeq=${sent.data.seq - 1}`,
       );
       expect(list.data.items[0]).toMatchObject({ attachmentCount: 1, attachments: [] });
+    });
+  });
+
+  describe('replying without claiming', () => {
+    it('lets staff with access answer at once and makes the first one responsible', async () => {
+      await prisma.chatConversation.update({
+        where: { id: conversationA },
+        data: { assignedStaffId: null, status: 'waiting_staff' },
+      });
+      const outsider = await send(people.otherDoctorA, conversationA);
+      expect(outsider.status).toBe(404);
+      expect((await send(people.doctorA, conversationA)).status).toBe(201);
+      expect((await send(people.adminA, conversationA)).status).toBe(201);
+      const row = await prisma.chatConversation.findUniqueOrThrow({
+        where: { id: conversationA },
+      });
+      expect(row.assignedStaffId).toBe(people.doctorA.id);
     });
   });
 

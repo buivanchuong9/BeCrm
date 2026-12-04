@@ -38,9 +38,6 @@ const closedError = () =>
     'Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.',
   );
 
-const notAssigned = () =>
-  new ConflictAppError('CHAT_NOT_ASSIGNED', 'Bạn cần nhận hội thoại này trước khi trả lời.');
-
 /** Plain text: line breaks and tabs stay, other control characters go. */
 export function normalizeBody(body: string | undefined): string {
   return (body ?? '')
@@ -137,7 +134,7 @@ export class ChatMessagesService {
 
   private assertMaySend(principal: AuthenticatedPrincipal, conversation: ChatConversation): void {
     if (principal.portal === 'user') return;
-    if (conversation.assignedStaffId !== principal.userId) throw notAssigned();
+    // Any staff member who may see the conversation may answer it; nobody has to claim first.
     if (conversation.status === 'closed') throw closedError();
   }
 
@@ -160,12 +157,12 @@ export class ChatMessagesService {
     const { count } = await tx.chatConversation.updateMany({
       where: {
         id: conversation.id,
-        // A transfer or close that happened meanwhile stops a staff reply.
-        ...(isPatient ? {} : { assignedStaffId: principal.userId, status: { not: 'closed' } }),
+        // A close that happened meanwhile stops a staff reply.
+        ...(isPatient ? {} : { status: { not: 'closed' } }),
       },
       data: { lastSeq: { increment: 1 } },
     });
-    if (count !== 1) throw notAssigned();
+    if (count !== 1) throw closedError();
 
     // The idempotency record expires; the unique client id on the message does not.
     const existing = await tx.chatMessage.findUnique({
@@ -192,6 +189,13 @@ export class ChatMessagesService {
       data: { status: isPatient ? 'waiting_staff' : 'waiting_patient', lastMessageAt: now },
       select: { lastSeq: true },
     });
+    // The first staff member to answer takes responsibility; an existing assignee keeps it.
+    if (!isPatient) {
+      await tx.chatConversation.updateMany({
+        where: { id: conversation.id, assignedStaffId: null },
+        data: { assignedStaffId: principal.userId },
+      });
+    }
     const message = await tx.chatMessage.create({
       data: {
         conversationId: conversation.id,

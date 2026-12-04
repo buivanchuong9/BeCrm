@@ -109420,7 +109420,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_ATTACHMENT_UNAVAILABLE` — Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*\n- `CHAT_CONVERSATION_CLOSED` — Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `CHAT_NOT_ASSIGNED` — Bạn cần nhận hội thoại này trước khi trả lời. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `CONCURRENCY_CONFLICT` — Hệ thống đang bận. Vui lòng gửi lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng với nội dung yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_ATTACHMENT_UNAVAILABLE` — Ảnh đính kèm không còn dùng được. Vui lòng chọn và tải lên lại. *(FE: Hiển thị `message` cho người dùng.)*\n- `CHAT_CONVERSATION_CLOSED` — Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `CONCURRENCY_CONFLICT` — Hệ thống đang bận. Vui lòng gửi lại. *(FE: Tải lại dữ liệu mới nhất rồi cho người dùng thao tác lại.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng với nội dung yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -109442,7 +109442,6 @@
                           "enum": [
                             "CHAT_ATTACHMENT_UNAVAILABLE",
                             "CHAT_CONVERSATION_CLOSED",
-                            "CHAT_NOT_ASSIGNED",
                             "CONCURRENCY_CONFLICT",
                             "IDEMPOTENCY_IN_PROGRESS",
                             "IDEMPOTENCY_KEY_REUSED"
@@ -109473,19 +109472,6 @@
                       "statusCode": 409,
                       "code": "CHAT_CONVERSATION_CLOSED",
                       "message": "Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.",
-                      "errors": {},
-                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                      "timestamp": "2026-12-01T15:00:00.000Z",
-                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/messages"
-                    }
-                  },
-                  "CHAT_NOT_ASSIGNED": {
-                    "summary": "CHAT_NOT_ASSIGNED — Bạn cần nhận hội thoại này trước khi trả lời.",
-                    "value": {
-                      "success": false,
-                      "statusCode": 409,
-                      "code": "CHAT_NOT_ASSIGNED",
-                      "message": "Bạn cần nhận hội thoại này trước khi trả lời.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -110637,7 +110623,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_CONVERSATION_CLOSED` — Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `CHAT_NOT_ASSIGNED` — Bạn cần nhận hội thoại này trước khi trả lời. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `CHAT_CONVERSATION_CLOSED` — Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -110657,8 +110643,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "CHAT_CONVERSATION_CLOSED",
-                            "CHAT_NOT_ASSIGNED"
+                            "CHAT_CONVERSATION_CLOSED"
                           ]
                         }
                       }
@@ -110673,19 +110658,6 @@
                       "statusCode": 409,
                       "code": "CHAT_CONVERSATION_CLOSED",
                       "message": "Hội thoại đã đóng. Vui lòng mở lại trước khi gửi tin.",
-                      "errors": {},
-                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                      "timestamp": "2026-12-01T15:00:00.000Z",
-                      "path": "/api/v1/chat/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/typing"
-                    }
-                  },
-                  "CHAT_NOT_ASSIGNED": {
-                    "summary": "CHAT_NOT_ASSIGNED — Bạn cần nhận hội thoại này trước khi trả lời.",
-                    "value": {
-                      "success": false,
-                      "statusCode": 409,
-                      "code": "CHAT_NOT_ASSIGNED",
-                      "message": "Bạn cần nhận hội thoại này trước khi trả lời.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -112548,7 +112520,7 @@
   },
   "info": {
     "title": "DermaHealth Backend API",
-    "description": "Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.\n\n## Release 2.9.3\n\n- **NEW** `GET /api/v1/chat/conversations/{id}/events` (SSE) và `POST .../typing`.\n- **CHANGED** `GET .../messages` trả thêm `peerReadSeq` (đã xem đến đâu) và `peerOnline`.\n\n## Release 2.9.2\n\nChat bệnh nhân ↔ phòng khám (chữ + ảnh), tag `chat`. Chưa có WebSocket, video, thông báo đẩy: client tự polling.\n\n- **NEW** Cổng bệnh nhân: `GET /api/v1/chat/my/clinics`, `GET|POST /api/v1/chat/my/conversations`.\n- **NEW** Cổng nhân viên: `GET /api/v1/chat/inbox`; `POST /api/v1/chat/conversations/{id}/claim|transfer|close|reopen`; `GET .../transfer-targets`.\n- **NEW** Cả hai cổng: `GET /api/v1/chat/conversations/{id}`, `GET|POST .../messages`, `POST .../read`, `POST .../attachments`, `GET|DELETE /api/v1/chat/attachments/{attachmentId}` (xem ảnh: thêm `/content`).\n- **NEW** Mã lỗi `CHAT_*`. Nhân viên phải nhận hội thoại trước khi trả lời; `super_administrator` luôn nhận `403`.\n\n## Release 2.9.1\n\n- **NEW** `GET /api/v1/me/permissions`: quyền đang có hiệu lực của người đang đăng nhập (mọi vai trò). `Cache-Control: no-store`.\n- **CHANGED** Cấp hoặc thu hồi quyền có hiệu lực ngay ở lần gọi kế tiếp (bỏ cache 5 phút).\n- **CHANGED** Các API nghiệp vụ (lịch hẹn, lượt khám, chẩn đoán, chỉ định, hồ sơ, hàng đợi, quy trình, đồng thuận, hồ sơ bệnh nhân) kiểm tra quyền ở từng lần gọi.\n- **CHANGED** Thiếu quyền trả `403` với `code: \"PERMISSION_DENIED\"` (trước đây là `AUTH_FORBIDDEN`).",
+    "description": "Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.\n\n## Release 2.9.3\n\n- **CHANGED** Nhân viên được xem hội thoại thì trả lời được ngay, không cần `claim`. Người trả lời đầu tiên thành người phụ trách.\n- **NEW** `GET /api/v1/chat/conversations/{id}/events` (SSE) và `POST .../typing`.\n- **CHANGED** `GET .../messages` trả thêm `peerReadSeq` (đã xem đến đâu) và `peerOnline`.\n\n## Release 2.9.2\n\nChat bệnh nhân ↔ phòng khám (chữ + ảnh), tag `chat`. Chưa có WebSocket, video, thông báo đẩy: client tự polling.\n\n- **NEW** Cổng bệnh nhân: `GET /api/v1/chat/my/clinics`, `GET|POST /api/v1/chat/my/conversations`.\n- **NEW** Cổng nhân viên: `GET /api/v1/chat/inbox`; `POST /api/v1/chat/conversations/{id}/claim|transfer|close|reopen`; `GET .../transfer-targets`.\n- **NEW** Cả hai cổng: `GET /api/v1/chat/conversations/{id}`, `GET|POST .../messages`, `POST .../read`, `POST .../attachments`, `GET|DELETE /api/v1/chat/attachments/{attachmentId}` (xem ảnh: thêm `/content`).\n- **NEW** Mã lỗi `CHAT_*`. Nhân viên phải nhận hội thoại trước khi trả lời; `super_administrator` luôn nhận `403`.\n\n## Release 2.9.1\n\n- **NEW** `GET /api/v1/me/permissions`: quyền đang có hiệu lực của người đang đăng nhập (mọi vai trò). `Cache-Control: no-store`.\n- **CHANGED** Cấp hoặc thu hồi quyền có hiệu lực ngay ở lần gọi kế tiếp (bỏ cache 5 phút).\n- **CHANGED** Các API nghiệp vụ (lịch hẹn, lượt khám, chẩn đoán, chỉ định, hồ sơ, hàng đợi, quy trình, đồng thuận, hồ sơ bệnh nhân) kiểm tra quyền ở từng lần gọi.\n- **CHANGED** Thiếu quyền trả `403` với `code: \"PERMISSION_DENIED\"` (trước đây là `AUTH_FORBIDDEN`).",
     "version": "2.9.3",
     "contact": {}
   },

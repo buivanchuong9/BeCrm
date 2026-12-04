@@ -69,6 +69,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
         '',
         '## Release 2.9.3',
         '',
+        '- **CHANGED** Nhân viên được xem hội thoại thì trả lời được ngay, không cần `claim`. Người trả lời đầu tiên thành người phụ trách.',
         '- **NEW** `GET /api/v1/chat/conversations/{id}/events` (SSE) và `POST .../typing`.',
         '- **CHANGED** `GET .../messages` trả thêm `peerReadSeq` (đã xem đến đâu) và `peerOnline`.',
         '',
