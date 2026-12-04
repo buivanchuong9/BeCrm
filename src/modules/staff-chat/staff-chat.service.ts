@@ -19,6 +19,11 @@ import { CreateGroupRequest, GroupMessageRequest } from './staff-chat.dto';
 
 const GROUP_ROLES: UserRole[] = [...CHAT_STAFF_ROLES, UserRole.super_administrator];
 const PAGE = 100;
+const MAX_MEMBERS = 100;
+const MAX_DEPUTIES = 3;
+type GroupRole = 'owner' | 'deputy' | 'member';
+const denied = () =>
+  new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không có quyền thực hiện việc này.');
 const noGroup = () => new NotFoundAppError('Không tìm thấy nhóm.');
 
 /**
@@ -109,7 +114,13 @@ export class StaffChatService {
               where: { ...unread, mentionIds: { has: principal.userId } },
             }),
           ]);
-          return { id: m.groupId, name: m.group.name, unreadCount, mentioned: mentions > 0 };
+          return {
+            id: m.groupId,
+            name: m.group.directKey ? await this.peerName(principal, m.groupId) : m.group.name,
+            direct: m.group.directKey !== null,
+            unreadCount,
+            mentioned: mentions > 0,
+          };
         }),
     );
     return {
@@ -143,7 +154,12 @@ export class StaffChatService {
         name,
         createdBy: principal.userId,
         members: {
-          create: { userId: principal.userId, invitedBy: principal.userId, acceptedAt: new Date() },
+          create: {
+            userId: principal.userId,
+            invitedBy: principal.userId,
+            acceptedAt: new Date(),
+            role: 'owner',
+          },
         },
       },
     });
@@ -152,19 +168,34 @@ export class StaffChatService {
   }
 
   async detail(principal: AuthenticatedPrincipal, groupId: string) {
-    const { group } = await this.membership(principal, groupId);
+    const { group, role } = await this.membership(principal, groupId);
     const members = await this.prisma.staffGroupMember.findMany({ where: { groupId } });
-    const people = await this.people(members.map((m) => m.userId));
+    const bans =
+      role === 'member' ? [] : await this.prisma.staffGroupBan.findMany({ where: { groupId } });
+    const people = await this.people([...members, ...bans].map((m) => m.userId));
+    const direct = group.directKey !== null;
     return {
       data: {
         id: group.id,
-        name: group.name,
+        name: direct
+          ? (people.get(members.find((m) => m.userId !== principal.userId)?.userId ?? '')
+              ?.displayName ?? '')
+          : group.name,
+        direct,
+        myRole: role as GroupRole,
+        maxMembers: MAX_MEMBERS,
+        maxDeputies: MAX_DEPUTIES,
+        banned: bans.map((b) => ({
+          id: b.userId,
+          displayName: people.get(b.userId)?.displayName ?? '',
+        })),
         members: members.map((m) => ({
           id: m.userId,
           displayName: people.get(m.userId)?.displayName ?? '',
           avatarUrl: people.get(m.userId)?.avatarUrl ?? null,
           accepted: m.acceptedAt !== null,
           me: m.userId === principal.userId,
+          role: m.role as GroupRole,
         })),
       },
     };
@@ -172,15 +203,16 @@ export class StaffChatService {
 
   /** Colleagues who can still be invited, for the picker. */
   async candidates(principal: AuthenticatedPrincipal, groupId: string) {
-    const { group } = await this.membership(principal, groupId);
-    const already = await this.prisma.staffGroupMember.findMany({
-      where: { groupId },
-      select: { userId: true },
-    });
+    const { group } = await this.manager(principal, groupId);
+    const where = { where: { groupId }, select: { userId: true } };
+    const excluded = [
+      ...(await this.prisma.staffGroupMember.findMany(where)),
+      ...(await this.prisma.staffGroupBan.findMany(where)),
+    ];
     const users = await this.prisma.user.findMany({
       where: {
         ...(await this.invitable(group.organizationId)),
-        id: { notIn: already.map((m) => m.userId) },
+        id: { notIn: excluded.map((m) => m.userId) },
       },
       select: { id: true, email: true },
       orderBy: { displayName: 'asc' },
@@ -216,7 +248,7 @@ export class StaffChatService {
   }
 
   async invite(principal: AuthenticatedPrincipal, groupId: string, email: string) {
-    const { group } = await this.membership(principal, groupId);
+    const { group } = await this.manager(principal, groupId);
     const user = await this.prisma.user.findFirst({
       where: {
         email: email.trim().toLowerCase(),
@@ -230,8 +262,16 @@ export class StaffChatService {
       );
     }
     try {
-      await this.prisma.staffGroupMember.create({
-        data: { groupId, userId: user.id, invitedBy: principal.userId },
+      await this.locked(groupId, async (tx) => {
+        if (await tx.staffGroupBan.count({ where: { groupId, userId: user.id } })) {
+          throw new ConflictAppError('CONFLICT', 'Người này đang bị chặn khỏi nhóm.');
+        }
+        if ((await tx.staffGroupMember.count({ where: { groupId } })) >= MAX_MEMBERS) {
+          throw new ConflictAppError('CONFLICT', `Nhóm đã đủ ${MAX_MEMBERS} thành viên.`);
+        }
+        await tx.staffGroupMember.create({
+          data: { groupId, userId: user.id, invitedBy: principal.userId },
+        });
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -245,10 +285,18 @@ export class StaffChatService {
 
   async accept(principal: AuthenticatedPrincipal, groupId: string) {
     const { group } = await this.membership(principal, groupId, false);
-    await this.prisma.staffGroupMember.update({
-      where: { groupId_userId: { groupId, userId: principal.userId } },
-      // History before joining is not counted as unread.
-      data: { acceptedAt: new Date(), lastReadSeq: group.lastSeq },
+    await this.locked(groupId, async (tx) => {
+      // A group everyone had left goes to the next person who joins.
+      const owned = await tx.staffGroupMember.count({ where: { groupId, role: 'owner' } });
+      await tx.staffGroupMember.update({
+        where: { groupId_userId: { groupId, userId: principal.userId } },
+        // History before joining is not counted as unread.
+        data: {
+          acceptedAt: new Date(),
+          lastReadSeq: group.lastSeq,
+          ...(owned ? {} : { role: 'owner' }),
+        },
+      });
     });
     await this.record(principal, group, 'chat.group.accept');
     return { data: { id: groupId } };
@@ -262,11 +310,161 @@ export class StaffChatService {
       include: { group: true },
     });
     if (!row) throw noGroup();
-    await this.prisma.staffGroupMember.delete({
-      where: { groupId_userId: { groupId, userId: principal.userId } },
+    if (row.group.directKey) throw denied();
+    await this.locked(groupId, async (tx) => {
+      const gone = await tx.staffGroupMember.delete({
+        where: { groupId_userId: { groupId, userId: principal.userId } },
+      });
+      if (gone.role !== 'owner') return;
+      // The gold key passes to a deputy, else to the longest-standing member.
+      const joined = { groupId, acceptedAt: { not: null } };
+      const oldest = { acceptedAt: 'asc' as const };
+      const next =
+        (await tx.staffGroupMember.findFirst({
+          where: { ...joined, role: 'deputy' },
+          orderBy: oldest,
+        })) ?? (await tx.staffGroupMember.findFirst({ where: joined, orderBy: oldest }));
+      if (!next) return;
+      await tx.staffGroupMember.update({
+        where: { groupId_userId: { groupId, userId: next.userId } },
+        data: { role: 'owner' },
+      });
     });
     await this.record(principal, row.group, 'chat.group.leave');
     return { data: { ok: true } };
+  }
+
+  /** The owner removes anyone; a deputy removes plain members. `ban` blocks a return. */
+  async remove(principal: AuthenticatedPrincipal, groupId: string, userId: string, ban = false) {
+    const me = await this.manager(principal, groupId);
+    if (userId === principal.userId) throw denied();
+    const key = { groupId_userId: { groupId, userId } };
+    await this.locked(groupId, async (tx) => {
+      const target = await tx.staffGroupMember.findUnique({ where: key });
+      if (!target) throw new NotFoundAppError('Người này không ở trong nhóm.');
+      const mine = await tx.staffGroupMember.findUnique({
+        where: { groupId_userId: { groupId, userId: principal.userId } },
+      });
+      if (mine?.role !== 'owner' && !(mine?.role === 'deputy' && target.role === 'member')) {
+        throw denied();
+      }
+      await tx.staffGroupMember.delete({ where: key });
+      if (ban) {
+        await tx.staffGroupBan.create({ data: { groupId, userId, bannedBy: principal.userId } });
+      }
+    });
+    await this.record(principal, me.group, ban ? 'chat.group.ban' : 'chat.group.remove', {
+      target: userId,
+    });
+    return { data: { ok: true } };
+  }
+
+  async unban(principal: AuthenticatedPrincipal, groupId: string, userId: string) {
+    const { group } = await this.manager(principal, groupId);
+    await this.prisma.staffGroupBan.deleteMany({ where: { groupId, userId } });
+    await this.record(principal, group, 'chat.group.unban', { target: userId });
+    return { data: { ok: true } };
+  }
+
+  /** Owner only. Giving `owner` away makes the caller a plain member. */
+  async setRole(
+    principal: AuthenticatedPrincipal,
+    groupId: string,
+    userId: string,
+    role: GroupRole,
+  ) {
+    const { group } = await this.membership(principal, groupId);
+    if (userId === principal.userId) throw denied();
+    const key = (id: string) => ({ groupId_userId: { groupId, userId: id } });
+    await this.locked(groupId, async (tx) => {
+      const mine = await tx.staffGroupMember.findUnique({ where: key(principal.userId) });
+      if (mine?.role !== 'owner') throw denied();
+      const target = await tx.staffGroupMember.findUnique({ where: key(userId) });
+      if (!target?.acceptedAt) {
+        throw new NotFoundAppError('Người này chưa tham gia nhóm.');
+      }
+      if (
+        role === 'deputy' &&
+        target.role !== 'deputy' &&
+        (await tx.staffGroupMember.count({ where: { groupId, role: 'deputy' } })) >= MAX_DEPUTIES
+      ) {
+        throw new ConflictAppError('CONFLICT', `Nhóm chỉ có tối đa ${MAX_DEPUTIES} phó nhóm.`);
+      }
+      await tx.staffGroupMember.update({ where: key(userId), data: { role } });
+      if (role === 'owner') {
+        await tx.staffGroupMember.update({
+          where: key(principal.userId),
+          data: { role: 'member' },
+        });
+      }
+    });
+    await this.record(principal, group, 'chat.group.role', { target: userId, role });
+    return { data: { ok: true } };
+  }
+
+  /** Opens (once) the private conversation with someone listed in a group the caller is in. */
+  async direct(principal: AuthenticatedPrincipal, groupId: string, userId: string) {
+    const { group } = await this.membership(principal, groupId);
+    const listed = await this.prisma.staffGroupMember.count({ where: { groupId, userId } });
+    const active = await this.prisma.user.count({
+      where: { ...(await this.invitable(group.organizationId)), id: userId },
+    });
+    if (userId === principal.userId || !listed || !active) {
+      throw new NotFoundAppError('Không thể nhắn tin riêng cho người này.');
+    }
+    const [hospital] = await this.sameHospital([group.organizationId]);
+    const directKey = [hospital.code.toLowerCase(), ...[principal.userId, userId].sort()].join(':');
+    const find = () => this.prisma.staffGroup.findUnique({ where: { directKey } });
+    let row = await find();
+    if (!row) {
+      const joined = { invitedBy: principal.userId, acceptedAt: new Date() };
+      try {
+        row = await this.prisma.staffGroup.create({
+          data: {
+            organizationId: group.organizationId,
+            name: '',
+            createdBy: principal.userId,
+            directKey,
+            members: {
+              create: [
+                { userId: principal.userId, ...joined },
+                { userId, ...joined },
+              ],
+            },
+          },
+        });
+        await this.record(principal, row, 'chat.direct.create', { target: userId });
+      } catch (error) {
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) {
+          throw error;
+        }
+        row = await find();
+      }
+    }
+    return { data: { id: row!.id } };
+  }
+
+  /** Owner or deputy of the group. */
+  private async manager(principal: AuthenticatedPrincipal, groupId: string) {
+    const row = await this.membership(principal, groupId);
+    if (row.role === 'member') throw denied();
+    return row;
+  }
+
+  /** Serialises membership changes of one group through its row lock. */
+  private locked(groupId: string, work: (tx: Prisma.TransactionClient) => Promise<void>) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.staffGroup.update({ where: { id: groupId }, data: { lastSeq: { increment: 0 } } });
+      await work(tx);
+    });
+  }
+
+  private async peerName(principal: AuthenticatedPrincipal, groupId: string) {
+    const peer = await this.prisma.staffGroupMember.findFirst({
+      where: { groupId, userId: { not: principal.userId } },
+    });
+    if (!peer) return '';
+    return (await this.names([peer.userId])).get(peer.userId) ?? '';
   }
 
   async messages(principal: AuthenticatedPrincipal, groupId: string, afterSeq: number) {

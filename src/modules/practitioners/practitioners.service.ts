@@ -9,6 +9,8 @@ import {
   ValidationAppError,
 } from '../../core/errors/app-error';
 import { PrismaService } from '../../core/database/prisma.service';
+import { avatarUrls } from '../../core/storage/avatar-urls';
+import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { AppConfiguration } from '../../core/configuration/configuration';
 import { AvailabilityQuery } from './dto/availability.query';
@@ -120,6 +122,7 @@ export class PractitionersService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     config: ConfigService<AppConfiguration, true>,
+    private readonly storage: ObjectStorageService,
   ) {
     this.slotSecret = config.get('auth', { infer: true }).fieldEncryptionKey;
   }
@@ -162,11 +165,18 @@ export class PractitionersService {
       this.prisma.practitionerProfile.count({ where }),
     ]);
 
+    const avatars = await avatarUrls(
+      this.prisma,
+      this.storage,
+      rows.map((row) => ({ id: row.userId, avatarFileId: row.user.avatarFileId })),
+    );
+
     return {
       data: rows.map((row) => ({
         id: row.userId,
         displayName: row.user.displayName,
         avatarFileId: row.user.avatarFileId,
+        avatarUrl: avatars.get(row.userId) ?? null,
         title: row.title,
         bio: row.bio,
         status: row.status,

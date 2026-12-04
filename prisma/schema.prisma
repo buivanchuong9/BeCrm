@@ -3006,9 +3006,12 @@ model StaffGroup {
   createdBy      String   @map("created_by") @db.Uuid
   lastSeq        Int      @default(0) @map("last_seq")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  /// Set for a one-to-one conversation: hospital code and the two user ids.
+  directKey      String?  @unique @map("direct_key")
 
   members  StaffGroupMember[]
   messages StaffGroupMessage[]
+  bans     StaffGroupBan[]
 
   @@map("staff_groups")
 }
@@ -3020,12 +3023,26 @@ model StaffGroupMember {
   acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz
   invitedBy   String    @map("invited_by") @db.Uuid
   lastReadSeq Int       @default(0) @map("last_read_seq")
+  /// owner (gold key), deputy (silver key) or member.
+  role        String    @default("member")
 
   group StaffGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   @@id([groupId, userId])
   @@index([userId])
   @@map("staff_group_members")
+}
+
+/// Removed from the group and not allowed to be invited back.
+model StaffGroupBan {
+  groupId  String @map("group_id") @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+  bannedBy String @map("banned_by") @db.Uuid
+
+  group StaffGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@map("staff_group_bans")
 }
 
 model StaffGroupMessage {

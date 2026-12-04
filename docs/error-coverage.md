@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 312 endpoint, 22 module.
+Tổng: 316 endpoint, 22 module.
 
 ## Module `ai-assessment`
 
@@ -3911,6 +3911,20 @@ Tổng: 312 endpoint, 22 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
+### `POST /staff-groups/:groupId/members/:userId/direct` _(StaffGroupsController_direct)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `groupId`: Phải là mã định danh (UUID) hợp lệ.; `userId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Vai trò của bạn không được dùng chat nội bộ. | service |
+| 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không thể nhắn tin riêng cho người này. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
 ### `GET /staff-groups/:groupId/messages/:messageId/file` _(StaffGroupsController_file)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
@@ -3940,7 +3954,7 @@ Tổng: 312 endpoint, 22 module.
 | 403 | `AUTH_FORBIDDEN` | Vai trò của bạn không được dùng chat nội bộ. | service |
 | 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không có bác sĩ hoặc nhân viên nào của phòng khám dùng email này. | service |
-| 409 | `CONFLICT` | Người này đã ở trong nhóm hoặc đã được mời. | service |
+| 409 | `CONFLICT` | Người này đang bị chặn khỏi nhóm. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -4015,6 +4029,21 @@ Tổng: 312 endpoint, 22 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
+### `POST /staff-groups/:groupId/members/:userId/remove` _(StaffGroupsController_remove)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `groupId`: Phải là mã định danh (UUID) hợp lệ.; `userId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: ban — Phải là true hoặc false. — `ban`: Phải là true hoặc false. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Vai trò của bạn không được dùng chat nội bộ. | service |
+| 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Người này không ở trong nhóm. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
 ### `POST /staff-groups/:groupId/messages` _(StaffGroupsController_send)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
@@ -4050,6 +4079,36 @@ Tổng: 312 endpoint, 22 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 | 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `POST /staff-groups/:groupId/members/:userId/role` _(StaffGroupsController_setRole)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `groupId`: Phải là mã định danh (UUID) hợp lệ.; `userId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: role — Giá trị phải là một trong: owner, deputy, member. — `role`: Giá trị phải là một trong: owner, deputy, member. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Vai trò của bạn không được dùng chat nội bộ. | service |
+| 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Người này chưa tham gia nhóm. | service |
+| 409 | `CONFLICT` | Thao tác xung đột với trạng thái hiện tại của dữ liệu. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /staff-groups/:groupId/members/:userId/unban` _(StaffGroupsController_unban)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `groupId`: Phải là mã định danh (UUID) hợp lệ.; `userId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Vai trò của bạn không được dùng chat nội bộ. | service |
+| 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy nhóm. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
 ## Module `workflow`
 

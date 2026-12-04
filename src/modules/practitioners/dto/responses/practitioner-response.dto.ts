@@ -21,6 +21,7 @@ export class PractitionerResponseDto {
   @ApiProperty({ format: 'uuid', description: 'The practitioner user id.' }) id!: string;
   @ApiProperty() displayName!: string;
   @ApiProperty({ required: false, nullable: true, format: 'uuid' }) avatarFileId!: string | null;
+  @ApiProperty({ required: false, nullable: true }) avatarUrl!: string | null;
   @ApiProperty({ required: false, nullable: true }) title!: string | null;
   @ApiProperty({ required: false, nullable: true }) bio!: string | null;
   @ApiProperty({ enum: ['active', 'inactive'] }) status!: 'active' | 'inactive';

@@ -239,7 +239,11 @@ export class ObjectStorageService implements OnModuleDestroy {
       throw new AppError('LOCAL_STORAGE_DISABLED', 'Dịch vụ phục vụ tệp cục bộ đang bị tắt.', 404);
     }
     if (!Number.isSafeInteger(expires) || expires < Math.floor(Date.now() / 1000)) {
-      throw new AppError('UPLOAD_URL_EXPIRED', 'Liên kết tệp đã hết hạn. Vui lòng tải lại trang để lấy liên kết mới.', 403);
+      throw new AppError(
+        'UPLOAD_URL_EXPIRED',
+        'Liên kết tệp đã hết hạn. Vui lòng tải lại trang để lấy liên kết mới.',
+        403,
+      );
     }
     if (!/^[a-f0-9]{64}$/i.test(signature)) {
       throw new AppError('UPLOAD_URL_INVALID', 'Chữ ký của liên kết tệp không hợp lệ.', 403);
@@ -266,7 +270,11 @@ export class ObjectStorageService implements OnModuleDestroy {
         contentLength: objectStat.size,
       };
     } catch {
-      throw new AppError('UPLOAD_NOT_FOUND', 'Không tìm thấy tệp đã tải lên. Vui lòng tải lên lại.', 404);
+      throw new AppError(
+        'UPLOAD_NOT_FOUND',
+        'Không tìm thấy tệp đã tải lên. Vui lòng tải lên lại.',
+        404,
+      );
     }
   }
 

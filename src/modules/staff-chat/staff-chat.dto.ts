@@ -6,6 +6,7 @@ import {
   IsArray,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -77,4 +78,17 @@ export class GroupReadRequest {
   @Min(0)
   @Max(2_147_483_647)
   lastReadSeq!: number;
+}
+
+export class GroupRemoveRequest {
+  @ApiPropertyOptional({ description: 'Chặn không cho mời lại' })
+  @IsOptional()
+  @IsBoolean()
+  ban?: boolean;
+}
+
+export class GroupRoleRequest {
+  @ApiProperty({ enum: ['owner', 'deputy', 'member'] })
+  @IsIn(['owner', 'deputy', 'member'])
+  role!: 'owner' | 'deputy' | 'member';
 }

@@ -12,6 +12,8 @@ import {
 } from '../../core/errors/app-error';
 import { decodeCursor, toCursorPage } from '../../core/pagination/pagination.util';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
+import { avatarUrls } from '../../core/storage/avatar-urls';
+import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import {
   CARE_APPOINTMENT_STATUSES,
   CHAT_STAFF_ROLES,
@@ -24,7 +26,7 @@ import { ListInboxQuery } from './dto/chat.dto';
 const SUMMARY_INCLUDE = {
   patient: { select: { id: true, code: true, name: true, dob: true, gender: true } },
   organization: { select: { id: true, name: true } },
-  assignedStaff: { select: { id: true, displayName: true } },
+  assignedStaff: { select: { id: true, displayName: true, avatarFileId: true } },
 } satisfies Prisma.ChatConversationInclude;
 
 type Summary = Prisma.ChatConversationGetPayload<{ include: typeof SUMMARY_INCLUDE }>;
@@ -37,6 +39,7 @@ export class ChatConversationsService {
     private readonly audit: AuditService,
     private readonly config: ConfigService<AppConfiguration, true>,
     private readonly realtime: ChatRealtimeService,
+    private readonly storage: ObjectStorageService,
   ) {}
 
   // ---- patient --------------------------------------------------------
@@ -64,7 +67,8 @@ export class ChatConversationsService {
       principal.userId,
       rows.map((row) => row.id),
     );
-    return { data: rows.map((row) => this.toSummary(row, unread, principal)) };
+    const avatars = await this.staffAvatars(rows);
+    return { data: rows.map((row) => this.toSummary(row, unread, avatars, principal)) };
   }
 
   /** Returns the patient's conversation with a clinic, creating it when a care
@@ -177,9 +181,10 @@ export class ChatConversationsService {
       principal.userId,
       page.data.map((row) => row.id),
     );
+    const avatars = await this.staffAvatars(page.data);
     return {
       data: {
-        items: page.data.map((row) => this.toSummary(row, unread, principal)),
+        items: page.data.map((row) => this.toSummary(row, unread, avatars, principal)),
         nextCursor: page.meta.nextCursor,
       },
     };
@@ -336,7 +341,7 @@ export class ChatConversationsService {
     });
     if (!row) throw new NotFoundAppError('Không tìm thấy hội thoại.');
     const unread = await this.unreadCounts(principal.userId, [row.id]);
-    const summary = this.toSummary(row, unread, principal);
+    const summary = this.toSummary(row, unread, await this.staffAvatars([row]), principal);
     const manages =
       principal.portal === 'admin' &&
       (row.assignedStaffId === principal.userId ||
@@ -368,7 +373,20 @@ export class ChatConversationsService {
     return rows;
   }
 
-  private toSummary(row: Summary, unread: Map<string, number>, principal: AuthenticatedPrincipal) {
+  private staffAvatars(rows: Summary[]) {
+    return avatarUrls(
+      this.prisma,
+      this.storage,
+      rows.flatMap((row) => (row.assignedStaff ? [row.assignedStaff] : [])),
+    );
+  }
+
+  private toSummary(
+    row: Summary,
+    unread: Map<string, number>,
+    avatars: Map<string, string>,
+    principal: AuthenticatedPrincipal,
+  ) {
     const base = {
       id: row.id,
       status: row.status,
@@ -377,7 +395,11 @@ export class ChatConversationsService {
       unreadCount: unread.get(row.id) ?? 0,
       clinic: row.organization,
       assignedStaff: row.assignedStaff
-        ? { id: row.assignedStaff.id, name: row.assignedStaff.displayName }
+        ? {
+            id: row.assignedStaff.id,
+            name: row.assignedStaff.displayName,
+            avatarUrl: avatars.get(row.assignedStaff.id) ?? null,
+          }
         : null,
     };
     if (principal.portal === 'user') return base;

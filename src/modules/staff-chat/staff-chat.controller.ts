@@ -29,6 +29,8 @@ import {
   GroupMessagesQuery,
   GroupPinRequest,
   GroupReadRequest,
+  GroupRemoveRequest,
+  GroupRoleRequest,
   InviteRequest,
 } from './staff-chat.dto';
 import { StaffChatService } from './staff-chat.service';
@@ -93,6 +95,60 @@ export class StaffGroupsController {
   @ApiOperation({ summary: `${tag}Từ chối lời mời hoặc rời nhóm` })
   leave(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
     return this.groups.leave(principal, id);
+  }
+
+  @Post(':groupId/members/:userId/remove')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.9 NEW] Xóa khỏi nhóm, có thể kèm chặn' })
+  remove(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: GroupRemoveRequest,
+  ) {
+    return this.groups.remove(principal, id, userId, dto.ban);
+  }
+
+  @Post(':groupId/members/:userId/unban')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.9 NEW] Bỏ chặn' })
+  unban(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.groups.unban(principal, id, userId);
+  }
+
+  @Post(':groupId/members/:userId/role')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.9 NEW] Phân vai trò (trưởng nhóm)' })
+  setRole(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: GroupRoleRequest,
+  ) {
+    return this.groups.setRole(principal, id, userId, dto.role);
+  }
+
+  @Post(':groupId/members/:userId/direct')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.9 NEW] Mở tin nhắn riêng với thành viên' })
+  direct(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.groups.direct(principal, id, userId);
   }
 
   @Get(':groupId/messages')

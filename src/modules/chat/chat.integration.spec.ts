@@ -852,6 +852,76 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('avatars', () => {
+    it('gives the patient an avatar link or null for the assigned staff', async () => {
+      const url = `/chat/conversations/${conversationA}`;
+      await call(people.doctorA, 'POST', `${url}/claim`);
+      const staff = async () => (await call(people.patientA, 'GET', url)).data.assignedStaff;
+      const { id, avatarUrl } = await staff();
+      expect(avatarUrl).toBeNull();
+      const file = await prisma.uploadObject.create({
+        data: {
+          ownerId: id,
+          context: 'avatar',
+          status: 'confirmed',
+          fileName: 'a.webp',
+          contentType: 'image/webp',
+          storageKey: `avatar/${randomUUID()}.webp`,
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      await prisma.user.update({ where: { id }, data: { avatarFileId: file.id } });
+      expect((await staff()).avatarUrl).toContain(file.id);
+      const list = await call(people.patientA, 'GET', '/practitioners');
+      expect(list.status).toBe(200);
+      expect(list.data.every((p: object) => 'avatarUrl' in p)).toBe(true);
+    });
+  });
+
+  describe('staff group roles and direct messages', () => {
+    it('lets keys remove, ban and appoint, and members message privately', async () => {
+      const group = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'Quyền',
+      });
+      const base = `/staff-groups/${group.data.id}`;
+      const other = people.otherDoctorA;
+      const invite = () =>
+        call(people.doctorA, 'POST', `${base}/invitations`, { email: other.email });
+      const on = (who: Actor, target: Actor, action: string, body?: object) =>
+        call(who, 'POST', `${base}/members/${target.id}/${action}`, body);
+
+      await invite();
+      await call(other, 'POST', `${base}/accept`);
+      expect((await call(other, 'GET', `${base}/candidates`)).status).toBe(403);
+      expect((await on(other, people.doctorA, 'remove', {})).status).toBe(403);
+      expect((await on(other, people.doctorA, 'role', { role: 'member' })).status).toBe(403);
+
+      expect((await on(people.doctorA, other, 'role', { role: 'deputy' })).status).toBe(200);
+      const detail = await call(other, 'GET', base);
+      expect(detail.data).toMatchObject({ myRole: 'deputy', maxMembers: 100, maxDeputies: 3 });
+      expect((await on(other, people.doctorA, 'remove', {})).status).toBe(403);
+
+      const dm = await on(other, people.doctorA, 'direct');
+      expect(dm.status).toBe(200);
+      expect((await on(people.doctorA, other, 'direct')).data.id).toBe(dm.data.id);
+      const dmUrl = `/staff-groups/${dm.data.id}`;
+      expect((await call(people.doctorA, 'GET', `${dmUrl}/messages`)).status).toBe(200);
+      expect((await call(people.superAdmin, 'GET', `${dmUrl}/messages`)).status).toBe(404);
+      expect((await call(other, 'POST', `${dmUrl}/leave`)).status).toBe(403);
+
+      expect((await on(people.doctorA, other, 'remove', { ban: true })).status).toBe(200);
+      expect((await call(other, 'GET', `${base}/messages`)).status).toBe(404);
+      expect((await invite()).status).toBe(409);
+      expect((await on(people.doctorA, other, 'unban')).status).toBe(200);
+      expect((await invite()).status).toBe(201);
+
+      await call(other, 'POST', `${base}/accept`);
+      await call(people.doctorA, 'POST', `${base}/leave`);
+      expect((await call(other, 'GET', base)).data.myRole).toBe('owner');
+    });
+  });
+
   describe('staff groups across the two spellings of one hospital', () => {
     it('lists and admits a colleague of the twin organisation, never another hospital', async () => {
       const { code } = await prisma.organization.findUniqueOrThrow({ where: { id: orgA } });
