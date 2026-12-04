@@ -307,6 +307,64 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('conversations per appointment', () => {
+    const start = (who: Actor, organizationId: string, appointmentId?: string) =>
+      call(who, 'POST', '/chat/my/conversations', { organizationId, appointmentId });
+    const appointmentOf = (who: Actor) =>
+      prisma.appointment.findFirstOrThrow({ where: { patient: { userId: who.id } } });
+
+    it('keeps one conversation per appointment, apart from the general one', async () => {
+      const first = await appointmentOf(people.patientA);
+      const { id: _id, createdAt: _c, updatedAt: _u, ...copy } = first;
+      const second = await prisma.appointment.create({
+        data: {
+          ...copy,
+          startAt: new Date(Date.now() + 10 * 86_400_000),
+          endAt: new Date(Date.now() + 10 * 86_400_000 + 3_600_000),
+        },
+      });
+      const [one, twin] = await Promise.all([
+        start(people.patientA, orgA, first.id),
+        start(people.patientA, orgA, first.id),
+      ]);
+      const other = await start(people.patientA, orgA, second.id);
+      expect(twin.data.id).toBe(one.data.id);
+      expect(one.data.appointment).toEqual({ id: first.id });
+      expect(other.data.appointment).toEqual({ id: second.id });
+      expect(new Set([conversationA, one.data.id, other.data.id]).size).toBe(3);
+      expect((await start(people.patientA, orgA)).data).toMatchObject({
+        id: conversationA,
+        appointment: null,
+      });
+
+      await send(people.patientA, one.data.id, { body: 'x'.repeat(200) });
+      const list = await call(people.patientA, 'GET', '/chat/my/conversations');
+      expect(list.data).toHaveLength(3);
+      expect(list.data[0]).toMatchObject({
+        id: one.data.id,
+        appointment: { id: first.id },
+        lastMessagePreview: 'x'.repeat(140),
+      });
+      // Later tests expect this patient to have the general conversation only.
+      await prisma.chatConversation.deleteMany({
+        where: { id: { in: [one.data.id, other.data.id] } },
+      });
+    });
+
+    it("refuses another patient's appointment or the wrong clinic", async () => {
+      const theirs = await appointmentOf(people.patientB);
+      const own = await appointmentOf(people.patientA);
+      for (const [organizationId, appointmentId] of [
+        [orgB, theirs.id],
+        [orgB, own.id],
+        [orgA, randomUUID()],
+      ]) {
+        const result = await start(people.patientA, organizationId, appointmentId);
+        expect([result.status, result.code]).toEqual([404, 'APPOINTMENT_NOT_FOUND']);
+      }
+    });
+  });
+
   describe('visibility', () => {
     const paths = (id: string) => [
       `/chat/conversations/${id}`,

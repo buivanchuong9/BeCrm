@@ -803,13 +803,14 @@ Tổng: 320 endpoint, 22 module.
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: organizationId — Phải là mã định danh (UUID) hợp lệ. — `organizationId`: Phải là mã định danh (UUID) hợp lệ. | dto |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: organizationId — Phải là mã định danh (UUID) hợp lệ. — `organizationId`: Phải là mã định danh (UUID) hợp lệ.; `appointmentId`: Phải là mã định danh (UUID) hợp lệ. | dto |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Quản trị viên nền tảng không được xem hay gửi nội dung trao đổi với bệnh nhân. | service |
 | 403 | `CHAT_CARE_RELATIONSHIP_REQUIRED` | Bạn cần có lịch hẹn hoặc lượt khám tại phòng khám trước khi nhắn tin. | service |
 | 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
+| 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy hội thoại. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |

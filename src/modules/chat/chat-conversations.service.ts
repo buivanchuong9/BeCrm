@@ -21,7 +21,9 @@ import {
 } from './chat-access.service';
 import { ChatRealtimeService } from './chat-realtime.service';
 import { ChatRequestContext } from './chat.types';
-import { ListInboxQuery } from './dto/chat.dto';
+import { ListInboxQuery, StartConversationRequest } from './dto/chat.dto';
+
+const PREVIEW_LENGTH = 140;
 
 const SUMMARY_INCLUDE = {
   patient: { select: { id: true, code: true, name: true, dob: true, gender: true } },
@@ -63,25 +65,37 @@ export class ChatConversationsService {
       include: SUMMARY_INCLUDE,
       orderBy: { lastMessageAt: 'desc' },
     });
-    const unread = await this.unreadCounts(
-      principal.userId,
-      rows.map((row) => row.id),
-    );
+    const ids = rows.map((row) => row.id);
+    const unread = await this.unreadCounts(principal.userId, ids);
+    const previews = await this.lastMessagePreviews(ids);
     const avatars = await this.staffAvatars(rows);
-    return { data: rows.map((row) => this.toSummary(row, unread, avatars, principal)) };
+    return { data: rows.map((row) => this.toSummary(row, unread, previews, avatars, principal)) };
   }
 
-  /** Returns the patient's conversation with a clinic, creating it when a care
-   * relationship exists and there is none yet. */
+  /** Returns the patient's conversation for an appointment (or the general one
+   * with the clinic), creating it when there is none yet. */
   async getOrCreate(
     principal: AuthenticatedPrincipal,
-    organizationId: string,
+    { organizationId, appointmentId }: StartConversationRequest,
     context: ChatRequestContext,
   ) {
     this.access.assertPortal(principal, 'user');
-    const mine = { AND: [{ organizationId }, this.access.scope(principal)] };
+    const mine = {
+      AND: [{ organizationId, appointmentId: appointmentId ?? null }, this.access.scope(principal)],
+    };
     const existing = await this.prisma.chatConversation.findFirst({ where: mine });
     if (existing) return this.detail(principal, existing.id);
+
+    // Someone else's appointment looks exactly like one that does not exist.
+    const appointment = appointmentId
+      ? await this.prisma.appointment.findFirst({
+          where: { id: appointmentId, organizationId, patient: { userId: principal.userId } },
+          select: { id: true, clinicLocationId: true, encounter: { select: { id: true } } },
+        })
+      : null;
+    if (appointmentId && !appointment) {
+      throw new NotFoundAppError('Không tìm thấy lịch hẹn.', 'APPOINTMENT_NOT_FOUND');
+    }
 
     const relationship = await this.careRelationship(principal.userId);
     if (!relationship || relationship.organizationId !== organizationId) {
@@ -96,16 +110,20 @@ export class ChatConversationsService {
           data: {
             patientId: relationship.patientId,
             organizationId,
-            clinicLocationId: relationship.clinicLocationId,
-            appointmentId: relationship.appointmentId,
-            encounterId: relationship.encounterId,
+            clinicLocationId: appointment
+              ? appointment.clinicLocationId
+              : relationship.clinicLocationId,
+            appointmentId: appointment?.id ?? null,
+            encounterId: appointment
+              ? (appointment.encounter?.id ?? null)
+              : relationship.encounterId,
             lastMessageAt: new Date(),
           },
         });
         await this.record(principal, created, 'chat.conversation.create', context, tx);
       });
     } catch (error) {
-      // Two tabs asked at once: the unique (patient, clinic) pair keeps one.
+      // Two tabs asked at once: the unique index keeps one.
       if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) {
         throw error;
       }
@@ -139,7 +157,6 @@ export class ChatConversationsService {
       organizationId: patient.organizationId,
       organizationName: patient.organization.name,
       clinicLocationId: appointment?.clinicLocationId ?? encounter?.clinicLocationId ?? null,
-      appointmentId: appointment?.id ?? null,
       encounterId: encounter?.id ?? null,
     };
   }
@@ -177,14 +194,13 @@ export class ChatConversationsService {
       take: query.limit + 1,
     });
     const page = toCursorPage(rows, query.limit, (row) => row.lastMessageAt.toISOString());
-    const unread = await this.unreadCounts(
-      principal.userId,
-      page.data.map((row) => row.id),
-    );
+    const ids = page.data.map((row) => row.id);
+    const unread = await this.unreadCounts(principal.userId, ids);
+    const previews = await this.lastMessagePreviews(ids);
     const avatars = await this.staffAvatars(page.data);
     return {
       data: {
-        items: page.data.map((row) => this.toSummary(row, unread, avatars, principal)),
+        items: page.data.map((row) => this.toSummary(row, unread, previews, avatars, principal)),
         nextCursor: page.meta.nextCursor,
       },
     };
@@ -341,7 +357,9 @@ export class ChatConversationsService {
     });
     if (!row) throw new NotFoundAppError('Không tìm thấy hội thoại.');
     const unread = await this.unreadCounts(principal.userId, [row.id]);
-    const summary = this.toSummary(row, unread, await this.staffAvatars([row]), principal);
+    const previews = await this.lastMessagePreviews([row.id]);
+    const avatars = await this.staffAvatars([row]);
+    const summary = this.toSummary(row, unread, previews, avatars, principal);
     const manages =
       principal.portal === 'admin' &&
       (row.assignedStaffId === principal.userId ||
@@ -384,6 +402,7 @@ export class ChatConversationsService {
   private toSummary(
     row: Summary,
     unread: Map<string, number>,
+    previews: Map<string, string>,
     avatars: Map<string, string>,
     principal: AuthenticatedPrincipal,
   ) {
@@ -401,6 +420,8 @@ export class ChatConversationsService {
             avatarUrl: avatars.get(row.assignedStaff.id) ?? null,
           }
         : null,
+      appointment: row.appointmentId ? { id: row.appointmentId } : null,
+      lastMessagePreview: previews.get(row.id) ?? null,
     };
     if (principal.portal === 'user') return base;
     // Minimal identification for staff; the full record stays behind its own access rules.
@@ -415,6 +436,19 @@ export class ChatConversationsService {
         gender: row.patient.gender,
       },
     };
+  }
+
+  /** The newest message that was not removed, shortened, per conversation. */
+  private async lastMessagePreviews(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.$queryRaw<Array<{ id: string; body: string }>>`
+      SELECT DISTINCT ON (conversation_id) conversation_id AS id, LEFT(body, ${PREVIEW_LENGTH}::int) AS body
+      FROM messages
+      WHERE conversation_id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
+        AND deleted_at IS NULL
+      ORDER BY conversation_id, seq DESC`;
+    // Only a message with attachments may have an empty body.
+    return new Map(rows.map((row) => [row.id, row.body || 'Đã gửi tệp đính kèm']));
   }
 
   /** Messages from someone else past the caller's read position, per conversation. */

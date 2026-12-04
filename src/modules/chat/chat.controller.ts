@@ -69,13 +69,15 @@ export class PatientChatController {
 
   @Post('conversations')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '[v2.9.2 NEW] Lấy hoặc tạo hội thoại với phòng khám' })
+  @ApiOperation({
+    summary: '[v2.9.2 NEW] Lấy hoặc tạo hội thoại với phòng khám, theo lịch khám nếu có',
+  })
   start(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Body() dto: StartConversationRequest,
     @Req() req: Request,
   ) {
-    return this.conversations.getOrCreate(principal, dto.organizationId, contextOf(req));
+    return this.conversations.getOrCreate(principal, dto, contextOf(req));
   }
 }
 

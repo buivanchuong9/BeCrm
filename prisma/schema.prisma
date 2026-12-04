@@ -2891,8 +2891,10 @@ model ChatConversation {
   organizationId   String                 @map("organization_id") @db.Uuid
   clinicLocationId String?                @map("clinic_location_id") @db.Uuid
   assignedStaffId  String?                @map("assigned_staff_id") @db.Uuid
-  // Plain references, kept for context only; they grant no access by themselves.
-  appointmentId    String?                @map("appointment_id") @db.Uuid
+  // Plain references; they grant no access by themselves.
+  /// Null for the general conversation. A partial unique index (see migration
+  /// 20261212090000) allows one general conversation per patient and clinic.
+  appointmentId    String?                @unique @map("appointment_id") @db.Uuid
   encounterId      String?                @map("encounter_id") @db.Uuid
   status           ChatConversationStatus @default(open)
   /// Highest message seq handed out; incremented under the row lock.
@@ -2909,7 +2911,7 @@ model ChatConversation {
   attachments    ChatAttachment[]
   participants   ChatParticipant[]
 
-  @@unique([patientId, organizationId])
+  @@index([patientId, organizationId])
   @@index([organizationId, lastMessageAt(sort: Desc), id])
   @@index([organizationId, status, lastMessageAt(sort: Desc)])
   @@index([assignedStaffId, status])

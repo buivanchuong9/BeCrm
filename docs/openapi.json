@@ -105838,7 +105838,8 @@
                       "code": "VALIDATION_ERROR",
                       "message": "Dữ liệu gửi lên không hợp lệ: organizationId — Phải là mã định danh (UUID) hợp lệ.",
                       "errors": {
-                        "organizationId": "Phải là mã định danh (UUID) hợp lệ."
+                        "organizationId": "Phải là mã định danh (UUID) hợp lệ.",
+                        "appointmentId": "Phải là mã định danh (UUID) hợp lệ."
                       },
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -105998,7 +105999,7 @@
             }
           },
           "404": {
-            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `RESOURCE_NOT_FOUND` — Không tìm thấy hội thoại. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
+            "description": "**Không tìm thấy dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_FOUND` — Không tìm thấy lịch hẹn. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*\n- `RESOURCE_NOT_FOUND` — Không tìm thấy hội thoại. *(FE: Hiện trạng thái \"không tìm thấy\"; không thử lại.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -106018,6 +106019,7 @@
                         "code": {
                           "type": "string",
                           "enum": [
+                            "APPOINTMENT_NOT_FOUND",
                             "RESOURCE_NOT_FOUND"
                           ]
                         }
@@ -106026,6 +106028,19 @@
                   ]
                 },
                 "examples": {
+                  "APPOINTMENT_NOT_FOUND": {
+                    "summary": "APPOINTMENT_NOT_FOUND — Không tìm thấy lịch hẹn.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 404,
+                      "code": "APPOINTMENT_NOT_FOUND",
+                      "message": "Không tìm thấy lịch hẹn.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/chat/my/conversations"
+                    }
+                  },
                   "RESOURCE_NOT_FOUND": {
                     "summary": "RESOURCE_NOT_FOUND — Không tìm thấy hội thoại.",
                     "value": {
@@ -106141,7 +106156,7 @@
             "bearer": []
           }
         ],
-        "summary": "[v2.9.2 NEW] Lấy hoặc tạo hội thoại với phòng khám",
+        "summary": "[v2.9.2 NEW] Lấy hoặc tạo hội thoại với phòng khám, theo lịch khám nếu có",
         "tags": [
           "chat"
         ],
@@ -125189,6 +125204,11 @@
           "organizationId": {
             "type": "string",
             "format": "uuid"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Lịch khám của hội thoại. Bỏ trống: hội thoại chung."
           }
         },
         "required": [

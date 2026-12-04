@@ -25,6 +25,14 @@ export class StartConversationRequest {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   organizationId!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Lịch khám của hội thoại. Bỏ trống: hội thoại chung.',
+  })
+  @IsOptional()
+  @IsUUID()
+  appointmentId?: string;
 }
 
 export class SendMessageRequest {
