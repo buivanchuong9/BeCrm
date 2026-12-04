@@ -20,6 +20,7 @@ import {
   CreateGroupRequest,
   GroupMessageRequest,
   GroupMessagesQuery,
+  GroupPinRequest,
   GroupReadRequest,
   InviteRequest,
 } from './staff-chat.dto';
@@ -107,6 +108,20 @@ export class StaffGroupsController {
     @Body() dto: GroupMessageRequest,
   ) {
     return this.groups.send(principal, id, dto);
+  }
+
+  @Post(':groupId/messages/:messageId/pin')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.7 NEW] Ghim hoặc bỏ ghim tin trong nhóm' })
+  pin(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Body() dto: GroupPinRequest,
+  ) {
+    return this.groups.pin(principal, id, messageId, dto.pinned);
   }
 
   @Post(':groupId/read')

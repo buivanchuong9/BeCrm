@@ -277,6 +277,14 @@ export class StaffChatService {
       data: {
         items: await this.present(principal, rows.slice(0, PAGE)),
         hasMore: rows.length > PAGE,
+        pinned: await this.present(
+          principal,
+          await this.prisma.staffGroupMessage.findMany({
+            where: { groupId, pinnedAt: { not: null } },
+            orderBy: { pinnedAt: 'desc' },
+            take: 20,
+          }),
+        ),
       },
     };
   }
@@ -294,6 +302,14 @@ export class StaffChatService {
       where: { groupId, userId: { in: dto.mentionIds ?? [] }, acceptedAt: { not: null } },
       select: { userId: true },
     });
+    const replyToId = dto.replyToId ?? null;
+    // Never quote a message from another group.
+    if (
+      replyToId &&
+      !(await this.prisma.staffGroupMessage.count({ where: { id: replyToId, groupId } }))
+    ) {
+      throw new NotFoundAppError('Không tìm thấy tin nhắn được trả lời.');
+    }
     const key = { groupId_clientMessageId: { groupId, clientMessageId: dto.clientMessageId } };
     const existing = () => this.prisma.staffGroupMessage.findUnique({ where: key });
     let row = await existing();
@@ -313,6 +329,7 @@ export class StaffChatService {
               body,
               mentionIds: mentioned.map((m) => m.userId),
               clientMessageId: dto.clientMessageId,
+              replyToId,
             },
           });
         });
@@ -323,11 +340,31 @@ export class StaffChatService {
         row = await existing();
       }
     }
-    if (!row || row.senderId !== principal.userId || row.body !== body) {
+    if (
+      !row ||
+      row.senderId !== principal.userId ||
+      row.body !== body ||
+      row.replyToId !== replyToId
+    ) {
       throw new ConflictAppError('CONFLICT', 'Mã tin nhắn này đã được dùng. Vui lòng gửi lại.');
     }
     const [message] = await this.present(principal, [row]);
     return { data: message };
+  }
+
+  async pin(
+    principal: AuthenticatedPrincipal,
+    groupId: string,
+    messageId: string,
+    pinned: boolean,
+  ) {
+    await this.membership(principal, groupId);
+    const { count } = await this.prisma.staffGroupMessage.updateMany({
+      where: { id: messageId, groupId },
+      data: { pinnedAt: pinned ? new Date() : null },
+    });
+    if (!count) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
+    return { data: { messageId, pinned } };
   }
 
   async read(principal: AuthenticatedPrincipal, groupId: string, lastReadSeq: number) {
@@ -376,8 +413,21 @@ export class StaffChatService {
     principal: AuthenticatedPrincipal,
     rows: Prisma.StaffGroupMessageGetPayload<object>[],
   ) {
-    const names = await this.names(rows.flatMap((r) => [r.senderId, ...r.mentionIds]));
+    const quoted = await this.prisma.staffGroupMessage.findMany({
+      where: { id: { in: rows.flatMap((r) => (r.replyToId ? [r.replyToId] : [])) } },
+    });
+    const names = await this.names([
+      ...rows.flatMap((r) => [r.senderId, ...r.mentionIds]),
+      ...quoted.map((q) => q.senderId),
+    ]);
+    const quote = (id: string | null) => {
+      const q = quoted.find((item) => item.id === id);
+      return q
+        ? { seq: q.seq, senderName: names.get(q.senderId) ?? '', excerpt: q.body.slice(0, 140) }
+        : null;
+    };
     return rows.map((r) => ({
+      replyTo: quote(r.replyToId),
       id: r.id,
       seq: r.seq,
       mine: r.senderId === principal.userId,

@@ -67,6 +67,10 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       [
         'Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.',
         '',
+        '## Release 2.9.7',
+        '- **NEW** `GET /api/v1/chat/unread`; `POST .../messages/{messageId}/pin` ở chat bệnh nhân và `staff-groups`.',
+        '- **CHANGED** `GET .../messages` trả thêm `pinned`; gửi tin nhóm nhận `replyToId`, mỗi tin nhóm có `replyTo`.',
+        '',
         '## Release 2.9.6',
         '- **NEW** `GET /api/v1/staff-groups/{groupId}/candidates`: danh sách đồng nghiệp để mời, kèm `avatarUrl`.',
         '- **CHANGED** Chat nhóm coi các tổ chức có mã chỉ khác chữ hoa/thường là một bệnh viện; thành viên nhóm có thêm `avatarUrl`.',

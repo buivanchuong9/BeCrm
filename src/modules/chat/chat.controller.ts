@@ -33,6 +33,7 @@ import {
   ListInboxQuery,
   ListMessagesQuery,
   MarkReadRequest,
+  PinRequest,
   ReactRequest,
   SendMessageRequest,
   StartConversationRequest,
@@ -158,6 +159,26 @@ export class ChatController {
     private readonly messages: ChatMessagesService,
     private readonly attachments: ChatAttachmentsService,
   ) {}
+
+  @Get('unread')
+  @ApiOperation({ summary: '[v2.9.7 NEW] Tổng số tin chưa đọc (số đỏ trên menu)' })
+  unread(@CurrentUser() principal: AuthenticatedPrincipal) {
+    return this.messages.unreadTotal(principal);
+  }
+
+  @Post('conversations/:conversationId/messages/:messageId/pin')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.7 NEW] Ghim hoặc bỏ ghim một tin nhắn' })
+  pin(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('conversationId', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Body() dto: PinRequest,
+  ) {
+    return this.messages.pin(principal, id, messageId, dto.pinned);
+  }
 
   @Get('conversations/:conversationId')
   @ApiOperation({ summary: '[v2.9.2 NEW] Thông tin một hội thoại' })
