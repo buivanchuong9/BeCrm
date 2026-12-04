@@ -68,6 +68,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
         'Clinic workflow backend: identity, scheduling, clinical, AI skin analysis, workflow, EMR, CRM.',
         '',
         '## Release 2.9.9',
+        '- **NEW** `GET|POST /api/v1/owner/staff-roles` và `POST .../revocations`: cấp hoặc thu hồi vai trò nhân sự bằng mã xác thực của quản trị cấp cao.',
         '- **NEW** `POST /api/v1/staff-groups/{groupId}/avatar` (ảnh nhóm); danh sách và chi tiết nhóm trả `avatarUrl`; tin nhóm trả `senderId`.',
         '- **CHANGED** `GET /api/v1/practitioners` trả thêm `avatarUrl`; hội thoại chat trả `assignedStaff.avatarUrl` (`null` nếu chưa có ảnh).',
         '- **NEW** `POST /api/v1/staff-groups/{groupId}/members/{userId}/remove|unban|role|direct`.',

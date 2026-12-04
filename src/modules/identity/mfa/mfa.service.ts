@@ -9,7 +9,7 @@ import {
 } from '../../../core/errors/app-error';
 import { AppConfiguration } from '../../../core/configuration/configuration';
 import { decryptMfaSecret, encryptMfaSecret } from './mfa-crypto.util';
-import { buildOtpAuthUri, generateBase32Secret, verifyTotp } from './totp.util';
+import { buildOtpAuthUri, generateBase32Secret, matchTotpStep, verifyTotp } from './totp.util';
 
 export interface RequestContext {
   requestId?: string;
@@ -128,7 +128,26 @@ export class MfaService {
       );
     }
     if (!code || !verifyTotp(decryptMfaSecret(user.mfaSecretEnc, this.fieldEncryptionKey), code)) {
-      throw new ForbiddenAppError('MFA_INVALID_CODE', 'Mã xác thực hai bước không đúng hoặc bị thiếu.');
+      throw new ForbiddenAppError(
+        'MFA_INVALID_CODE',
+        'Mã xác thực hai bước không đúng hoặc bị thiếu.',
+      );
+    }
+  }
+
+  /** Like `assertValidCode`, but a code (and any older one) is accepted only once. */
+  async consumeCode(userId: string, code: string): Promise<void> {
+    await this.assertValidCode(userId, code);
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const secret = decryptMfaSecret(user.mfaSecretEnc!, this.fieldEncryptionKey);
+    const step = matchTotpStep(secret, code)!;
+    // Conditional write: two requests with the same code cannot both succeed.
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: userId, OR: [{ mfaLastStep: null }, { mfaLastStep: { lt: step } }] },
+      data: { mfaLastStep: step },
+    });
+    if (!count) {
+      throw new ForbiddenAppError('MFA_INVALID_CODE', 'Mã này đã được dùng. Vui lòng chờ mã mới.');
     }
   }
 }

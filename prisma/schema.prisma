@@ -146,6 +146,8 @@ model User {
   status           UserStatus @default(pending_activation)
   mfaEnabled       Boolean    @default(false) @map("mfa_enabled")
   mfaSecretEnc     String?    @map("mfa_secret_enc")
+  /// Last TOTP time step spent on a role change, so one code works once.
+  mfaLastStep      Int?       @map("mfa_last_step")
   emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz
   failedLoginCount Int        @default(0) @map("failed_login_count")
   lockedUntil      DateTime?  @map("locked_until") @db.Timestamptz

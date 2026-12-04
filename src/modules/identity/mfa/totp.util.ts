@@ -66,20 +66,24 @@ export function generateTotp(base32Secret: string, at: Date = new Date()): strin
   return hotp(base32Decode(base32Secret), counter);
 }
 
-/** Accepts the current step and ±WINDOW steps so a code entered a few
- * seconds late (or with modest client/server clock skew) still verifies. */
-export function verifyTotp(base32Secret: string, code: string, at: Date = new Date()): boolean {
-  if (!/^\d{6}$/.test(code)) return false;
+/** The time step a code belongs to, or null. Accepts the current step and ±WINDOW
+ * steps so a code entered a few seconds late (or with modest clock skew) still matches. */
+export function matchTotpStep(base32Secret: string, code: string, at = new Date()): number | null {
+  if (!/^\d{6}$/.test(code)) return null;
   const secret = base32Decode(base32Secret);
-  const currentCounter = BigInt(Math.floor(at.getTime() / 1000 / STEP_SECONDS));
+  const current = Math.floor(at.getTime() / 1000 / STEP_SECONDS);
   const codeBuffer = Buffer.from(code);
   for (let delta = -WINDOW; delta <= WINDOW; delta++) {
-    const candidate = Buffer.from(hotp(secret, currentCounter + BigInt(delta)));
+    const candidate = Buffer.from(hotp(secret, BigInt(current + delta)));
     if (candidate.length === codeBuffer.length && timingSafeEqual(candidate, codeBuffer)) {
-      return true;
+      return current + delta;
     }
   }
-  return false;
+  return null;
+}
+
+export function verifyTotp(base32Secret: string, code: string, at: Date = new Date()): boolean {
+  return matchTotpStep(base32Secret, code, at) !== null;
 }
 
 export function buildOtpAuthUri(params: {

@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 317 endpoint, 22 module.
+Tổng: 320 endpoint, 22 module.
 
 ## Module `ai-assessment`
 
@@ -2979,6 +2979,53 @@ Tổng: 317 endpoint, 22 module.
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /owner/staff-roles` _(StaffRolesController_board)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị cấp cao được đổi vai trò. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /owner/staff-roles` _(StaffRolesController_grant)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `role`: Giá trị phải là một trong: ….; `clinicLocationId`: Phải là mã định danh (UUID) hợp lệ.; `userId`: Phải là mã định danh (UUID) hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị cấp cao được đổi vai trò. | service |
+| 403 | `MFA_INVALID_CODE` | Mã này đã được dùng. Vui lòng chờ mã mới. | service |
+| 403 | `MFA_NOT_ENABLED` | Cần bật xác thực hai bước trước khi thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
+| 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
+| 409 | `CONFLICT` | Tài khoản chưa kích hoạt hoặc đang bị khóa. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /owner/staff-roles/revocations` _(StaffRolesController_revoke)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `role`: Giá trị phải là một trong: ….; `organizationId`: Phải là mã định danh (UUID) hợp lệ.; `userId`: Phải là mã định danh (UUID) hợp lệ. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ quản trị cấp cao được đổi vai trò. | service |
+| 403 | `MFA_INVALID_CODE` | Mã này đã được dùng. Vui lòng chờ mã mới. | service |
+| 403 | `MFA_NOT_ENABLED` | Cần bật xác thực hai bước trước khi thực hiện thao tác này. | service |
+| 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | guard |
+| 404 | `RESOURCE_NOT_FOUND` | Người này không có vai trò đó. | service |
+| 404 | `USER_NOT_FOUND` | Không tìm thấy người dùng. | service |
+| 409 | `CONFLICT` | Bác sĩ còn lịch hẹn sắp tới. Hãy chuyển hoặc hủy lịch trước. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 

@@ -15,6 +15,10 @@ import type { INestApplication } from '@nestjs/common';
 import { PrismaClient, UserRole } from '@prisma/client';
 import sharp from 'sharp';
 
+import { encryptMfaSecret } from '../identity/mfa/mfa-crypto.util';
+import { generateBase32Secret, generateTotp } from '../identity/mfa/totp.util';
+
+const FIELD_KEY = Buffer.alloc(32, 7).toString('base64');
 const DATABASE_URL = process.env.CHAT_TEST_DATABASE_URL ?? '';
 const isLocal = /@(localhost|127\.0\.0\.1):\d+\//.test(DATABASE_URL);
 if (DATABASE_URL && !isLocal) throw new Error('CHAT_TEST_DATABASE_URL must point at this machine.');
@@ -849,6 +853,56 @@ describeDb('patient <-> clinic chat', () => {
 
       await call(people.otherDoctorA, 'POST', `${base}/leave`);
       expect((await call(people.otherDoctorA, 'GET', `${base}/messages`)).status).toBe(404);
+    });
+  });
+
+  describe('staff role changes', () => {
+    it('needs an owner, an unused authenticator code and a licence for doctors', async () => {
+      const secret = generateBase32Secret();
+      await prisma.user.update({
+        where: { id: people.superAdmin.id },
+        data: { mfaEnabled: true, mfaSecretEnc: encryptMfaSecret(secret, FIELD_KEY) },
+      });
+      const location = await prisma.clinicLocation.findFirstOrThrow({
+        where: { organizationId: orgA },
+      });
+      const target = people.patientB;
+      const code = 'user.role.assign';
+      await prisma.permission.upsert({
+        where: { code },
+        create: { code, description: code },
+        update: {},
+      });
+      await prisma.rolePermission.createMany({
+        data: [{ role: 'super_administrator', permissionCode: code }],
+        skipDuplicates: true,
+      });
+      const body = {
+        userId: target.id,
+        role: 'nurse',
+        clinicLocationId: location.id,
+        reason: 'Tuyển dụng điều dưỡng mới',
+        mfaCode: generateTotp(secret),
+      };
+      const grant = (who: Actor, extra = {}) =>
+        call(who, 'POST', '/owner/staff-roles', { ...body, ...extra });
+
+      expect((await grant(people.doctorA)).status).toBe(403);
+      expect((await grant(people.superAdmin, { role: 'super_administrator' })).status).toBe(400);
+      expect((await grant(people.superAdmin, { role: 'doctor' })).status).toBe(400);
+      expect((await grant(people.superAdmin, { mfaCode: '000000' })).status).toBe(403);
+      expect((await grant(people.superAdmin)).status).toBe(200);
+      const where = { userId: target.id, role: 'nurse' as const, status: 'active' as const };
+      expect(await prisma.userMembership.count({ where })).toBe(1);
+      // The same code does not approve a second change.
+      const revoke = await call(people.superAdmin, 'POST', '/owner/staff-roles/revocations', {
+        userId: target.id,
+        role: 'nurse',
+        organizationId: location.organizationId,
+        reason: 'Kết thúc hợp đồng lao động',
+        mfaCode: body.mfaCode,
+      });
+      expect(revoke.status).toBe(403);
     });
   });
 

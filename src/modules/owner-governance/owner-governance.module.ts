@@ -9,6 +9,8 @@ import { BreakGlassService } from './break-glass.service';
 import { BreakGlassController } from './break-glass.controller';
 import { DangerousActionsService } from './dangerous-actions.service';
 import { DangerousActionsController } from './dangerous-actions.controller';
+import { StaffRolesController } from './staff-roles.controller';
+import { StaffRolesService } from './staff-roles.service';
 
 /**
  * Owner-only surface for the authorization decision engine's runtime knobs
@@ -27,12 +29,14 @@ import { DangerousActionsController } from './dangerous-actions.controller';
     RolePermissionsController,
     BreakGlassController,
     DangerousActionsController,
+    StaffRolesController,
   ],
   providers: [
     FeatureFlagsService,
     RolePermissionsService,
     BreakGlassService,
     DangerousActionsService,
+    StaffRolesService,
   ],
   exports: [FeatureFlagsService, BreakGlassService],
 })
