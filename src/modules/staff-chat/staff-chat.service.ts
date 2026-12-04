@@ -707,6 +707,7 @@ export class StaffChatService {
       id: r.id,
       seq: r.seq,
       mine: r.senderId === principal.userId,
+      senderId: r.senderId,
       senderName: names.get(r.senderId) ?? '',
       body: r.body,
       file: r.fileKey ? { name: r.fileName!, mime: r.fileMime!, size: r.fileSize! } : null,
