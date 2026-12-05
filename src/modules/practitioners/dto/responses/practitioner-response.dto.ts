@@ -31,7 +31,7 @@ export class PractitionerResponseDto {
   clinicAssignments!: PractitionerClinicAssignmentResponseDto[];
 }
 
-const SLOT_STATUS_VALUES = ['AVAILABLE', 'FULL', 'BLOCKED', 'BREAK', 'PAST'] as const;
+const SLOT_STATUS_VALUES = ['AVAILABLE', 'FULL', 'BLOCKED', 'BREAK', 'LEAVE', 'PAST'] as const;
 const UNAVAILABLE_REASON_CODE_VALUES = [
   'CAPACITY_REACHED',
   'PRACTITIONER_LEAVE',

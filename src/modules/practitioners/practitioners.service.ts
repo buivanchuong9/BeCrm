@@ -38,9 +38,9 @@ export interface RequestContext {
 
 type DbClient = Prisma.TransactionClient | PrismaService;
 
-type SlotStatus = 'AVAILABLE' | 'FULL' | 'BLOCKED' | 'BREAK' | 'PAST';
+type SlotStatus = 'AVAILABLE' | 'FULL' | 'BLOCKED' | 'BREAK' | 'LEAVE' | 'PAST';
 type UnavailableReasonCode =
-  'CAPACITY_REACHED' | 'SCHEDULE_BLOCKED' | 'BREAK_TIME' | 'SLOT_IN_PAST';
+  'CAPACITY_REACHED' | 'SCHEDULE_BLOCKED' | 'BREAK_TIME' | 'PRACTITIONER_LEAVE' | 'SLOT_IN_PAST';
 
 interface UnavailableReason {
   code: UnavailableReasonCode;
@@ -81,6 +81,7 @@ const UNAVAILABLE_REASON_DISPLAY: Record<UnavailableReasonCode, string> = {
   CAPACITY_REACHED: 'Khung giờ đã kín',
   SCHEDULE_BLOCKED: 'Khung giờ đã bị khóa',
   BREAK_TIME: 'Giờ nghỉ',
+  PRACTITIONER_LEAVE: 'Bác sĩ nghỉ',
   SLOT_IN_PAST: 'Khung giờ đã qua',
 };
 
@@ -391,7 +392,9 @@ export class PractitionersService {
               ? 'CAPACITY_REACHED'
               : status === 'BREAK'
                 ? 'BREAK_TIME'
-                : null;
+                : status === 'LEAVE'
+                  ? 'PRACTITIONER_LEAVE'
+                  : null;
       return {
         slotId: issueSlotReference(payload, this.slotSecret),
         startsAt: payload.startsAt,
@@ -418,12 +421,12 @@ export class PractitionersService {
       ).length;
       if (startsAt.getTime() <= now) return { status: 'PAST', bookedCount };
       if (
-        !onShift(startsAt) ||
         blockingExceptions.some((exception) =>
           overlaps(startsAt, endsAt, exception.startsAt, exception.endsAt),
         )
       )
-        return { status: 'BLOCKED', bookedCount };
+        return { status: 'LEAVE', bookedCount };
+      if (!onShift(startsAt)) return { status: 'BLOCKED', bookedCount };
       if (bookedCount >= assignment.capacity) return { status: 'FULL', bookedCount };
       return { status: 'AVAILABLE', bookedCount };
     };
@@ -652,7 +655,10 @@ export class PractitionersService {
       }
     });
 
-    const today = new Date().toISOString().slice(0, 10);
+    // The clinic's date: in UTC it is still yesterday for the first hours of the day.
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: assignment.clinicLocation.timezone,
+    }).format(new Date());
     const weeklySchedule = await this.prisma.$transaction(async (tx) => {
       await tx.practitionerSchedule.updateMany({
         where: { assignmentId: assignment.id, active: true },

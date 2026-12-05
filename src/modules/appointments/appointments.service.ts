@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AppointmentStatus } from '@prisma/client';
+import { AppointmentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { OutboxService } from '../../core/outbox/outbox.service';
@@ -23,7 +23,14 @@ import {
   assertCanManageCheckInToken,
   assertCanRevokeCheckInToken,
 } from './policies/appointment-policies';
-import { checkInPeriod, ensureVisit, noteStatus } from '../visits/visit-flow';
+import {
+  checkInPeriod,
+  effectiveStatus,
+  ensureVisit,
+  lockVisit,
+  noteStatus,
+  VisitStatus,
+} from '../visits/visit-flow';
 import { visitQr } from '../visits/visit-qr';
 import { toAppointmentResponse, toCheckInTokenIssuedResponse } from './appointment-response.mapper';
 import { CreateAppointmentRequest } from './dto/create-appointment.dto';
@@ -325,13 +332,29 @@ export class AppointmentsService {
     return { appointment, isPatientCaller };
   }
 
+  /**
+   * These older APIs follow the visit state machine too: once the patient is checked in
+   * the appointment is still `upcoming`, so its own status is not enough.
+   */
+  private async assertVisitStatus(
+    tx: Prisma.TransactionClient,
+    appointment: { id: string; status: AppointmentStatus },
+    allowed: VisitStatus[],
+    message: string,
+  ): Promise<void> {
+    const visit = await lockVisit(tx, appointment.id);
+    if (!allowed.includes(effectiveStatus(appointment.status, visit?.status))) {
+      throw new ConflictAppError('APPOINTMENT_NOT_CANCELLABLE', message);
+    }
+  }
+
   async cancel(
     principal: AuthenticatedPrincipal,
     appointmentId: string,
     dto: CancelAppointmentRequest,
     context: RequestContext,
   ) {
-    const { appointment } = await this.assertModifiable(principal, appointmentId);
+    const { appointment, isPatientCaller } = await this.assertModifiable(principal, appointmentId);
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
@@ -340,6 +363,14 @@ export class AppointmentsService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      await this.assertVisitStatus(
+        tx,
+        appointment,
+        isPatientCaller ? ['confirmed'] : ['confirmed', 'waiting'],
+        isPatientCaller
+          ? 'Lượt khám đã qua bước check-in. Vui lòng liên hệ lễ tân.'
+          : 'Bệnh nhân đã vào khám, không hủy lịch được.',
+      );
       const result = await tx.appointment.updateMany({
         where: { id: appointmentId, version: dto.version, status: 'upcoming' },
         data: { status: 'cancelled', cancelReason: dto.reason ?? null, version: { increment: 1 } },
@@ -352,6 +383,14 @@ export class AppointmentsService {
       }
       await this.checkInTokens.revokeActive(tx, appointmentId, 'Appointment cancelled');
       await noteStatus(tx, appointmentId, 'cancelled', principal.displayName, dto.reason ?? null);
+      // A patient who was waiting leaves the old queue screens as well.
+      await tx.queueTicket.updateMany({
+        where: {
+          appointmentId,
+          status: { in: ['waiting', 'called', 'acknowledged', 'skipped'] },
+        },
+        data: { status: 'cancelled', cancelledAt: new Date(), version: { increment: 1 } },
+      });
       await tx.appointmentHistory.create({
         data: {
           appointmentId,
@@ -406,6 +445,12 @@ export class AppointmentsService {
       );
     }
     const updated = await this.prisma.$transaction(async (tx) => {
+      await this.assertVisitStatus(
+        tx,
+        appointment,
+        ['confirmed'],
+        'Bệnh nhân đã check-in, không đổi lịch được.',
+      );
       const {
         assignment,
         startsAt: newStartAt,
@@ -515,6 +560,12 @@ export class AppointmentsService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      await this.assertVisitStatus(
+        tx,
+        appointment,
+        ['confirmed'],
+        'Bệnh nhân đã check-in, không đánh dấu không đến được.',
+      );
       const result = await tx.appointment.updateMany({
         where: { id: appointmentId, version: dto.version, status: 'upcoming' },
         data: { status: 'missed', version: { increment: 1 } },

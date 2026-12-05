@@ -23,6 +23,7 @@ import {
   enterQueue,
   ensureVisit,
   isCheckInDay,
+  lockVisit,
   moveVisit,
   queuePositions,
   roomsFor,
@@ -292,6 +293,9 @@ export class VisitsService {
         await enterQueue(tx, row, by);
         await this.issueTicket(tx, row);
       } else {
+        // Someone may have acted since the version was compared above.
+        const current = await lockVisit(tx, appointmentId);
+        if ((current?.version ?? 1) !== dto.version) throw staleVisit();
         const visit = await ensureVisit(tx, row);
         await this.apply(tx, row, visit, status, dto, by);
         await this.syncTickets(tx, appointmentId, dto.action);
@@ -430,6 +434,7 @@ export class VisitsService {
           },
         });
         await this.notify(tx, row, 'visit.signed', ['patient'], 'Phiếu khám của bạn đã được ký.');
+        if (pharmacy) await this.notifyPharmacy(tx, row);
         return;
       }
       case 'dispense':
@@ -551,6 +556,25 @@ export class VisitsService {
         },
       });
     }
+  }
+
+  /** Every pharmacist of the clinic: no one is assigned to a prescription. */
+  private async notifyPharmacy(tx: Prisma.TransactionClient, row: Row) {
+    const pharmacists = await tx.userMembership.findMany({
+      where: { organizationId: row.organizationId, role: 'pharmacist', status: 'active' },
+      select: { userId: true },
+      distinct: ['userId'],
+    });
+    await tx.notification.createMany({
+      data: pharmacists.map(({ userId }) => ({
+        event: 'visit.prescription',
+        recipientId: userId,
+        recipientRole: 'pharmacist',
+        channel: 'in_app',
+        message: 'Có đơn thuốc mới chờ cấp.',
+        relatedPatientId: row.patientId,
+      })),
+    });
   }
 
   async addAttachment(

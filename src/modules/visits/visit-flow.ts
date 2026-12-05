@@ -165,6 +165,19 @@ export async function ensureVisit(
   return tx.visit.findUniqueOrThrow({ where });
 }
 
+/**
+ * Holds the visit's row until the transaction ends, so that the status and version read
+ * here are still the ones in force when the caller writes. Null when there is no row yet.
+ */
+export async function lockVisit(tx: Tx, appointmentId: string) {
+  await tx.$queryRaw`
+    SELECT appointment_id FROM visits WHERE appointment_id = ${appointmentId}::uuid FOR UPDATE`;
+  return tx.visit.findUnique({
+    where: { appointmentId },
+    select: { status: true, version: true },
+  });
+}
+
 /** Records a change made through an older appointment API in the visit's history. */
 export async function noteStatus(
   tx: Tx,

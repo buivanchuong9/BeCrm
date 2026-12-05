@@ -1369,6 +1369,11 @@ describeDb('patient <-> clinic chat', () => {
       const signed = await ok(people.doctorA, 'sign_electronic');
       expect(signed.status).toBe('awaiting_pharmacy');
       expect((await view(people.patientA)).diagnosis).toBe('Nấm da');
+      expect(
+        await prisma.notification.count({
+          where: { event: 'visit.prescription', recipientId: pharmacist.id },
+        }),
+      ).toBe(1);
       const done = await ok(pharmacist, 'dispense');
       expect(done.status).toBe('closed');
       await ok(people.doctorA, 'add_addendum', { note: 'tái khám' });
@@ -1562,6 +1567,105 @@ describeDb('patient <-> clinic chat', () => {
       expect((await call(doctor, 'GET', file)).status).toBe(200);
       expect((await call(people.patientA, 'GET', file)).status).toBe(404);
       expect((await call(people.receptionA, 'GET', file)).status).toBe(404);
+    });
+  });
+
+  describe('older appointment APIs and concurrent actions', () => {
+    const key = () => ({ 'Idempotency-Key': randomUUID() });
+    const reception = () => people.receptionA;
+
+    beforeAll(async () => {
+      for (const [role, permissionCode] of [
+        ['patient', 'appointment.book'],
+        ['receptionist', 'appointment.manage'],
+      ] as const) {
+        await prisma.permission.upsert({
+          where: { code: permissionCode },
+          create: { code: permissionCode, description: permissionCode },
+          update: {},
+        });
+        await prisma.rolePermission.createMany({
+          data: [{ role, permissionCode }],
+          skipDuplicates: true,
+        });
+      }
+    });
+
+    /** A checked-in visit of its own patient and doctor, today. */
+    const checkedIn = async () => {
+      const patient = await actor('patient', orgA, 'user');
+      const doctor = await actor('doctor', orgA, 'admin');
+      const startAt = new Date();
+      const location = await prisma.clinicLocation.findFirstOrThrow({
+        where: { organizationId: orgA },
+      });
+      const { id } = await prisma.appointment.create({
+        data: {
+          organizationId: orgA,
+          clinicLocationId: location.id,
+          patientId: await patientRecord(patient, orgA),
+          doctorId: doctor.id,
+          department: 'derma',
+          mode: 'in_person',
+          startAt,
+          endAt: new Date(startAt.getTime() + 60_000),
+        },
+      });
+      const act = (who: Actor, action: string, version: number, extra: object = {}) =>
+        call(who, 'POST', `/visits/${id}/actions`, { action, version, ...extra }, server, key());
+      const view = async () => (await call(reception(), 'GET', `/visits/${id}`)).data;
+      expect((await act(reception(), 'check_in', (await view()).version)).status).toBe(200);
+      const old = async (who: Actor, path: string, body: object = {}) => {
+        const { version } = await prisma.appointment.findUniqueOrThrow({ where: { id } });
+        const url = `/appointments/${id}/${path}`;
+        return call(who, 'POST', url, { version, ...body }, server, key());
+      };
+      return { id, patient, doctor, act, view, old };
+    };
+
+    it('does not let a checked-in patient cancel, move or miss the appointment', async () => {
+      const visit = await checkedIn();
+      const refused = [
+        await visit.old(visit.patient, 'cancellations', { reason: 'bận' }),
+        await visit.old(reception(), 'reschedules', { slotId: 'x'.repeat(40) }),
+        await visit.old(reception(), 'missed-markings'),
+      ];
+      expect(refused.map((r) => [r.status, r.code])).toEqual(
+        Array(3).fill([409, 'APPOINTMENT_NOT_CANCELLABLE']),
+      );
+      expect((await visit.view()).status).toBe('waiting');
+    });
+
+    it('takes a waiting patient out of the old queue when reception cancels', async () => {
+      const visit = await checkedIn();
+      const cancelled = await visit.old(reception(), 'cancellations', { reason: 'về sớm' });
+      expect(cancelled.status).toBeLessThan(300);
+      expect((await visit.view()).status).toBe('cancelled');
+      const ticket = await prisma.queueTicket.findFirstOrThrow({
+        where: { appointmentId: visit.id },
+      });
+      expect(ticket.status).toBe('cancelled');
+    });
+
+    it('refuses to cancel once the doctor has the patient', async () => {
+      const visit = await checkedIn();
+      const { version } = await visit.view();
+      expect((await visit.act(visit.doctor, 'call', version)).status).toBe(200);
+      const refused = await visit.old(reception(), 'cancellations', { reason: 'nhầm' });
+      expect(refused.status).toBe(409);
+      expect((await visit.view()).status).toBe('in_exam');
+    });
+
+    it('applies only one of several actions sent with the same version', async () => {
+      const visit = await checkedIn();
+      await visit.act(visit.doctor, 'call', (await visit.view()).version);
+      const { version } = await visit.view();
+      const results = await Promise.all(
+        ['một', 'hai', 'ba', 'bốn'].map((note) =>
+          visit.act(visit.doctor, 'save_preliminary', version, { note }),
+        ),
+      );
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409, 409, 409]);
     });
   });
 
