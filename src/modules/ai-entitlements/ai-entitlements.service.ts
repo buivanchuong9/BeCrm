@@ -6,6 +6,7 @@ import { withWriteConflictRetry } from '../../core/database/write-conflict-retry
 import {
   AppError,
   ConflictAppError,
+  ForbiddenAppError,
   NotFoundAppError,
   ValidationAppError,
 } from '../../core/errors/app-error';
@@ -21,6 +22,25 @@ interface RequestContext {
   requestId?: string;
   ip?: string;
   userAgent?: string;
+}
+
+/**
+ * Approving grants something paid for, so it takes a second person: not whoever asked,
+ * and not the patient who benefits. Anyone allowed to decide may still withdraw their own.
+ */
+export function assertNotSelfApproval(
+  principal: AuthenticatedPrincipal,
+  decision: 'approved' | 'rejected',
+  requestedBy: string,
+  patientUserId: string | null,
+): void {
+  if (decision !== 'approved') return;
+  if (principal.userId === requestedBy || principal.userId === patientUserId) {
+    throw new ForbiddenAppError(
+      'AUTH_FORBIDDEN',
+      'Không thể tự duyệt yêu cầu của chính mình. Cần một người quản trị khác duyệt.',
+    );
+  }
 }
 
 @Injectable()
@@ -427,9 +447,11 @@ export class AiEntitlementsService {
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.aiCreditPurchaseRequest.findUnique({ where: { id: requestId } });
       if (!request) throw new NotFoundAppError('Không tìm thấy yêu cầu mua thêm lượt AI.');
-      if (!(await this.patients.findVisibleById(principal, request.patientId))) {
+      const patient = await this.patients.findVisibleById(principal, request.patientId);
+      if (!patient) {
         throw new NotFoundAppError('Không tìm thấy yêu cầu mua thêm lượt AI.');
       }
+      assertNotSelfApproval(principal, decision, request.requestedBy, patient.userId);
       const changed = await tx.aiCreditPurchaseRequest.updateMany({
         where: { id: requestId, status: 'pending' },
         data: {
@@ -467,9 +489,11 @@ export class AiEntitlementsService {
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.aiPlanChangeRequest.findUnique({ where: { id: requestId } });
       if (!request) throw new NotFoundAppError('Không tìm thấy yêu cầu đổi gói AI.');
-      if (!(await this.patients.findVisibleById(principal, request.patientId))) {
+      const patient = await this.patients.findVisibleById(principal, request.patientId);
+      if (!patient) {
         throw new NotFoundAppError('Không tìm thấy yêu cầu đổi gói AI.');
       }
+      assertNotSelfApproval(principal, decision, request.requestedBy, patient.userId);
       const changed = await tx.aiPlanChangeRequest.updateMany({
         where: { id: requestId, status: 'pending' },
         data: {
