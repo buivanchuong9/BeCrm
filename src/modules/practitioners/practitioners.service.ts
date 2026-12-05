@@ -325,7 +325,7 @@ export class PractitionersService {
           ...(options.excludeAppointmentId ? { id: { not: options.excludeAppointmentId } } : {}),
           doctorId: assignment.practitionerUserId,
           clinicLocationId: assignment.clinicLocationId,
-          status: { in: ['pending', 'upcoming'] },
+          status: 'upcoming',
           startAt: { lt: dayEnd },
           endAt: { gt: dayStart },
         },
@@ -572,7 +572,7 @@ export class PractitionersService {
         where: {
           id: { not: excludeAppointmentId },
           doctorId: payload.practitionerId,
-          status: { in: ['pending', 'upcoming'] },
+          status: 'upcoming',
           startAt: { lt: endsAt },
           endAt: { gt: startsAt },
         },

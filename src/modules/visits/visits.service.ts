@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Appointment, Prisma, UserRole, Visit } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuditService } from '../../core/audit/audit.service';
@@ -21,6 +22,7 @@ import {
   effectiveStatus,
   enterQueue,
   ensureVisit,
+  inCheckInWindow,
   moveVisit,
   queuePositions,
   roomsFor,
@@ -28,6 +30,7 @@ import {
   VisitData,
   VisitStatus,
 } from './visit-flow';
+import { qrHash, visitQr } from './visit-qr';
 import { Actor, allowedActions } from './visit-rules';
 import { ListVisitsQuery, VisitAction, VisitActionRequest } from './visits.dto';
 
@@ -73,7 +76,35 @@ export class VisitsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly storage: ObjectStorageService,
+    private readonly config: ConfigService,
   ) {}
+
+  /** Actions for this caller now; check-in only inside its window. */
+  private actionsFor(status: VisitStatus, actors: Set<Actor>, startAt: Date): VisitAction[] {
+    return allowedActions(status, actors).filter(
+      (action) => action !== 'check_in' || inCheckInWindow(startAt),
+    );
+  }
+
+  /** Finds the visit a QR code belongs to. Scanning grants nothing and changes nothing. */
+  async scan(principal: AuthenticatedPrincipal, code: string) {
+    const visit = await this.prisma.visit.findUnique({
+      where: { qrHash: qrHash(code.trim()) },
+      select: { appointmentId: true },
+    });
+    if (!visit) throw new NotFoundAppError('Mã QR không đúng.', 'APPOINTMENT_NOT_FOUND');
+    const { row } = await this.load(principal, visit.appointmentId);
+    const status = effectiveStatus(row.status, row.visit?.status);
+    if (status === 'cancelled' || status === 'no_show') {
+      throw new ConflictAppError(
+        'INVALID_STATE_TRANSITION',
+        status === 'cancelled'
+          ? 'Lịch hẹn đã hủy, mã QR không còn dùng được.'
+          : 'Bệnh nhân đã được ghi nhận không đến, mã QR không còn dùng được.',
+      );
+    }
+    return this.detail(principal, visit.appointmentId);
+  }
 
   private actorsFor(principal: AuthenticatedPrincipal, row: Row): Set<Actor> {
     const actors = new Set<Actor>();
@@ -170,8 +201,22 @@ export class VisitsService {
 
   async detail(principal: AuthenticatedPrincipal, appointmentId: string) {
     const { row, actors } = await this.load(principal, appointmentId);
+    // Appointments booked before visits had a record or a code get them now.
+    const visit = await ensureVisit(this.prisma, row);
+    row.visit = visit;
     const [summary] = await this.summaries([row]);
-    const data = (row.visit?.data ?? {}) as unknown as VisitData;
+    const data = visit.data as unknown as VisitData;
+    const showQr =
+      (actors.has('own_patient') || actors.has('receptionist')) &&
+      summary.status !== 'cancelled' &&
+      summary.status !== 'no_show';
+    const qrCode = showQr
+      ? await visitQr(
+          this.prisma,
+          appointmentId,
+          this.config.getOrThrow<string>('auth.fieldEncryptionKey'),
+        )
+      : null;
     // The patient gets the record once it is signed; reception never gets it.
     const clinical =
       CLINICAL_READERS.some((who) => actors.has(who)) ||
@@ -185,7 +230,10 @@ export class VisitsService {
     return {
       data: {
         ...summary,
-        allowedActions: allowedActions(summary.status, actors),
+        qrCode,
+        patient: data.patient!,
+        visitReason: data.visitReason ?? null,
+        allowedActions: this.actionsFor(summary.status, actors, row.startAt),
         reason: data.reason ?? row.cancelReason ?? null,
         preliminaryNote: (clinical && data.preliminaryNote) || null,
         tests: clinical ? (data.tests ?? []) : [],
@@ -215,7 +263,13 @@ export class VisitsService {
     const { row, actors } = await this.load(principal, appointmentId);
     const status = effectiveStatus(row.status, row.visit?.status);
     if ((row.visit?.version ?? 1) !== dto.version) throw staleVisit();
-    if (!allowedActions(status, actors).includes(dto.action)) {
+    if (!this.actionsFor(status, actors, row.startAt).includes(dto.action)) {
+      if (dto.action === 'check_in' && allowedActions(status, actors).includes('check_in')) {
+        throw new ConflictAppError(
+          'INVALID_STATE_TRANSITION',
+          'Chỉ check-in được trong khoảng 2 giờ trước và sau giờ hẹn.',
+        );
+      }
       // Right person at the wrong time, or the wrong person.
       const everyone = allowedActions(
         status,
@@ -289,23 +343,6 @@ export class VisitsService {
     };
 
     switch (dto.action) {
-      case 'approve':
-        await move('confirmed');
-        await this.notify(
-          tx,
-          row,
-          'visit.approved',
-          ['doctor', 'patient'],
-          'Lịch khám đã được xác nhận.',
-        );
-        return;
-      case 'reject': {
-        const why = reason();
-        await move('rejected', { note: why, data: { reason: why } });
-        await this.revokeTokens(tx, row.id);
-        await this.notify(tx, row, 'visit.rejected', ['patient'], `Lịch khám bị từ chối: ${why}`);
-        return;
-      }
       case 'cancel': {
         const why = reason();
         await move('cancelled', { note: why, data: { reason: why } });
@@ -535,7 +572,7 @@ export class VisitsService {
       );
     }
     const status = effectiveStatus(row.status, row.visit?.status);
-    if (['pending_approval', 'rejected', 'cancelled', 'no_show'].includes(status)) {
+    if (['cancelled', 'no_show'].includes(status)) {
       throw new ConflictAppError('INVALID_STATE_TRANSITION', 'Lượt khám này chưa nhận tệp.');
     }
     // A signed record is not changed; only its signed paper may still be filed.

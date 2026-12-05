@@ -26054,7 +26054,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*\n- `IDEMPOTENCY_IN_PROGRESS` — Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*\n- `IDEMPOTENCY_KEY_REUSED` — Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. *(FE: Lỗi do cách gọi API; sửa code gọi (không hiển thị cho người dùng cuối).)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -26085,12 +26085,12 @@
                 },
                 "examples": {
                   "APPOINTMENT_NOT_CANCELLABLE": {
-                    "summary": "APPOINTMENT_NOT_CANCELLABLE — Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.",
+                    "summary": "APPOINTMENT_NOT_CANCELLABLE — Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này.",
                     "value": {
                       "success": false,
                       "statusCode": 409,
                       "code": "APPOINTMENT_NOT_CANCELLABLE",
-                      "message": "Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.",
+                      "message": "Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -27334,7 +27334,7 @@
             }
           },
           "409": {
-            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
+            "description": "**Xung đột trạng thái dữ liệu.** Các mã lỗi endpoint này có thể trả:\n\n- `APPOINTMENT_NOT_CANCELLABLE` — Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này. *(FE: Hiện thông báo và làm mới trạng thái màn hình.)*",
             "content": {
               "application/json": {
                 "schema": {
@@ -27363,12 +27363,12 @@
                 },
                 "examples": {
                   "APPOINTMENT_NOT_CANCELLABLE": {
-                    "summary": "APPOINTMENT_NOT_CANCELLABLE — Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.",
+                    "summary": "APPOINTMENT_NOT_CANCELLABLE — Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này.",
                     "value": {
                       "success": false,
                       "statusCode": 409,
                       "code": "APPOINTMENT_NOT_CANCELLABLE",
-                      "message": "Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.",
+                      "message": "Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này.",
                       "errors": {},
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -104687,7 +104687,7 @@
                       "errors": {
                         "page": "Giá trị phải lớn hơn hoặc bằng 1.",
                         "limit": "Giá trị phải lớn hơn hoặc bằng 1.",
-                        "status": "Giá trị phải là một trong: upcoming, done, cancelled, missed."
+                        "status": "Giá trị phải là một trong: pending, rejected, upcoming, done, cancelled, missed."
                       },
                       "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                       "timestamp": "2026-12-01T15:00:00.000Z",
@@ -121482,8 +121482,6 @@
             "schema": {
               "type": "string",
               "enum": [
-                "pending_approval",
-                "rejected",
                 "confirmed",
                 "cancelled",
                 "no_show",
@@ -125608,6 +125606,210 @@
           "room-shifts"
         ]
       }
+    },
+    "/api/v1/visit-scans": {
+      "post": {
+        "operationId": "VisitScansController_scan_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitScanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericSuccessEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "**Chưa xác thực hoặc phiên đã hết hạn.** Các mã lỗi endpoint này có thể trả:\n\n- `AUTH_UNAUTHORIZED` — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_EXPIRED` — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*\n- `AUTH_TOKEN_INVALID` — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. *(FE: Gọi session-refresh một lần; nếu vẫn 401 thì xóa phiên và chuyển về trang đăng nhập.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            401
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_UNAUTHORIZED",
+                            "AUTH_TOKEN_EXPIRED",
+                            "AUTH_TOKEN_INVALID"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTH_UNAUTHORIZED": {
+                    "summary": "AUTH_UNAUTHORIZED — Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_UNAUTHORIZED",
+                      "message": "Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visit-scans"
+                    }
+                  },
+                  "AUTH_TOKEN_EXPIRED": {
+                    "summary": "AUTH_TOKEN_EXPIRED — Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_EXPIRED",
+                      "message": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visit-scans"
+                    }
+                  },
+                  "AUTH_TOKEN_INVALID": {
+                    "summary": "AUTH_TOKEN_INVALID — Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 401,
+                      "code": "AUTH_TOKEN_INVALID",
+                      "message": "Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visit-scans"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "**Gọi quá nhanh (giới hạn tần suất).** Các mã lỗi endpoint này có thể trả:\n\n- `RATE_LIMITED` — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. *(FE: Chờ rồi thử lại (có backoff).)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            429
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED — Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visit-scans"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "**Lỗi hệ thống.** Các mã lỗi endpoint này có thể trả:\n\n- `INTERNAL_ERROR` — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. *(FE: Hiện thông báo kèm `requestId` để người dùng gửi hỗ trợ.)*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer",
+                          "enum": [
+                            500
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR — Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                    "value": {
+                      "success": false,
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId.",
+                      "errors": {},
+                      "requestId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "timestamp": "2026-12-01T15:00:00.000Z",
+                      "path": "/api/v1/visit-scans"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[v2.10 NEW] Quét QR để mở phiếu khám, không đổi dữ liệu",
+        "tags": [
+          "visits"
+        ],
+        "x-success-schema": "generic-fallback"
+      }
     }
   },
   "info": {
@@ -128751,8 +128953,6 @@
           "status": {
             "type": "string",
             "enum": [
-              "pending",
-              "rejected",
               "upcoming",
               "done",
               "cancelled",
@@ -128898,8 +129098,6 @@
           "status": {
             "type": "string",
             "enum": [
-              "pending",
-              "rejected",
               "upcoming",
               "done",
               "cancelled",
@@ -128935,13 +129133,7 @@
             "format": "date-time"
           },
           "checkInToken": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CheckInTokenIssuedResponseDto"
-              }
-            ]
+            "$ref": "#/components/schemas/CheckInTokenIssuedResponseDto"
           }
         },
         "required": [
@@ -128984,6 +129176,11 @@
           "onBehalfOfPatientId": {
             "type": "string",
             "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Lý do khám, chép vào phiếu."
           }
         },
         "required": [
@@ -132537,8 +132734,6 @@
           "action": {
             "type": "string",
             "enum": [
-              "approve",
-              "reject",
               "cancel",
               "check_in",
               "mark_no_show",
@@ -132693,6 +132888,18 @@
           "practitionerId",
           "date",
           "shift"
+        ]
+      },
+      "VisitScanRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "DHV1.…"
+          }
+        },
+        "required": [
+          "code"
         ]
       }
     }

@@ -19,8 +19,6 @@ import {
 import { VISIT_STATUSES, VisitStatus } from './visit-flow';
 
 export const VISIT_ACTIONS = [
-  'approve',
-  'reject',
   'cancel',
   'check_in',
   'mark_no_show',
@@ -89,6 +87,14 @@ export class VisitActionRequest {
   @ValidateNested({ each: true })
   @Type(() => MedicationDto)
   medications?: MedicationDto[];
+}
+
+export class VisitScanRequest {
+  @ApiProperty({ example: 'DHV1.…' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  code!: string;
 }
 
 export class ListVisitsQuery {

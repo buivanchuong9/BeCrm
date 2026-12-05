@@ -23,7 +23,7 @@ export class RevokeCheckInTokenResponseDto {
 }
 
 const MODE_VALUES = ['video', 'in_person'] as const;
-const STATUS_VALUES = ['pending', 'rejected', 'upcoming', 'done', 'cancelled', 'missed'] as const;
+const STATUS_VALUES = ['upcoming', 'done', 'cancelled', 'missed'] as const;
 
 export class AppointmentResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
@@ -45,6 +45,6 @@ export class AppointmentResponseDto {
 }
 
 export class AppointmentWithCheckInTokenResponseDto extends AppointmentResponseDto {
-  @ApiProperty({ type: () => CheckInTokenIssuedResponseDto, nullable: true })
-  checkInToken!: CheckInTokenIssuedResponseDto | null;
+  @ApiProperty({ type: () => CheckInTokenIssuedResponseDto })
+  checkInToken!: CheckInTokenIssuedResponseDto;
 }

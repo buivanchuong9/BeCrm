@@ -219,7 +219,7 @@ export class StaffRolesService {
         where: {
           doctorId: user.id,
           organizationId: dto.organizationId,
-          status: { in: ['pending', 'upcoming'] },
+          status: 'upcoming',
           endAt: { gt: new Date() },
         },
       }))

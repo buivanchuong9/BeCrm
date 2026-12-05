@@ -16,6 +16,7 @@ jest.mock('argon2', () => ({}));
  * test, which forces the author to decide.
  */
 const NON_CLINICAL_WRITES: Record<string, string> = {
+  'VisitScansController.scan': 'looks a visit up by its QR code, changes nothing',
   AiCommercialRequestsController: 'commercial approval of AI credit/plan requests',
   ClinicRoomsController: 'room setup, no clinical record',
   RoomShiftsController: 'staff rostering, no clinical record',

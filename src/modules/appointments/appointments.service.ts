@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AppointmentStatus } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 import { AuditService } from '../../core/audit/audit.service';
@@ -22,6 +23,8 @@ import {
   assertCanManageCheckInToken,
   assertCanRevokeCheckInToken,
 } from './policies/appointment-policies';
+import { ensureVisit, noteStatus } from '../visits/visit-flow';
+import { visitQr } from '../visits/visit-qr';
 import { toAppointmentResponse, toCheckInTokenIssuedResponse } from './appointment-response.mapper';
 import { CreateAppointmentRequest } from './dto/create-appointment.dto';
 import { CancelAppointmentRequest } from './dto/cancel-appointment.dto';
@@ -56,6 +59,7 @@ export class AppointmentsService {
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
     private readonly policyEngine: PolicyEngineService,
+    private readonly config: ConfigService,
   ) {}
 
   async list(
@@ -183,15 +187,13 @@ export class AppointmentsService {
         mode: dto.mode,
         startAt,
         endAt,
-        // Reception approves it before it becomes a visit.
-        status: 'pending',
       });
       await tx.appointmentHistory.create({
         data: {
           appointmentId: appointment.id,
           actorId: principal.userId,
           action: 'booked',
-          toStatus: 'pending',
+          toStatus: 'upcoming',
           startsAt: startAt,
           endsAt: endAt,
         },
@@ -208,6 +210,38 @@ export class AppointmentsService {
         department: assignment.department.code,
       });
       await this.encounters.addEvent(tx, encounter.id, 'Created from appointment booking', 'info');
+
+      // The visit sheet and its QR code exist as soon as the booking does, or neither does.
+      await ensureVisit(tx, appointment, { by: principal.displayName, visitReason: dto.reason });
+      await visitQr(tx, appointment.id, this.config.getOrThrow<string>('auth.fieldEncryptionKey'));
+      const owner = await tx.patient.findUniqueOrThrow({
+        where: { id: patient.id },
+        select: { userId: true },
+      });
+      for (const [recipientRole, recipientId] of [
+        ['doctor', appointment.doctorId],
+        ['patient', owner.userId],
+      ] as const) {
+        if (!recipientId) continue;
+        await tx.notification.create({
+          data: {
+            event: 'visit.booked',
+            recipientId,
+            recipientRole,
+            channel: 'in_app',
+            message: 'Đã đặt lịch khám.',
+            relatedPatientId: patient.id,
+          },
+        });
+      }
+
+      const { record: tokenRecord, rawToken } = await this.checkInTokens.issue(tx, {
+        appointmentId: appointment.id,
+        patientId: patient.id,
+        clinicLocationId: assignment.clinicLocationId,
+        validFrom: new Date(startAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
+        expiresAt: new Date(startAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
+      });
 
       await this.audit.write(
         {
@@ -231,15 +265,21 @@ export class AppointmentsService {
         eventType: 'appointment.booked',
         payload: { appointmentId: appointment.id, patientId: patient.id },
       });
-      return { appointment, encounter };
+      await this.outbox.write(tx, {
+        aggregateType: 'appointment',
+        aggregateId: appointment.id,
+        eventType: 'appointment.qr_issued',
+        payload: { appointmentId: appointment.id, patientId: patient.id },
+      });
+
+      return { appointment, encounter, tokenRecord, rawToken };
     });
 
     return {
       data: {
         ...toAppointmentResponse(created.appointment),
         encounterId: created.encounter.id,
-        // No QR until reception approves; it is then issued on request.
-        checkInToken: null,
+        checkInToken: toCheckInTokenIssuedResponse(created.tokenRecord, created.rawToken),
       },
     };
   }
@@ -299,7 +339,7 @@ export class AppointmentsService {
     context: RequestContext,
   ) {
     const { appointment } = await this.assertModifiable(principal, appointmentId);
-    if (appointment.status !== 'upcoming' && appointment.status !== 'pending') {
+    if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
         'Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra.',
@@ -308,7 +348,7 @@ export class AppointmentsService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const result = await tx.appointment.updateMany({
-        where: { id: appointmentId, version: dto.version, status: appointment.status },
+        where: { id: appointmentId, version: dto.version, status: 'upcoming' },
         data: { status: 'cancelled', cancelReason: dto.reason ?? null, version: { increment: 1 } },
       });
       if (result.count === 0) {
@@ -318,6 +358,7 @@ export class AppointmentsService {
         );
       }
       await this.checkInTokens.revokeActive(tx, appointmentId, 'Appointment cancelled');
+      await noteStatus(tx, appointmentId, 'cancelled', principal.displayName, dto.reason ?? null);
       await tx.appointmentHistory.create({
         data: {
           appointmentId,
@@ -365,7 +406,7 @@ export class AppointmentsService {
     context: RequestContext,
   ) {
     const { appointment } = await this.assertModifiable(principal, appointmentId);
-    if (appointment.status !== 'upcoming' && appointment.status !== 'pending') {
+    if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
         'Chỉ có thể thực hiện thao tác này với lịch hẹn sắp diễn ra.',
@@ -400,23 +441,20 @@ export class AppointmentsService {
           'Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
-      const issuedToken =
-        appointment.status === 'pending'
-          ? null
-          : await this.checkInTokens.issue(tx, {
-              appointmentId,
-              patientId: appointment.patientId,
-              clinicLocationId: appointment.clinicLocationId,
-              validFrom: new Date(newStartAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
-              expiresAt: new Date(newStartAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
-            });
+      const issuedToken = await this.checkInTokens.issue(tx, {
+        appointmentId,
+        patientId: appointment.patientId,
+        clinicLocationId: appointment.clinicLocationId,
+        validFrom: new Date(newStartAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
+        expiresAt: new Date(newStartAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
+      });
       await tx.appointmentHistory.create({
         data: {
           appointmentId,
           actorId: principal.userId,
           action: 'rescheduled',
           fromStatus: appointment.status,
-          toStatus: appointment.status,
+          toStatus: 'upcoming',
           startsAt: newStartAt,
           endsAt: newEndAt,
         },
@@ -457,9 +495,10 @@ export class AppointmentsService {
     return {
       data: {
         ...toAppointmentResponse(updated.updatedAppointment),
-        checkInToken:
-          updated.issuedToken &&
-          toCheckInTokenIssuedResponse(updated.issuedToken.record, updated.issuedToken.rawToken),
+        checkInToken: toCheckInTokenIssuedResponse(
+          updated.issuedToken.record,
+          updated.issuedToken.rawToken,
+        ),
       },
     };
   }
@@ -494,6 +533,7 @@ export class AppointmentsService {
           'Lịch hẹn vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
         );
       }
+      await noteStatus(tx, appointmentId, 'no_show', principal.displayName);
       await tx.appointmentHistory.create({
         data: {
           appointmentId,
@@ -541,9 +581,7 @@ export class AppointmentsService {
     if (appointment.status !== 'upcoming') {
       throw new ConflictAppError(
         'APPOINTMENT_NOT_CANCELLABLE',
-        appointment.status === 'pending'
-          ? 'Lịch hẹn đang chờ lễ tân duyệt nên chưa có mã check-in.'
-          : 'Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.',
+        'Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra.',
       );
     }
 

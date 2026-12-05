@@ -15,7 +15,8 @@ export function toAppointmentResponse(appointment: Appointment): AppointmentResp
     department: appointment.department,
     consultationType: appointment.consultationType,
     mode: appointment.mode,
-    status: appointment.status,
+    // 'pending' and 'rejected' remain in the database type only.
+    status: appointment.status as AppointmentResponseDto['status'],
     startAt: appointment.startAt.toISOString(),
     endAt: appointment.endAt.toISOString(),
     // MedicalEncounter.appointmentId carries the FK (docs/api.md section 10 —

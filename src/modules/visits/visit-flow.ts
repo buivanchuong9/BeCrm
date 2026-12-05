@@ -7,8 +7,6 @@ import { Appointment, AppointmentStatus, Prisma, Visit } from '@prisma/client';
 import { ConflictAppError } from '../../core/errors/app-error';
 
 export const VISIT_STATUSES = [
-  'pending_approval',
-  'rejected',
   'confirmed',
   'cancelled',
   'no_show',
@@ -31,7 +29,24 @@ export interface VisitTest {
   rejectedReason: string | null;
 }
 
+export interface PatientSnapshot {
+  code: string;
+  dateOfBirth: string | null;
+  gender: 'male' | 'female' | 'other' | null;
+  phone: string | null;
+  address: string | null;
+  nationalId: string | null;
+  insuranceNumber: string | null;
+  insuranceValidUntil: string | null;
+  allergies: string[];
+  chronicConditions: string[];
+  currentMedications: string[];
+}
+
 export interface VisitData {
+  /** The patient as they were when the visit was opened. */
+  patient?: PatientSnapshot;
+  visitReason?: string | null;
   reason?: string;
   preliminaryNote?: string;
   tests?: VisitTest[];
@@ -61,8 +76,7 @@ export function queueKey(waiting: number[], own: number, lateMinutes: number): n
 
 /** The status an appointment shows for a visit status. */
 export function appointmentStatusFor(status: VisitStatus): AppointmentStatus {
-  if (status === 'pending_approval') return 'pending';
-  if (status === 'rejected' || status === 'cancelled') return status;
+  if (status === 'cancelled') return status;
   if (status === 'closed') return 'done';
   if (status === 'no_show') return 'missed';
   return 'upcoming';
@@ -77,8 +91,6 @@ export function effectiveStatus(
   visit: string | null | undefined,
 ): VisitStatus {
   const stored = (visit ?? null) as VisitStatus | null;
-  if (appointment === 'pending') return 'pending_approval';
-  if (appointment === 'rejected') return 'rejected';
   if (appointment === 'cancelled') return 'cancelled';
   if (appointment === 'missed') return 'no_show';
   if (appointment === 'done') return 'closed';
@@ -88,13 +100,102 @@ export function effectiveStatus(
 
 type Tx = Prisma.TransactionClient;
 
-export async function ensureVisit(tx: Tx, appointment: Appointment): Promise<Visit> {
-  await tx.visit.createMany({
-    data: [{ appointmentId: appointment.id, status: effectiveStatus(appointment.status, null) }],
-    skipDuplicates: true,
-  });
-  return tx.visit.findUniqueOrThrow({ where: { appointmentId: appointment.id } });
+async function snapshot(tx: Tx, patientId: string): Promise<PatientSnapshot> {
+  const patient = await tx.patient.findUniqueOrThrow({ where: { id: patientId } });
+  const [allergies, problems, medications] = await Promise.all([
+    tx.allergyIntolerance.findMany({ where: { patientId, active: true } }),
+    tx.patientProblemListEntry.findMany({ where: { patientId, status: 'active' } }),
+    tx.patientCurrentMedication.findMany({ where: { patientId, active: true } }),
+  ]);
+  return {
+    code: patient.code,
+    dateOfBirth: patient.dob.toISOString().slice(0, 10),
+    gender: patient.gender === 'unknown' ? null : patient.gender,
+    phone: patient.phone || null,
+    address: patient.address,
+    // The patient record has no columns for these yet.
+    nationalId: null,
+    insuranceNumber: null,
+    insuranceValidUntil: null,
+    allergies: allergies.map((a) => a.substance),
+    chronicConditions: problems.map((p) => p.conditionName),
+    currentMedications: medications.map((m) => m.medicationName),
+  };
 }
+
+/**
+ * The visit of an appointment, opened if it has none: booking does that, and older
+ * appointments get theirs the first time they are touched.
+ */
+export async function ensureVisit(
+  tx: Tx,
+  appointment: Appointment,
+  opened: { by?: string; visitReason?: string | null } = {},
+): Promise<Visit> {
+  const where = { appointmentId: appointment.id };
+  const existing = await tx.visit.findUnique({ where });
+  const data = (existing?.data ?? {}) as unknown as VisitData;
+  if (existing && data.patient) return existing;
+
+  const status = effectiveStatus(appointment.status, existing?.status);
+  const filled = {
+    ...data,
+    patient: await snapshot(tx, appointment.patientId),
+    visitReason: opened.visitReason?.trim() || null,
+    history: data.history ?? [
+      {
+        status: 'confirmed' as const,
+        by: opened.by ?? 'Hệ thống',
+        at: appointment.createdAt.toISOString(),
+        note: null,
+      },
+    ],
+  } as unknown as Prisma.InputJsonValue;
+  if (existing) {
+    await tx.visit.updateMany({
+      where: { ...where, version: existing.version },
+      data: { data: filled },
+    });
+  } else {
+    await tx.visit.createMany({
+      data: [{ ...where, status, data: filled }],
+      skipDuplicates: true,
+    });
+  }
+  return tx.visit.findUniqueOrThrow({ where });
+}
+
+/** Records a change made through an older appointment API in the visit's history. */
+export async function noteStatus(
+  tx: Tx,
+  appointmentId: string,
+  status: 'cancelled' | 'no_show',
+  by: string,
+  note: string | null = null,
+): Promise<void> {
+  const visit = await tx.visit.findUnique({ where: { appointmentId } });
+  if (!visit) return;
+  const data = visit.data as unknown as VisitData;
+  const history = [...(data.history ?? []), { status, by, at: new Date().toISOString(), note }];
+  await tx.visit.update({
+    where: { appointmentId },
+    data: {
+      status,
+      data: {
+        ...data,
+        history,
+        ...(note ? { reason: note } : {}),
+      } as unknown as Prisma.InputJsonValue,
+      version: { increment: 1 },
+      updatedAt: new Date(),
+    },
+  });
+}
+
+/** Reception may check in from two hours before the appointment until two hours after. */
+export const CHECK_IN_WINDOW_MS = 2 * 60 * 60 * 1000;
+export const inCheckInWindow = (startAt: Date, now = Date.now()) =>
+  Math.abs(now - startAt.getTime()) <= CHECK_IN_WINDOW_MS;
 
 /** Moves the visit, its history and the appointment together. */
 export async function moveVisit(
@@ -143,9 +244,7 @@ export async function moveVisit(
     where: { id: appointment.id },
     data: {
       status: next,
-      ...(status === 'cancelled' || status === 'rejected'
-        ? { cancelReason: change.note ?? null }
-        : {}),
+      ...(status === 'cancelled' ? { cancelReason: change.note ?? null } : {}),
       version: { increment: 1 },
     },
   });
@@ -301,8 +400,6 @@ export async function enterQueue(
 }
 
 const NOT_CHECKABLE: Partial<Record<VisitStatus, string>> = {
-  pending_approval: 'Lịch hẹn đang chờ lễ tân duyệt, chưa check-in được.',
-  rejected: 'Lịch hẹn đã bị từ chối.',
   cancelled: 'Lịch hẹn đã hủy.',
   no_show: 'Lịch hẹn đã được đánh dấu không đến.',
 };

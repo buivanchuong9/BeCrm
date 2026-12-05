@@ -34,6 +34,7 @@ import {
   UpdateRoomRequest,
   VisitActionRequest,
   VisitAttachmentRequest,
+  VisitScanRequest,
 } from './visits.dto';
 import { VisitsService } from './visits.service';
 
@@ -118,6 +119,21 @@ export class VisitsController {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.end(file.bytes);
+  }
+}
+
+@ApiTags('visits')
+@ApiBearerAuth()
+@Portal('admin')
+@Controller({ path: 'visit-scans', version: '1' })
+export class VisitScansController {
+  constructor(private readonly visits: VisitsService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: `${tag}Quét QR để mở phiếu khám, không đổi dữ liệu` })
+  scan(@CurrentUser() principal: Principal, @Body() dto: VisitScanRequest) {
+    return this.visits.scan(principal, dto.code);
   }
 }
 

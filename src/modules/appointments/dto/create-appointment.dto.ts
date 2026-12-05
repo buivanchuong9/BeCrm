@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 
 const MODE_VALUES = ['video', 'in_person'] as const;
 
@@ -25,4 +25,10 @@ export class CreateAppointmentRequest {
   @IsOptional()
   @IsUUID()
   onBehalfOfPatientId?: string;
+
+  @ApiProperty({ required: false, maxLength: 500, description: 'Lý do khám, chép vào phiếu.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
 }

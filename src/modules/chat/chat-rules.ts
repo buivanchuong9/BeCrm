@@ -19,9 +19,7 @@ type AppointmentState = { startAt: Date; status: AppointmentStatus } | null;
 /** Why nothing more may be written about this appointment, or null while it is open. */
 const closedReason = (appointment: AppointmentState, now = Date.now()) => {
   if (!appointment) return null;
-  if (appointment.status === 'cancelled' || appointment.status === 'rejected') {
-    return CANCELLED_MESSAGE;
-  }
+  if (appointment.status === 'cancelled') return CANCELLED_MESSAGE;
   return appointment.startAt < expiryCutoff(now) ? EXPIRED_MESSAGE : null;
 };
 

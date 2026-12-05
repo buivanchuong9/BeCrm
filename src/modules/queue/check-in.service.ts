@@ -124,7 +124,7 @@ export class CheckInService {
     }
 
     const appointment = await this.appointments.findById(tokenRecord.appointmentId);
-    if (appointment && ['pending', 'rejected', 'cancelled'].includes(appointment.status)) {
+    if (appointment && ['cancelled', 'missed'].includes(appointment.status)) {
       throw notCheckable(effectiveStatus(appointment.status, null));
     }
     if (

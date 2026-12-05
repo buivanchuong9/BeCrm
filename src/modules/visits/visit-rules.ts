@@ -13,12 +13,7 @@ interface Rule {
 const DOCTOR: Actor[] = ['own_doctor'];
 
 export const RULES: Record<VisitAction, Rule> = {
-  approve: { from: ['pending_approval'], by: ['receptionist'] },
-  reject: { from: ['pending_approval'], by: ['receptionist'] },
-  cancel: {
-    from: ['pending_approval', 'confirmed', 'waiting'],
-    by: ['receptionist', 'own_patient'],
-  },
+  cancel: { from: ['confirmed', 'waiting'], by: ['receptionist', 'own_patient'] },
   check_in: { from: ['confirmed'], by: ['receptionist'] },
   mark_no_show: { from: ['confirmed'], by: ['receptionist'] },
   call: { from: ['waiting', 'results_ready'], by: DOCTOR },

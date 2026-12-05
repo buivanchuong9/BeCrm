@@ -162,7 +162,7 @@ export class AppointmentsRepository {
   ): Promise<Prisma.BatchPayload> {
     try {
       return await tx.appointment.updateMany({
-        where: { id, version: expectedVersion, status: { in: ['pending', 'upcoming'] } },
+        where: { id, version: expectedVersion, status: 'upcoming' },
         data: { startAt, endAt, version: { increment: 1 } },
       });
     } catch (err) {

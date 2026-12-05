@@ -31,7 +31,6 @@ describe('visit status', () => {
   it('follows an appointment changed by an older API', () => {
     expect(effectiveStatus('cancelled', 'waiting')).toBe('cancelled');
     expect(effectiveStatus('upcoming', null)).toBe('confirmed');
-    expect(effectiveStatus('upcoming', 'pending_approval')).toBe('confirmed');
     expect(effectiveStatus('upcoming', 'in_exam')).toBe('in_exam');
   });
 

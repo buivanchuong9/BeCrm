@@ -1283,7 +1283,7 @@ describeDb('patient <-> clinic chat', () => {
   });
 
   describe('visit journey', () => {
-    it('goes from approval to pharmacy, with roles, versions and the old queue', async () => {
+    it('goes from booking to pharmacy, with roles, versions and the old queue', async () => {
       const lab = await actor('lab_technician', orgA, 'admin');
       const pharmacist = await actor('pharmacist', orgA, 'admin');
       const base = await prisma.appointment.findFirstOrThrow({
@@ -1295,7 +1295,7 @@ describeDb('patient <-> clinic chat', () => {
       const appointment = await prisma.appointment.create({
         data: {
           ...copy,
-          status: 'pending',
+          status: 'upcoming',
           startAt,
           endAt: new Date(startAt.getTime() + 60_000),
         },
@@ -1315,20 +1315,25 @@ describeDb('patient <-> clinic chat', () => {
         return result.data;
       };
 
-      expect((await view(people.receptionA)).allowedActions).toEqual([
-        'approve',
-        'reject',
-        'cancel',
-      ]);
+      const opened = await view(people.receptionA);
+      expect(opened.allowedActions).toEqual(['cancel', 'check_in', 'mark_no_show']);
+      expect(opened.qrCode).toMatch(/^DHV1\.[\w-]{32}$/);
+      expect((await view(people.patientA)).qrCode).toBe(opened.qrCode);
+      expect((await view(people.doctorA)).qrCode).toBeNull();
+      const scan = (who: Actor, scanned: string) =>
+        call(who, 'POST', '/visit-scans', { code: scanned });
+      expect((await scan(people.receptionA, opened.qrCode)).data.appointmentId).toBe(id);
+      expect((await scan(people.doctorA, opened.qrCode)).status).toBe(200);
+      expect((await scan(people.otherDoctorA, opened.qrCode)).status).toBe(404);
+      expect((await scan(people.patientA, opened.qrCode)).status).toBeGreaterThanOrEqual(401);
+      expect((await scan(people.receptionA, 'DHV1.wrong')).status).toBe(404);
       expect((await call(people.patientB, 'GET', url)).status).toBe(404);
-      expect((await act(people.doctorA, 'approve')).status).toBe(403);
-      expect((await act(people.receptionA, 'check_in')).status).toBe(409);
-      expect((await ok(people.receptionA, 'approve')).status).toBe('confirmed');
+      expect((await act(people.doctorA, 'check_in')).status).toBe(403);
       const stale = await call(
         people.receptionA,
         'POST',
         `${url}/actions`,
-        { action: 'check_in', version: 1 },
+        { action: 'check_in', version: 99 },
         server,
         { 'Idempotency-Key': randomUUID() },
       );
@@ -1391,7 +1396,7 @@ describeDb('patient <-> clinic chat', () => {
   });
 
   describe('visits with booking and the old queue', () => {
-    it('books as pending within the rostered shift and follows old queue actions', async () => {
+    it('opens the visit with the booking, within the rostered shift, and follows old queue actions', async () => {
       const code = `V-${randomUUID().slice(0, 6)}`;
       // A fresh test database has no grants; real deployments set them per role.
       for (const [role, permissionCode] of [
@@ -1465,18 +1470,36 @@ describeDb('patient <-> clinic chat', () => {
         people.patientA,
         'POST',
         '/appointments',
-        { slotId: mornings[0].slotId, mode: 'in_person' },
+        { slotId: mornings[0].slotId, mode: 'in_person', reason: 'Nổi mẩn đỏ' },
         server,
         key(),
       );
       expect([booked.status, booked.code]).toEqual([201, undefined]);
-      expect(booked.data).toMatchObject({ status: 'pending', checkInToken: null });
+      expect(booked.data).toMatchObject({ status: 'upcoming' });
+      expect(booked.data.checkInToken).toBeTruthy();
       const id = booked.data.id;
       expect((await open()).map((slot) => slot.startsAt)).not.toContain(mornings[0].startsAt);
 
       const view = async (who: Actor) => (await call(who, 'GET', `/visits/${id}`)).data;
-      expect((await view(people.patientA)).roomName).toBe(code);
-      for (const action of ['approve', 'check_in']) {
+      const stored = await prisma.visit.findUniqueOrThrow({ where: { appointmentId: id } });
+      expect(stored.qrHash).toBeTruthy();
+      const sheet = await view(people.patientA);
+      expect(sheet).toMatchObject({
+        roomName: code,
+        status: 'confirmed',
+        visitReason: 'Nổi mẩn đỏ',
+      });
+      expect(sheet.qrCode).not.toBe(stored.qrEnc);
+      expect(sheet.patient.code).toBeTruthy();
+      expect(sheet.history).toHaveLength(1);
+      // Too early to check in.
+      expect((await view(people.receptionA)).allowedActions).not.toContain('check_in');
+      const soon = new Date(Date.now() + 5 * 60_000);
+      await prisma.appointment.update({
+        where: { id },
+        data: { startAt: soon, endAt: new Date(soon.getTime() + 60_000) },
+      });
+      for (const action of ['check_in']) {
         const { version } = await view(people.receptionA);
         const result = await call(
           people.receptionA,

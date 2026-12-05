@@ -12,7 +12,7 @@ const SUPERVISOR_ROLE = UserRole.medical_administrator;
 const CLINICIAN_ROLES: readonly UserRole[] = [UserRole.doctor, UserRole.nurse];
 export const CHAT_STAFF_ROLES: readonly UserRole[] = [...CLINICIAN_ROLES, SUPERVISOR_ROLE];
 /** An appointment in one of these states is a care relationship. */
-export const CARE_APPOINTMENT_STATUSES: AppointmentStatus[] = ['pending', 'upcoming', 'done'];
+export const CARE_APPOINTMENT_STATUSES: AppointmentStatus[] = ['upcoming', 'done'];
 
 export const CONVERSATION_NOT_FOUND = 'Không tìm thấy hội thoại.';
 

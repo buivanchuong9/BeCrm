@@ -3128,6 +3128,8 @@ model Visit {
   queueKey      Float?   @map("queue_key")
   lateMinutes   Int?     @map("late_minutes")
   data          Json     @default("{}")
+  qrHash        String?  @unique @map("qr_hash")
+  qrEnc         String?  @map("qr_enc")
   updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz
 
   appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
