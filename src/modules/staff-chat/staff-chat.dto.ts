@@ -27,6 +27,12 @@ export class CreateGroupRequest {
   name!: string;
 }
 
+export class RenameGroupRequest {
+  @ApiProperty({ minLength: 1, maxLength: 80, description: 'Được bỏ khoảng trắng đầu và cuối.' })
+  @IsString({ message: 'Tên nhóm phải từ 1 đến 80 ký tự.' })
+  name!: string;
+}
+
 export class InviteRequest {
   @ApiProperty({ format: 'email' })
   @IsEmail()

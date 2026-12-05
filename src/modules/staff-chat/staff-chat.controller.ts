@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Res,
@@ -34,6 +35,7 @@ import {
   GroupRemoveRequest,
   GroupRoleRequest,
   InviteRequest,
+  RenameGroupRequest,
 } from './staff-chat.dto';
 import { StaffChatService } from './staff-chat.service';
 
@@ -67,6 +69,18 @@ export class StaffGroupsController {
   @ApiOperation({ summary: `${tag}Thành viên của nhóm` })
   detail(@CurrentUser() principal: Principal, @Param('groupId', ParseUUIDPipe) id: string) {
     return this.groups.detail(principal, id);
+  }
+
+  @Patch(':groupId')
+  @UseGuards(AccountThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: '[v2.9.10 NEW] Đổi tên nhóm (trưởng hoặc phó nhóm)' })
+  rename(
+    @CurrentUser() principal: Principal,
+    @Param('groupId', ParseUUIDPipe) id: string,
+    @Body() dto: RenameGroupRequest,
+  ) {
+    return this.groups.rename(principal, id, dto.name);
   }
 
   @Get(':groupId/candidates')

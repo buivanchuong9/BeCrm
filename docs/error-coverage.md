@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 340 endpoint, 23 module.
+Tổng: 342 endpoint, 23 module.
 
 ## Module `ai-assessment`
 
@@ -221,7 +221,7 @@ Tổng: 340 endpoint, 23 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu một trong các vai trò: super_administrator, system_administrator, medical_administrator. | guard |
+| 403 | `AUTH_FORBIDDEN` | Không thể tự duyệt yêu cầu của chính mình. Cần một người quản trị khác duyệt. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy yêu cầu mua thêm lượt AI. | service |
 | 409 | `AI_REQUEST_ALREADY_DECIDED` | Yêu cầu này đã được xử lý trước đó. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -239,7 +239,7 @@ Tổng: 340 endpoint, 23 module.
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
-| 403 | `AUTH_FORBIDDEN` | Thao tác này yêu cầu một trong các vai trò: super_administrator, system_administrator, medical_administrator. | guard |
+| 403 | `AUTH_FORBIDDEN` | Không thể tự duyệt yêu cầu của chính mình. Cần một người quản trị khác duyệt. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy yêu cầu đổi gói AI. | service |
 | 409 | `AI_REQUEST_ALREADY_DECIDED` | Yêu cầu này đã được xử lý trước đó. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
@@ -358,7 +358,7 @@ Tổng: 340 endpoint, 23 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
 | 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
-| 409 | `APPOINTMENT_NOT_CANCELLABLE` | Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này. | service |
+| 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. | service |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
@@ -375,7 +375,7 @@ Tổng: 340 endpoint, 23 module.
 | 403 | `AUTH_FORBIDDEN` | Bạn không có quyền thay đổi lịch hẹn này. | service |
 | 403 | `PERMISSION_DENIED` | Bạn không còn quyền thực hiện thao tác này. | service |
 | 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lịch hẹn với mã định danh đã cung cấp. | service |
-| 409 | `APPOINTMENT_NOT_CANCELLABLE` | Lịch hẹn ở trạng thái hiện tại không thể thực hiện thao tác này. | service |
+| 409 | `APPOINTMENT_NOT_CANCELLABLE` | Chỉ cấp mã check-in cho lịch hẹn sắp diễn ra. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -1253,7 +1253,7 @@ Tổng: 340 endpoint, 23 module.
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: page — Giá trị phải lớn hơn hoặc bằng 1. — `page`: Giá trị phải lớn hơn hoặc bằng 1.; `limit`: Giá trị phải lớn hơn hoặc bằng 1.; `status`: Giá trị phải là một trong: pending, rejected, upcoming, done, cancelled, missed. | dto |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: page — Giá trị phải lớn hơn hoặc bằng 1. — `page`: Giá trị phải lớn hơn hoặc bằng 1.; `limit`: Giá trị phải lớn hơn hoặc bằng 1.; `status`: Giá trị phải là một trong: upcoming, done, cancelled, missed. | dto |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
@@ -4216,6 +4216,21 @@ Tổng: 340 endpoint, 23 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
+### `PATCH /staff-groups/:groupId` _(StaffGroupsController_rename)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `groupId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: name — Phải là chuỗi ký tự. — `groupId`: ; `name`: Phải là chuỗi ký tự. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ trưởng nhóm hoặc phó nhóm được đổi tên nhóm. | service |
+| 403 | `PORTAL_MISMATCH` | Tài khoản đang đăng nhập không được dùng chức năng này ở cổng hiện tại. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy nhóm. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
 ### `POST /staff-groups/:groupId/messages` _(StaffGroupsController_send)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
@@ -4379,6 +4394,19 @@ Tổng: 340 endpoint, 23 module.
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
 | 403 | `AUTH_FORBIDDEN` | Chỉ quản trị y tế hoặc quản trị cấp cao được quản lý phòng và ca trực. | service |
 | 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy ca trực. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /visit-scans` _(VisitScansController_scan)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: code — Độ dài tối đa là 200 ký tự. — `code`: Độ dài tối đa là 200 ký tự. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 404 | `APPOINTMENT_NOT_FOUND` | Mã QR không đúng. | service |
+| 409 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 

@@ -1565,6 +1565,91 @@ describeDb('patient <-> clinic chat', () => {
     });
   });
 
+  describe('staff group rename', () => {
+    it('lets the owner and deputies rename, and nobody else', async () => {
+      const member = await actor('nurse', orgA, 'admin');
+      const group = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'Tên cũ',
+      });
+      const id = group.data.id;
+      const base = `/staff-groups/${id}`;
+      const rename = (who: Actor, body: object) => call(who, 'PATCH', base, body);
+      const stored = async () =>
+        (await prisma.staffGroup.findUniqueOrThrow({ where: { id } })).name;
+      const logged = () =>
+        prisma.auditEvent.count({ where: { action: 'chat.group.rename', resourceId: id } });
+
+      // Not in the group, then only invited: the group does not exist for them.
+      expect((await rename(member, { name: 'x' })).status).toBe(404);
+      await call(people.doctorA, 'POST', `${base}/invitations`, { email: member.email });
+      expect((await rename(member, { name: 'x' })).status).toBe(404);
+      await call(member, 'POST', `${base}/accept`);
+      expect((await rename(member, { name: 'x' })).status).toBe(403);
+      expect((await rename(member, { name: 'a'.repeat(81) })).status).toBe(403);
+      expect((await rename(people.patientA, { name: 'x' })).status).toBe(403);
+      expect((await rename(people.doctorB, { name: 'x' })).status).toBe(404);
+
+      const done = await rename(people.doctorA, { name: '  Tên mới  ' });
+      expect([done.status, done.data]).toEqual([200, { id, name: 'Tên mới' }]);
+      expect((await call(member, 'GET', base)).data.name).toBe('Tên mới');
+      const list = await call(member, 'GET', '/staff-groups');
+      expect(list.data.groups.find((g: { id: string }) => g.id === id).name).toBe('Tên mới');
+      expect(await logged()).toBe(1);
+      // Everyone reads who renamed it; it does not count as unread.
+      const notices = async () =>
+        (await call(member, 'GET', `${base}/messages`)).data.items.filter(
+          (m: { system: boolean }) => m.system,
+        );
+      const [notice] = await notices();
+      expect(notice).toMatchObject({
+        body: 'đã đổi tên nhóm thành “Tên mới”',
+        senderId: people.doctorA.id,
+        mine: false,
+      });
+      expect(list.data.groups.find((g: { id: string }) => g.id === id).unreadCount).toBe(0);
+      const target = `${base}/messages/${notice.id}`;
+      expect((await call(people.doctorA, 'DELETE', target)).status).toBe(403);
+      expect((await call(member, 'POST', `${target}/pin`, { pinned: true })).status).toBe(404);
+      const reply = { body: 'ok', clientMessageId: randomUUID(), replyToId: notice.id };
+      expect((await call(member, 'POST', `${base}/messages`, reply)).status).toBe(404);
+      // The same name again changes and logs nothing.
+      expect((await rename(people.doctorA, { name: 'Tên mới' })).status).toBe(200);
+      expect(await logged()).toBe(1);
+      expect(await notices()).toHaveLength(1);
+
+      for (const body of [
+        { name: '   ' },
+        { name: 'a'.repeat(81) },
+        { name: 'a\u0000b' },
+        { name: 5 },
+        { name: null },
+        {},
+        { name: 'ổn', avatarFileId: randomUUID() },
+      ]) {
+        expect([body, (await rename(people.doctorA, body)).status]).toEqual([body, 400]);
+      }
+      expect(await stored()).toBe('Tên mới');
+      const created = await call(people.doctorA, 'POST', '/staff-groups', {
+        organizationId: orgA,
+        name: 'a\u0000b',
+      });
+      expect(created.status).toBe(400);
+
+      await call(people.doctorA, 'POST', `${base}/members/${member.id}/role`, { role: 'deputy' });
+      expect((await rename(member, { name: 'Phó đổi' })).status).toBe(200);
+
+      const direct = await call(people.doctorA, 'POST', `${base}/members/${member.id}/direct`);
+      const refused = await call(people.doctorA, 'PATCH', `/staff-groups/${direct.data.id}`, {
+        name: 'x',
+      });
+      expect(refused.status).toBe(400);
+
+      await call(people.doctorA, 'DELETE', base);
+      expect((await rename(people.doctorA, { name: 'x' })).status).toBe(404);
+    });
+  });
+
   describe('staff group history', () => {
     it('reads the newest 20, then the ones before, for members only', async () => {
       const group = await call(people.doctorA, 'POST', '/staff-groups', {

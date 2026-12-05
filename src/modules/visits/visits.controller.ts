@@ -39,7 +39,7 @@ import {
 import { VisitsService } from './visits.service';
 
 type Principal = AuthenticatedPrincipal;
-const tag = '[v2.10 NEW] ';
+const tag = '[v2.9.10 NEW] ';
 
 @ApiTags('visits')
 @ApiBearerAuth()

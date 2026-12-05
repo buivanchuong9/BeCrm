@@ -18,6 +18,7 @@ import { processChatImage, STORED_MIME } from '../chat/chat-image';
 import { CHAT_STAFF_ROLES, ChatAccessService } from '../chat/chat-access.service';
 import { normalizeBody } from '../chat/chat-messages.service';
 import { ChatRealtimeService } from '../chat/chat-realtime.service';
+import { groupName } from './group-name';
 import { CreateGroupRequest, GroupMessageRequest } from './staff-chat.dto';
 
 const GROUP_ROLES: UserRole[] = [...CHAT_STAFF_ROLES, UserRole.super_administrator];
@@ -118,6 +119,7 @@ export class StaffChatService {
             seq: { gt: m.lastReadSeq },
             senderId: { not: principal.userId },
             deletedAt: null,
+            system: false,
           };
           const [unreadCount, mentions] = await Promise.all([
             this.prisma.staffGroupMessage.count({ where: unread }),
@@ -155,12 +157,7 @@ export class StaffChatService {
     if (!(await this.clinicIds(principal)).includes(dto.organizationId)) {
       throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không thuộc phòng khám này.');
     }
-    const name = dto.name.trim();
-    if (!name) {
-      throw new ValidationAppError([
-        { field: 'name', code: 'VALIDATION_ERROR', message: 'Nhóm cần có tên.' },
-      ]);
-    }
+    const name = groupName(dto.name);
     const group = await this.prisma.staffGroup.create({
       data: {
         organizationId: dto.organizationId,
@@ -487,6 +484,58 @@ export class StaffChatService {
     return file ? this.storage.signApiDownload(file.id, file.storageKey, stableTtl()) : null;
   }
 
+  /** Owner or deputy renames the group. A private conversation is named after the other person. */
+  async rename(principal: AuthenticatedPrincipal, groupId: string, raw: string) {
+    const { group } = await this.membership(principal, groupId);
+    if (group.directKey) {
+      const message = 'Không thể đổi tên cuộc trò chuyện riêng.';
+      throw new ValidationAppError(
+        [{ field: 'groupId', code: 'VALIDATION_ERROR', message }],
+        message,
+      );
+    }
+    const forbidden = () =>
+      new ForbiddenAppError(
+        'AUTH_FORBIDDEN',
+        'Chỉ trưởng nhóm hoặc phó nhóm được đổi tên nhóm.',
+      );
+    let name = '';
+    let changed = false;
+    // Role and group are read again under the row lock: a demotion, removal or deletion
+    // happening at the same moment wins over the rename.
+    await this.locked(groupId, async (tx) => {
+      const current = await tx.staffGroup.findUniqueOrThrow({ where: { id: groupId } });
+      const mine = await tx.staffGroupMember.findUnique({
+        where: { groupId_userId: { groupId, userId: principal.userId } },
+      });
+      if (current.deletedAt || !mine?.acceptedAt) throw noGroup();
+      if (mine.role !== 'owner' && mine.role !== 'deputy') throw forbidden();
+      // Checked only now, so someone who may not rename learns nothing else.
+      name = groupName(raw);
+      if (name === current.name) return;
+      const { lastSeq } = await tx.staffGroup.update({
+        where: { id: groupId },
+        data: { name, lastSeq: { increment: 1 } },
+      });
+      // Told in the conversation, after the sender's name: who changed it, to what, and when.
+      await tx.staffGroupMessage.create({
+        data: {
+          groupId,
+          seq: lastSeq,
+          senderId: principal.userId,
+          body: `đã đổi tên nhóm thành “${name}”`,
+          clientMessageId: randomUUID(),
+          system: true,
+        },
+      });
+      await this.record(principal, current, 'chat.group.rename', undefined, tx);
+      changed = true;
+    });
+    // After the commit, and without `only`, so open screens reload the group itself.
+    if (changed) await this.realtime.publish(channel(groupId), { type: 'changed' });
+    return { data: { id: groupId, name } };
+  }
+
   /** Owner or deputy replaces the picture of a group. */
   async setAvatar(
     principal: AuthenticatedPrincipal,
@@ -597,7 +646,7 @@ export class StaffChatService {
     if (
       replyToId &&
       !(await this.prisma.staffGroupMessage.count({
-        where: { id: replyToId, groupId, deletedAt: null },
+        where: { id: replyToId, groupId, deletedAt: null, system: false },
       }))
     ) {
       throw new NotFoundAppError('Không tìm thấy tin nhắn được trả lời.');
@@ -726,7 +775,7 @@ export class StaffChatService {
   ) {
     await this.membership(principal, groupId);
     const { count } = await this.prisma.staffGroupMessage.updateMany({
-      where: { id: messageId, groupId, deletedAt: null },
+      where: { id: messageId, groupId, deletedAt: null, system: false },
       data: { pinnedAt: pinned ? new Date() : null },
     });
     if (!count) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
@@ -739,11 +788,14 @@ export class StaffChatService {
     const { group } = await this.membership(principal, groupId);
     const row = await this.prisma.staffGroupMessage.findFirst({
       where: { id: messageId, groupId },
-      select: { senderId: true, deletedAt: true },
+      select: { system: true, senderId: true, deletedAt: true },
     });
     if (!row) throw new NotFoundAppError('Không tìm thấy tin nhắn.');
     if (row.senderId !== principal.userId) {
       throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn chỉ xoá được tin nhắn của chính mình.');
+    }
+    if (row.system) {
+      throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Không xoá được thông báo của hệ thống.');
     }
     if (!row.deletedAt) {
       await this.prisma.staffGroupMessage.update({
@@ -832,6 +884,7 @@ export class StaffChatService {
       id: r.id,
       seq: r.seq,
       mine: r.senderId === principal.userId,
+      system: r.system,
       senderId: r.senderId,
       senderName: names.get(r.senderId) ?? '',
       body: r.body,
@@ -847,8 +900,9 @@ export class StaffChatService {
     group: { id: string; organizationId: string },
     action: string,
     detail?: Prisma.InputJsonValue,
+    tx?: Prisma.TransactionClient,
   ) {
-    return this.audit.write({
+    const entry: Parameters<AuditService['write']>[0] = {
       actorId: principal.userId,
       action,
       resourceType: 'staff_group',
@@ -857,6 +911,7 @@ export class StaffChatService {
       result: 'success',
       sourceModule: 'chat',
       ...(detail ? { afterRedacted: detail } : {}),
-    });
+    };
+    return this.audit.write(entry, tx);
   }
 }

@@ -3083,6 +3083,8 @@ model StaffGroupMessage {
   fileMime String? @map("file_mime")
   fileSize Int?    @map("file_size")
   fileKey  String? @map("file_key")
+  /// Written by the server about something senderId did; nobody edits or removes it.
+  system   Boolean @default(false)
 
   replyTo StaffGroupMessage?  @relation("GroupReply", fields: [replyToId], references: [id], onDelete: SetNull)
   replies StaffGroupMessage[] @relation("GroupReply")

@@ -1,6 +1,6 @@
 {
   "name": "dermahealth-backend",
-  "version": "2.9.9",
+  "version": "2.9.10",
   "description": "DermaHealth clinic workflow backend (NestJS modular monolith)",
   "private": true,
   "license": "UNLICENSED",
