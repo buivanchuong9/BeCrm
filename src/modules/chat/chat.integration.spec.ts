@@ -1492,9 +1492,19 @@ describeDb('patient <-> clinic chat', () => {
       expect(sheet.qrCode).not.toBe(stored.qrEnc);
       expect(sheet.patient.code).toBeTruthy();
       expect(sheet.history).toHaveLength(1);
-      // Too early to check in.
-      expect((await view(people.receptionA)).allowedActions).not.toContain('check_in');
-      const soon = new Date(Date.now() + 5 * 60_000);
+      // The button shows on any confirmed visit; another day is refused with a reason.
+      const early = await view(people.receptionA);
+      expect(early.allowedActions).toContain('check_in');
+      const refused = await call(
+        people.receptionA,
+        'POST',
+        `/visits/${id}/actions`,
+        { action: 'check_in', version: early.version },
+        server,
+        key(),
+      );
+      expect(refused.status).toBe(409);
+      const soon = new Date();
       await prisma.appointment.update({
         where: { id },
         data: { startAt: soon, endAt: new Date(soon.getTime() + 60_000) },

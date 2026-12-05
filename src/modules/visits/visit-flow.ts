@@ -192,11 +192,6 @@ export async function noteStatus(
   });
 }
 
-/** Reception may check in from two hours before the appointment until two hours after. */
-export const CHECK_IN_WINDOW_MS = 2 * 60 * 60 * 1000;
-export const inCheckInWindow = (startAt: Date, now = Date.now()) =>
-  Math.abs(now - startAt.getTime()) <= CHECK_IN_WINDOW_MS;
-
 /** Moves the visit, its history and the appointment together. */
 export async function moveVisit(
   tx: Tx,
@@ -280,6 +275,13 @@ export const dayRange = (day: string) => {
   const from = new Date(`${day}T00:00:00+07:00`);
   return { gte: from, lt: new Date(from.getTime() + 86_400_000) };
 };
+/** Check-in is possible at any hour of the appointment's own day, however early or late. */
+export const checkInPeriod = (startAt: Date) => {
+  const { gte, lt } = dayRange(clinicDay(startAt));
+  return { validFrom: gte, expiresAt: new Date(lt.getTime() - 1) };
+};
+export const isCheckInDay = (startAt: Date, now = new Date()) =>
+  clinicDay(startAt) === clinicDay(now);
 /** Shift hours are not decided yet; these are the defaults. */
 export const shiftOf = (at: Date) => {
   const hour = Number(VN_HOUR.format(at));

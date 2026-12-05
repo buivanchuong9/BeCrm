@@ -22,7 +22,7 @@ import {
   effectiveStatus,
   enterQueue,
   ensureVisit,
-  inCheckInWindow,
+  isCheckInDay,
   moveVisit,
   queuePositions,
   roomsFor,
@@ -78,13 +78,6 @@ export class VisitsService {
     private readonly storage: ObjectStorageService,
     private readonly config: ConfigService,
   ) {}
-
-  /** Actions for this caller now; check-in only inside its window. */
-  private actionsFor(status: VisitStatus, actors: Set<Actor>, startAt: Date): VisitAction[] {
-    return allowedActions(status, actors).filter(
-      (action) => action !== 'check_in' || inCheckInWindow(startAt),
-    );
-  }
 
   /** Finds the visit a QR code belongs to. Scanning grants nothing and changes nothing. */
   async scan(principal: AuthenticatedPrincipal, code: string) {
@@ -233,7 +226,7 @@ export class VisitsService {
         qrCode,
         patient: data.patient!,
         visitReason: data.visitReason ?? null,
-        allowedActions: this.actionsFor(summary.status, actors, row.startAt),
+        allowedActions: allowedActions(summary.status, actors),
         reason: data.reason ?? row.cancelReason ?? null,
         preliminaryNote: (clinical && data.preliminaryNote) || null,
         tests: clinical ? (data.tests ?? []) : [],
@@ -263,13 +256,7 @@ export class VisitsService {
     const { row, actors } = await this.load(principal, appointmentId);
     const status = effectiveStatus(row.status, row.visit?.status);
     if ((row.visit?.version ?? 1) !== dto.version) throw staleVisit();
-    if (!this.actionsFor(status, actors, row.startAt).includes(dto.action)) {
-      if (dto.action === 'check_in' && allowedActions(status, actors).includes('check_in')) {
-        throw new ConflictAppError(
-          'INVALID_STATE_TRANSITION',
-          'Chỉ check-in được trong khoảng 2 giờ trước và sau giờ hẹn.',
-        );
-      }
+    if (!allowedActions(status, actors).includes(dto.action)) {
       // Right person at the wrong time, or the wrong person.
       const everyone = allowedActions(
         status,
@@ -288,6 +275,14 @@ export class VisitsService {
       throw new ConflictAppError(
         'INVALID_STATE_TRANSITION',
         'Lượt khám không còn ở trạng thái cho phép thao tác này.',
+      );
+    }
+    // The button shows on every confirmed visit; the day is checked here.
+    if (dto.action === 'check_in' && !isCheckInDay(row.startAt)) {
+      const day = clinicDay(row.startAt).split('-').reverse().join('/');
+      throw new ConflictAppError(
+        'INVALID_STATE_TRANSITION',
+        `Chỉ tiếp nhận được trong ngày hẹn (${day}).`,
       );
     }
     const by = { actorId: principal.userId, actorName: principal.displayName };

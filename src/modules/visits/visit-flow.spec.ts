@@ -1,4 +1,4 @@
-import { effectiveStatus, queueKey } from './visit-flow';
+import { checkInPeriod, effectiveStatus, isCheckInDay, queueKey } from './visit-flow';
 import { allowedActions } from './visit-rules';
 
 describe('room queue', () => {
@@ -38,5 +38,19 @@ describe('visit status', () => {
     expect(allowedActions('confirmed', new Set(['own_patient']))).toEqual(['cancel']);
     expect(allowedActions('waiting', new Set(['own_patient']))).toEqual([]);
     expect(allowedActions('waiting', new Set(['receptionist']))).toEqual(['cancel']);
+  });
+});
+
+describe('check-in day', () => {
+  const startAt = new Date('2026-12-10T14:00:00+07:00');
+
+  it('allows any hour of the appointment day in Vietnam, and no other day', () => {
+    expect(isCheckInDay(startAt, new Date('2026-12-10T00:00:00+07:00'))).toBe(true);
+    expect(isCheckInDay(startAt, new Date('2026-12-10T23:59:00+07:00'))).toBe(true);
+    expect(isCheckInDay(startAt, new Date('2026-12-09T23:59:00+07:00'))).toBe(false);
+    expect(checkInPeriod(startAt)).toEqual({
+      validFrom: new Date('2026-12-10T00:00:00+07:00'),
+      expiresAt: new Date('2026-12-10T23:59:59.999+07:00'),
+    });
   });
 });

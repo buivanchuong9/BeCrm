@@ -23,7 +23,7 @@ import {
   assertCanManageCheckInToken,
   assertCanRevokeCheckInToken,
 } from './policies/appointment-policies';
-import { ensureVisit, noteStatus } from '../visits/visit-flow';
+import { checkInPeriod, ensureVisit, noteStatus } from '../visits/visit-flow';
 import { visitQr } from '../visits/visit-qr';
 import { toAppointmentResponse, toCheckInTokenIssuedResponse } from './appointment-response.mapper';
 import { CreateAppointmentRequest } from './dto/create-appointment.dto';
@@ -40,12 +40,6 @@ export interface RequestContext {
   ip?: string;
   userAgent?: string;
 }
-
-// Check-in window: token becomes usable 2h before the slot and stays valid
-// until 2h after it — docs/api.md UNKNOWN-6, a safe operational default, not
-// a confirmed clinic policy.
-const CHECK_IN_WINDOW_BEFORE_MS = 2 * 60 * 60 * 1000;
-const CHECK_IN_WINDOW_AFTER_MS = 2 * 60 * 60 * 1000;
 
 @Injectable()
 export class AppointmentsService {
@@ -239,8 +233,7 @@ export class AppointmentsService {
         appointmentId: appointment.id,
         patientId: patient.id,
         clinicLocationId: assignment.clinicLocationId,
-        validFrom: new Date(startAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
-        expiresAt: new Date(startAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
+        ...checkInPeriod(startAt),
       });
 
       await this.audit.write(
@@ -445,8 +438,7 @@ export class AppointmentsService {
         appointmentId,
         patientId: appointment.patientId,
         clinicLocationId: appointment.clinicLocationId,
-        validFrom: new Date(newStartAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
-        expiresAt: new Date(newStartAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
+        ...checkInPeriod(newStartAt),
       });
       await tx.appointmentHistory.create({
         data: {
@@ -590,8 +582,7 @@ export class AppointmentsService {
         appointmentId,
         patientId: appointment.patientId,
         clinicLocationId: appointment.clinicLocationId,
-        validFrom: new Date(appointment.startAt.getTime() - CHECK_IN_WINDOW_BEFORE_MS),
-        expiresAt: new Date(appointment.startAt.getTime() + CHECK_IN_WINDOW_AFTER_MS),
+        ...checkInPeriod(appointment.startAt),
       });
       await this.audit.write(
         {
