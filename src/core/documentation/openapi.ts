@@ -2,9 +2,11 @@ import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { NextFunction, Request, Response, static as expressStatic } from 'express';
-import { timingSafeEqual } from 'crypto';
-import { dirname } from 'path';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { existsSync } from 'fs';
+import { dirname, join } from 'path';
 import { AppConfiguration } from '../configuration/configuration';
+import { renderDocsLoginPage } from './docs-login-page';
 import { buildErrorResponses } from './error-documentation';
 
 export const DOCUMENTATION_CACHE_CONTROL =
@@ -28,26 +30,139 @@ function safeEqual(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-// Basic Auth gate for Swagger UI and the OpenAPI documents. Enabled only when
-// DOCS_PASSWORD is set. If DOCS_USER is also set it must match; otherwise any
-// username is accepted and only the password is checked.
-function registerDocumentationBasicAuth(app: INestApplication): void {
+const LOGIN_ASSET_PATTERN = /^\/login-assets\/(bg-[1-4]\.jpg)$/;
+
+function loginAssetDirectory(): string | undefined {
+  return [join(process.cwd(), 'assets', 'docs-login'), join(__dirname, '../../../assets/docs-login')].find(
+    (dir) => existsSync(dir),
+  );
+}
+
+const DOCS_SESSION_COOKIE = 'docs_session';
+const DOCS_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const DOCS_LOGIN_MAX_FAILURES = 8;
+const DOCS_LOGIN_WINDOW_MS = 10 * 60 * 1000;
+
+function signSession(password: string, expiresAt: number): string {
+  const key = createHash('sha256').update(`docs-session:${password}`).digest();
+  return createHmac('sha256', key).update(String(expiresAt)).digest('hex');
+}
+
+function createSessionToken(password: string): string {
+  const expiresAt = Date.now() + DOCS_SESSION_TTL_MS;
+  return `${expiresAt}.${signSession(password, expiresAt)}`;
+}
+
+function isValidSessionToken(password: string, token: unknown): boolean {
+  if (typeof token !== 'string') return false;
+  const [expRaw, sig] = token.split('.');
+  const expiresAt = Number(expRaw);
+  if (!sig || !Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
+  return safeEqual(sig, signSession(password, expiresAt));
+}
+
+// Gate for Swagger UI and the OpenAPI documents. Enabled only when
+// DOCS_PASSWORD is set. Browsers get a branded login page and a signed
+// 12-hour cookie; scripts (curl) can still send HTTP Basic credentials. If
+// DOCS_USER is set the Basic username must match; otherwise any username works.
+function registerDocumentationAuth(app: INestApplication): void {
   const config = app.get(ConfigService<AppConfiguration, true>);
-  const { user, password } = config.get('documentation', { infer: true });
+  const { user, password, version } = config.get('documentation', { infer: true });
   if (!password) return;
 
-  const guard = (req: Request, res: Response, next: NextFunction): void => {
+  const failures = new Map<string, { count: number; resetAt: number }>();
+
+  const isLocked = (ip: string): boolean => {
+    const entry = failures.get(ip);
+    if (!entry) return false;
+    if (entry.resetAt < Date.now()) {
+      failures.delete(ip);
+      return false;
+    }
+    return entry.count >= DOCS_LOGIN_MAX_FAILURES;
+  };
+  const recordFailure = (ip: string): void => {
+    const entry = failures.get(ip);
+    if (!entry || entry.resetAt < Date.now()) {
+      failures.set(ip, { count: 1, resetAt: Date.now() + DOCS_LOGIN_WINDOW_MS });
+    } else {
+      entry.count += 1;
+    }
+  };
+
+  const hasBasicAuth = (req: Request): boolean => {
     const header = req.headers.authorization ?? '';
-    if (header.startsWith('Basic ')) {
-      const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
-      const idx = decoded.indexOf(':');
-      if (idx >= 0 && (!user || safeEqual(decoded.slice(0, idx), user)) && safeEqual(decoded.slice(idx + 1), password)) {
-        next();
+    if (!header.startsWith('Basic ')) return false;
+    const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+    const idx = decoded.indexOf(':');
+    return (
+      idx >= 0 &&
+      (!user || safeEqual(decoded.slice(0, idx), user)) &&
+      safeEqual(decoded.slice(idx + 1), password)
+    );
+  };
+
+  const login = (req: Request, res: Response): void => {
+    setDocumentationNoCacheHeaders(res);
+    const ip = req.ip ?? 'unknown';
+    if (isLocked(ip)) {
+      res.status(429).json({ message: 'Too many attempts' });
+      return;
+    }
+    const submitted = (req.body as { password?: unknown } | undefined)?.password;
+    if (typeof submitted !== 'string' || !safeEqual(submitted, password)) {
+      recordFailure(ip);
+      res.status(401).json({ message: 'Invalid password' });
+      return;
+    }
+    failures.delete(ip);
+    const https = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    res.cookie(DOCS_SESSION_COOKIE, createSessionToken(password), {
+      httpOnly: true,
+      secure: https,
+      sameSite: 'lax',
+      path: '/api',
+      maxAge: DOCS_SESSION_TTL_MS,
+    });
+    res.status(204).end();
+  };
+
+  const guard = (req: Request, res: Response, next: NextFunction): void => {
+    if (req.method === 'POST' && req.baseUrl === '/api/docs' && req.path === '/login') {
+      login(req, res);
+      return;
+    }
+    // Login-page photos must load before sign-in. Whitelisted file names only.
+    const asset = req.method === 'GET' ? LOGIN_ASSET_PATTERN.exec(req.path) : null;
+    if (asset && req.baseUrl === '/api/docs') {
+      const dir = loginAssetDirectory();
+      if (!dir) {
+        res.status(404).end();
         return;
       }
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.sendFile(asset[1], { root: dir }, (err) => {
+        if (err && !res.headersSent) res.status(404).end();
+      });
+      return;
     }
-    res.setHeader('WWW-Authenticate', 'Basic realm="DermaHealth API docs", charset="UTF-8"');
-    res.status(401).send('Authentication required');
+    const cookies = req.cookies as Record<string, unknown> | undefined;
+    if (isValidSessionToken(password, cookies?.[DOCS_SESSION_COOKIE]) || hasBasicAuth(req)) {
+      next();
+      return;
+    }
+    setDocumentationNoCacheHeaders(res);
+    const wantsHtml = req.method === 'GET' && (req.headers.accept ?? '').includes('text/html');
+    if (!wantsHtml) {
+      res.status(401).json({ message: 'Authentication required' });
+      return;
+    }
+    const nonce = randomBytes(16).toString('base64');
+    res.setHeader(
+      'Content-Security-Policy',
+      `default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+    );
+    res.status(401).type('html').send(renderDocsLoginPage(nonce, version));
   };
   app.use('/api/docs', guard);
   app.use('/api/docs-json', guard);
@@ -230,7 +345,7 @@ export function configureOpenApi(app: INestApplication): OpenApiEndpoints {
   const versionedYamlPath = `${versionedUiPath}/openapi.yaml`;
   const document = createOpenApiDocument(app);
 
-  registerDocumentationBasicAuth(app);
+  registerDocumentationAuth(app);
   registerDocumentationNoCacheHeaders(app);
   registerDocumentationStaticAssets(app, versionedUiPath);
 
