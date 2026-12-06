@@ -2,11 +2,11 @@ import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { NextFunction, Request, Response, static as expressStatic } from 'express';
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { AppConfiguration } from '../configuration/configuration';
-import { renderDocsLoginPage } from './docs-login-page';
+import { DOCS_LOGIN_SCRIPT, renderDocsLoginPage } from './docs-login-page';
 import { buildErrorResponses } from './error-documentation';
 
 export const DOCUMENTATION_CACHE_CONTROL =
@@ -133,6 +133,11 @@ function registerDocumentationAuth(app: INestApplication): void {
       return;
     }
     // Login-page photos must load before sign-in. Whitelisted file names only.
+    if (req.method === 'GET' && req.baseUrl === '/api/docs' && req.path === '/login-assets/login.js') {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.type('application/javascript').send(DOCS_LOGIN_SCRIPT);
+      return;
+    }
     const asset = req.method === 'GET' ? LOGIN_ASSET_PATTERN.exec(req.path) : null;
     if (asset && req.baseUrl === '/api/docs') {
       const dir = loginAssetDirectory();
@@ -157,12 +162,11 @@ function registerDocumentationAuth(app: INestApplication): void {
       res.status(401).json({ message: 'Authentication required' });
       return;
     }
-    const nonce = randomBytes(16).toString('base64');
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     );
-    res.status(401).type('html').send(renderDocsLoginPage(nonce, version));
+    res.status(401).type('html').send(renderDocsLoginPage(version));
   };
   app.use('/api/docs', guard);
   app.use('/api/docs-json', guard);

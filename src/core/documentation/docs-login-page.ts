@@ -5,13 +5,68 @@ const SLIDES = [
   { file: 'bg-4.jpg', caption: 'Liệu trình chăm sóc da mặt' },
 ];
 
-export function renderDocsLoginPage(nonce: string, version: string): string {
+
+/** Served as /api/docs/login-assets/login.js so the page works under a strict script-src 'self' CSP. */
+export const DOCS_LOGIN_SCRIPT = `(function(){
+  var form=document.getElementById('form'),pw=document.getElementById('pw'),go=document.getElementById('go'),
+      label=document.getElementById('label'),msg=document.getElementById('msg'),msgText=document.getElementById('msgText'),
+      field=document.getElementById('field'),eye=document.getElementById('eye');
+
+  /* background slideshow */
+  var slides=[].slice.call(document.querySelectorAll('.slide')),dots=[].slice.call(document.querySelectorAll('.dots i')),
+      cap=document.getElementById('cap'),captions=${JSON.stringify(SLIDES.map((s) => s.caption))},cur=0;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(n){
+    slides[cur].classList.remove('on');dots[cur].classList.remove('on');
+    cur=n;
+    var s=slides[cur];s.classList.remove('on');void s.offsetWidth;s.classList.add('on');dots[cur].classList.add('on');
+    cap.classList.add('swap');setTimeout(function(){cap.textContent=captions[cur];cap.classList.remove('swap')},320);
+  }
+  if(!reduce&&slides.length>1){setInterval(function(){show((cur+1)%slides.length)},6500)}
+
+  /* form */
+  /* Text input masked via CSS so browsers do not offer saved logins for other
+     accounts. Browsers without -webkit-text-security fall back to a password input. */
+  var canMask=window.CSS&&CSS.supports&&(CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc'));
+  if(!canMask){pw.type='password';pw.setAttribute('autocomplete','new-password');pw.classList.remove('mask')}
+  eye.addEventListener('click',function(){
+    var hidden=canMask?!pw.classList.contains('reveal'):pw.type==='password';
+    if(canMask){pw.classList.toggle('reveal',hidden)}else{pw.type=hidden?'text':'password'}
+    eye.textContent=hidden?'Ẩn':'Hiện';pw.focus();
+  });
+  pw.addEventListener('input',function(){field.classList.remove('err');msg.classList.remove('show')});
+  function fail(text){
+    go.disabled=false;go.classList.remove('loading');label.textContent='Đăng nhập';
+    msgText.textContent=text;msg.classList.add('show');
+    field.classList.remove('err');void field.offsetWidth;field.classList.add('err');
+    pw.focus();pw.select();
+  }
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var value=pw.value.trim();
+    if(!value){fail('Vui lòng nhập mật khẩu.');return}
+    go.disabled=true;go.classList.add('loading');label.textContent='Đang xác thực…';
+    fetch('/api/docs/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:value})})
+      .then(function(r){
+        if(r.ok){
+          go.classList.remove('loading');go.classList.add('ok');label.textContent='Đã xác thực';
+          setTimeout(function(){document.body.classList.add('leaving')},420);
+          setTimeout(function(){location.replace('/api/docs/')},900);
+          return;
+        }
+        fail(r.status===429?'Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.':'Mật khẩu không chính xác.');
+      })
+      .catch(function(){fail('Không kết nối được máy chủ. Vui lòng thử lại.')});
+  });
+})();
+`;
+
+export function renderDocsLoginPage(version: string): string {
   const slideDivs = SLIDES.map(
     (s, i) =>
       `<div class="slide${i === 0 ? ' on' : ''}" style="background-image:url(/api/docs/login-assets/${s.file})"></div>`,
   ).join('');
   const dots = SLIDES.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('');
-  const captions = JSON.stringify(SLIDES.map((s) => s.caption));
 
   return `<!DOCTYPE html>
 <html lang="vi">
@@ -88,6 +143,8 @@ export function renderDocsLoginPage(nonce: string, version: string): string {
   .field.err{box-shadow:inset 0 0 0 1.5px var(--danger),0 0 0 4px rgba(255,107,97,.2);animation:nudge .4s cubic-bezier(.36,.07,.19,.97)}
   .field svg.lock{position:absolute;left:16px;top:50%;width:19px;height:19px;margin-top:-9.5px;stroke:rgba(255,255,255,.75);pointer-events:none}
   input{width:100%;height:56px;padding:0 74px 0 46px;border:0;outline:0;background:transparent;font:inherit;font-size:17px;color:#fff;letter-spacing:.01em}
+  input.mask:not(.reveal){-webkit-text-security:disc;text-security:disc}
+  input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 99999s}
   input::placeholder{color:rgba(255,255,255,.55)}
   .toggle{position:absolute;right:8px;top:10px;height:36px;padding:0 13px;border:0;border-radius:999px;background:rgba(255,255,255,.16);
     font:inherit;font-size:13px;font-weight:600;color:#fff;cursor:pointer;transition:background .2s}
@@ -167,7 +224,7 @@ export function renderDocsLoginPage(nonce: string, version: string): string {
     <form id="form" autocomplete="off" novalidate>
       <div class="field" id="field">
         <svg class="lock" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
-        <input id="pw" type="password" placeholder="Mật khẩu" autofocus autocomplete="current-password" spellcheck="false" aria-label="Mật khẩu">
+        <input id="pw" class="mask" type="text" name="docs-access-key" placeholder="Mật khẩu" autofocus autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" aria-label="Mật khẩu">
         <button type="button" class="toggle" id="eye" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
       </div>
       <div class="msg" id="msg" role="alert">
@@ -187,53 +244,7 @@ export function renderDocsLoginPage(nonce: string, version: string): string {
 
 <div class="caption glass"><div class="dots">${dots}</div><span id="cap">${SLIDES[0].caption}</span></div>
 
-<script nonce="${nonce}">
-(function(){
-  var form=document.getElementById('form'),pw=document.getElementById('pw'),go=document.getElementById('go'),
-      label=document.getElementById('label'),msg=document.getElementById('msg'),msgText=document.getElementById('msgText'),
-      field=document.getElementById('field'),eye=document.getElementById('eye');
-
-  /* background slideshow */
-  var slides=[].slice.call(document.querySelectorAll('.slide')),dots=[].slice.call(document.querySelectorAll('.dots i')),
-      cap=document.getElementById('cap'),captions=${captions},cur=0;
-  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function show(n){
-    slides[cur].classList.remove('on');dots[cur].classList.remove('on');
-    cur=n;
-    var s=slides[cur];s.classList.remove('on');void s.offsetWidth;s.classList.add('on');dots[cur].classList.add('on');
-    cap.classList.add('swap');setTimeout(function(){cap.textContent=captions[cur];cap.classList.remove('swap')},320);
-  }
-  if(!reduce&&slides.length>1){setInterval(function(){show((cur+1)%slides.length)},6500)}
-
-  /* form */
-  eye.addEventListener('click',function(){
-    var s=pw.type==='password';pw.type=s?'text':'password';eye.textContent=s?'Ẩn':'Hiện';pw.focus();
-  });
-  pw.addEventListener('input',function(){field.classList.remove('err');msg.classList.remove('show')});
-  function fail(text){
-    go.disabled=false;go.classList.remove('loading');label.textContent='Đăng nhập';
-    msgText.textContent=text;msg.classList.add('show');
-    field.classList.remove('err');void field.offsetWidth;field.classList.add('err');
-    pw.focus();pw.select();
-  }
-  form.addEventListener('submit',function(e){
-    e.preventDefault();
-    if(!pw.value){fail('Vui lòng nhập mật khẩu.');return}
-    go.disabled=true;go.classList.add('loading');label.textContent='Đang xác thực…';
-    fetch('/api/docs/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw.value})})
-      .then(function(r){
-        if(r.ok){
-          go.classList.remove('loading');go.classList.add('ok');label.textContent='Đã xác thực';
-          setTimeout(function(){document.body.classList.add('leaving')},420);
-          setTimeout(function(){location.replace('/api/docs/')},900);
-          return;
-        }
-        fail(r.status===429?'Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.':'Mật khẩu không chính xác.');
-      })
-      .catch(function(){fail('Không kết nối được máy chủ. Vui lòng thử lại.')});
-  });
-})();
-</script>
+<script src="/api/docs/login-assets/login.js?v=${version}" defer></script>
 </body>
 </html>`;
 }
