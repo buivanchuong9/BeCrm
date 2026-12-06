@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { NextFunction, Request, Response, static as expressStatic } from 'express';
+import { timingSafeEqual } from 'crypto';
 import { dirname } from 'path';
 import { AppConfiguration } from '../configuration/configuration';
 import { buildErrorResponses } from './error-documentation';
@@ -19,6 +20,38 @@ export interface OpenApiEndpoints {
 
 interface HeaderWriter {
   setHeader(name: string, value: string): unknown;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+// Basic Auth gate for Swagger UI and the OpenAPI documents. Enabled only when
+// DOCS_PASSWORD is set. If DOCS_USER is also set it must match; otherwise any
+// username is accepted and only the password is checked.
+function registerDocumentationBasicAuth(app: INestApplication): void {
+  const config = app.get(ConfigService<AppConfiguration, true>);
+  const { user, password } = config.get('documentation', { infer: true });
+  if (!password) return;
+
+  const guard = (req: Request, res: Response, next: NextFunction): void => {
+    const header = req.headers.authorization ?? '';
+    if (header.startsWith('Basic ')) {
+      const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+      const idx = decoded.indexOf(':');
+      if (idx >= 0 && (!user || safeEqual(decoded.slice(0, idx), user)) && safeEqual(decoded.slice(idx + 1), password)) {
+        next();
+        return;
+      }
+    }
+    res.setHeader('WWW-Authenticate', 'Basic realm="DermaHealth API docs", charset="UTF-8"');
+    res.status(401).send('Authentication required');
+  };
+  app.use('/api/docs', guard);
+  app.use('/api/docs-json', guard);
+  app.use('/api/docs-yaml', guard);
 }
 
 function documentationVersion(app: INestApplication): string {
@@ -197,6 +230,7 @@ export function configureOpenApi(app: INestApplication): OpenApiEndpoints {
   const versionedYamlPath = `${versionedUiPath}/openapi.yaml`;
   const document = createOpenApiDocument(app);
 
+  registerDocumentationBasicAuth(app);
   registerDocumentationNoCacheHeaders(app);
   registerDocumentationStaticAssets(app, versionedUiPath);
 

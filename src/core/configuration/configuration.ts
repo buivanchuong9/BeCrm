@@ -32,7 +32,11 @@ export function buildConfiguration(env: EnvConfig) {
     isProduction: env.NODE_ENV === 'production',
     port: env.PORT,
     apiBasePath: env.API_BASE_PATH,
-    documentation: { version: packageVersion() },
+    documentation: {
+      version: packageVersion(),
+      user: env.DOCS_USER,
+      password: env.DOCS_PASSWORD,
+    },
     frontendOrigins: env.FRONTEND_ORIGINS.split(',').map((origin) => origin.trim()),
     portalOrigins: {
       user: env.PORTAL_USER_ORIGIN,

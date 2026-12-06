@@ -20,6 +20,8 @@ export const envSchema = z.object({
     .string()
     .regex(/^\d+(?:kb|mb)$/i)
     .default('1mb'),
+  DOCS_USER: z.string().optional(),
+  DOCS_PASSWORD: z.string().optional(),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   RATE_LIMIT_TTL_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
