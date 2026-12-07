@@ -8,7 +8,7 @@ import numpy as np
 from . import models
 from .image_io import LesionImageError, fit_long_side
 
-SEGMENTATION_VERSION = "lesion3d-segment/1.0.0"
+SEGMENTATION_VERSION = "lesion3d-segment/1.1.0"
 # Masks are proposed and edited at this size; plenty for a lesion boundary.
 MASK_LONG_SIDE = 1536
 MAX_POINTS = 32
@@ -122,6 +122,24 @@ def _clean(mask: np.ndarray, positives: list[tuple[float, float]]) -> np.ndarray
     return filled.astype(bool)
 
 
+def _smooth(mask: np.ndarray, positives: list[tuple[float, float]]) -> np.ndarray:
+    """Takes the pixel-level fray and hair-thin spurs off a proposed outline.
+
+    Small or thin lesions are left alone: if smoothing would change the area by more
+    than a tenth, or drop a clicked point, the model's own outline is kept.
+    """
+    radius = max(2, round(max(mask.shape) * 0.006))
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (radius * 2 + 1, radius * 2 + 1))
+    opened = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_OPEN, kernel)
+    smoothed = cv2.GaussianBlur(opened.astype(np.float32), (0, 0), radius) > 0.5
+    area = int(mask.sum())
+    if area == 0 or abs(int(smoothed.sum()) - area) > area * 0.1:
+        return mask
+    if any(mask[int(y), int(x)] and not smoothed[int(y), int(x)] for x, y in positives):
+        return mask
+    return smoothed
+
+
 def _grabcut(
     rgb: np.ndarray,
     seed: np.ndarray | None,
@@ -208,7 +226,7 @@ def segment(rgb: np.ndarray, prompts: Prompts, exclude: np.ndarray | None = None
         warnings.append("Chưa cài trọng số SAM 2; đang dùng GrabCut, độ chính xác thấp hơn.")
 
     positives = [point for point, label in zip(points, labels) if label]
-    mask = _clean(mask, positives)
+    mask = _clean(_smooth(_clean(mask, positives), positives), positives)
     if exclude is not None and exclude.any():
         excluded = cv2.resize(exclude.astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST)
         mask = mask & (excluded == 0)

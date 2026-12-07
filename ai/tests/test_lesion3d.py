@@ -186,3 +186,19 @@ def test_endpoints_validate_type_size_and_api_key(monkeypatch, without_weights):
         assert client.post("/v1/lesion3d/reconstruct", files=files, headers=headers).status_code == 422
     finally:
         object.__setattr__(settings, "api_key", main.settings.__class__().api_key)
+
+
+def test_smoothing_removes_fray_but_keeps_the_lesion_and_thin_shapes():
+    mask = np.zeros((1000, 1000), np.uint8)
+    cv2.circle(mask, (500, 500), 200, 1, -1)
+    for offset in range(-150, 151, 30):
+        cv2.line(mask, (500 + offset, 500), (500 + offset, 760), 1, 3)
+    smoothed = segmentation._smooth(mask.astype(bool), [(500, 500)])
+    disc = np.zeros_like(mask)
+    cv2.circle(disc, (500, 500), 200, 1, -1)
+    assert smoothed[720:760].sum() == 0, "hair-thin spurs are gone"
+    assert np.logical_and(smoothed, disc > 0).sum() / disc.sum() > 0.98
+
+    thin = np.zeros((1000, 1000), np.uint8)
+    cv2.line(thin, (200, 500), (800, 500), 1, 6)
+    assert np.array_equal(segmentation._smooth(thin.astype(bool), []), thin.astype(bool))

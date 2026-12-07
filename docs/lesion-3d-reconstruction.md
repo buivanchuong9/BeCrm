@@ -125,6 +125,15 @@ vào `lesion_image_assets` vì bảng đó dành cho ảnh gốc bất biến.
 được tải qua API có xác thực. Texture trong GLB được nạp bằng `TextureLoader` để
 không phải nới CSP `connect-src`. Phần nổi là một morph target.
 
+- Góc nhìn nhanh: mặt trên, nghiêng, cạnh bên, từ đáy lên; tự xoay 360° (tắt khi
+  người dùng kéo, và không tự bật nếu hệ điều hành yêu cầu giảm chuyển động).
+- **Nhìn xuyên đáy** ẩn nền xám và vẽ cả hai mặt. Thứ nhìn thấy là mặt sau của bề
+  mặt đã chụp (lật gương). Không có và không được vẽ thêm cấu trúc dưới da; giao
+  diện ghi rõ điều này.
+- Nút toàn màn hình dùng Fullscreen API (ẩn trên trình duyệt không hỗ trợ).
+- Đề xuất mask được làm mượt viền (`lesion3d-segment/1.1.0`): bỏ răng cưa và tua
+  mảnh, giữ nguyên nếu diện tích sẽ đổi quá 10%.
+
 ## 7. So sánh hai lần khám
 
 Hai mô hình phải cùng tổn thương, đã xử lý xong, và lần trước sớm hơn lần sau. Không
