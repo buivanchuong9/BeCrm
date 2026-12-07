@@ -1,70 +1,61 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
-import { Appointment, LabTest, Prisma, UserRole } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
+import { Appointment, LabOrder, Prisma, UserRole } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
-import {
-  ForbiddenAppError,
-  NotFoundAppError,
-  ValidationAppError,
-} from '../../core/errors/app-error';
+import { ConflictAppError, ForbiddenAppError, NotFoundAppError } from '../../core/errors/app-error';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { detectDocument, documentName } from '../chat/chat-document';
 import { processChatImage, STORED_MIME } from '../chat/chat-image';
 import { clinicDay, dayRange, ensureVisit, lockVisit } from '../visits/visit-flow';
+import { qrHash } from '../visits/visit-qr';
 import {
-  amendResult,
   By,
-  collectTest,
-  recordResult,
-  rejectTest,
-  ResultInput,
-  staleTest,
+  completeOrder,
+  invalid,
+  receiveOrder,
+  staleOrder,
+  startOrder,
   syncVisit,
+  updateOrder,
 } from './lab-flow';
-import { LabAction, labActions, LabStatus } from './lab-rules';
-import {
-  AmendLabResultRequest,
-  LabResultRequest,
-  ListLabTestsQuery,
-  RejectLabTestRequest,
-} from './lab.dto';
+import { LabOrderStatus, labOrderActions } from './lab-rules';
+import { LabOrderActionRequest, ListLabOrdersQuery } from './lab.dto';
 
 /** Roles that may open the lab screens, and the ones of them that may change lab data. */
 const READERS: UserRole[] = ['lab_technician', 'medical_administrator', 'super_administrator'];
 const WRITERS: UserRole[] = ['lab_technician', 'medical_administrator'];
 
-const UNUSED_FILE_HOURS = 24;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILES = 5;
 
 const INCLUDE = {
   appointment: {
     select: {
       patient: { select: { name: true, code: true, dob: true, gender: true } },
       doctor: { select: { displayName: true } },
+      visit: { select: { data: true } },
     },
   },
-  results: { orderBy: { revision: 'desc' }, take: 1 },
+  tests: {
+    orderBy: { seq: 'asc' },
+    include: { results: { orderBy: { revision: 'desc' }, take: 1 } },
+  },
   attachments: { orderBy: { uploadedAt: 'asc' } },
-} satisfies Prisma.LabTestInclude;
-type Row = Prisma.LabTestGetPayload<{ include: typeof INCLUDE }>;
+} satisfies Prisma.LabOrderInclude;
+type Row = Prisma.LabOrderGetPayload<{ include: typeof INCLUDE }>;
 
-const invalid = (field: string, message: string) =>
-  new ValidationAppError([{ field, code: 'VALIDATION_ERROR', message }], message);
-const notFound = () => new NotFoundAppError('Không tìm thấy xét nghiệm.');
+const notFound = () => new NotFoundAppError('Không tìm thấy phiếu xét nghiệm.');
+const iso = (at: Date | null) => at?.toISOString() ?? null;
 
-/** A rejection is shown as a test of its own: the test itself is back to waiting for a sample. */
-interface Rejected {
-  sampleCode: string;
-  reason: string;
+interface Context {
+  requestId?: string;
+  ip?: string;
 }
 
 @Injectable()
 export class LabService {
-  private readonly logger = new Logger(LabService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -104,170 +95,120 @@ export class LabService {
 
   // ---- Reading --------------------------------------------------------------------------
 
-  private present(principal: AuthenticatedPrincipal, test: Row, rejected?: Rejected) {
-    const { patient, doctor } = test.appointment;
-    const current = rejected ? undefined : test.results[0];
-    const files = new Set(current?.attachmentIds);
+  private present(principal: AuthenticatedPrincipal, order: Row) {
+    const { patient, doctor, visit } = order.appointment;
+    const reason = (visit?.data as { visitReason?: string | null } | null)?.visitReason;
     return {
-      id: test.id,
-      appointmentId: test.appointmentId,
-      name: test.name,
-      status: rejected ? 'rejected' : test.status,
-      sampleCode: rejected ? rejected.sampleCode : test.sampleCode,
+      id: order.id,
+      appointmentId: order.appointmentId,
+      status: order.status,
       patientName: patient.name,
       patientCode: patient.code,
       dateOfBirth: patient.dob.toISOString().slice(0, 10),
       gender: patient.gender === 'unknown' ? null : patient.gender,
       doctorName: doctor.displayName,
-      orderNote: test.orderNote,
-      urgent: test.urgent,
-      orderedAt: test.orderedAt.toISOString(),
-      collectedAt: rejected ? null : (test.collectedAt?.toISOString() ?? null),
-      collectedBy: rejected ? null : test.collectedBy,
-      resultedAt: rejected ? null : (test.resultedAt?.toISOString() ?? null),
-      resultedBy: rejected ? null : test.resultedBy,
-      rejectedReason: rejected ? rejected.reason : test.rejectedReason,
-      result: current
-        ? {
-            value: current.value,
-            unit: current.unit,
-            referenceRange: current.referenceRange,
-            flag: current.flag,
-            note: current.note,
-            attachments: test.attachments
-              .filter((file) => files.has(file.id))
-              .map((file) => ({
-                id: file.id,
-                fileName: file.fileName,
-                url: `/api/v1/lab/tests/${test.id}/attachments/${file.id}`,
-              })),
-          }
-        : null,
-      allowedActions: rejected
-        ? []
-        : labActions(test.status as LabStatus, this.canWrite(principal, test.organizationId)),
-      version: test.version,
+      visitReason: reason || null,
+      note: order.note,
+      tests: order.tests.map((test) => ({
+        id: test.id,
+        name: test.name,
+        result: test.results[0]?.value ?? null,
+      })),
+      orderedAt: order.orderedAt.toISOString(),
+      receivedAt: iso(order.receivedAt),
+      receivedBy: order.receivedBy,
+      processingAt: iso(order.processingAt),
+      processingBy: order.processingBy,
+      completedAt: iso(order.completedAt),
+      completedBy: order.completedBy,
+      attachments: order.attachments.map((file) => ({
+        id: file.id,
+        fileName: file.fileName,
+        url: `/api/v1/lab/orders/${order.id}/attachments/${file.id}`,
+      })),
+      allowedActions: labOrderActions(
+        order.status as LabOrderStatus,
+        this.canWrite(principal, order.organizationId),
+      ),
+      version: order.version,
     };
   }
 
-  async list(principal: AuthenticatedPrincipal, query: ListLabTestsQuery) {
-    const scope = this.scope(principal);
-    const search = query.search?.trim();
-    const patientMatch: Prisma.LabTestWhereInput[] = search
-      ? [
-          { appointment: { patient: { name: { contains: search, mode: 'insensitive' } } } },
-          { appointment: { patient: { code: { contains: search, mode: 'insensitive' } } } },
-        ]
-      : [];
-
-    if (query.status === 'rejected') {
-      if (!query.date) throw invalid('date', 'Cần chọn ngày để xem mẫu hỏng.');
-      const rejections = await this.prisma.labRejection.findMany({
-        where: {
-          ...scope,
-          rejectedAt: dayRange(query.date),
-          ...(search
-            ? {
-                OR: [
-                  { sampleCode: { contains: search, mode: 'insensitive' } },
-                  ...patientMatch.map((labTest) => ({ labTest })),
-                ],
-              }
-            : {}),
-        },
-        orderBy: { rejectedAt: 'desc' },
-        distinct: ['labTestId'],
-        include: { labTest: { include: INCLUDE } },
-        take: 500,
-      });
-      return {
-        data: rejections.map((r) =>
-          this.present(principal, r.labTest, { sampleCode: r.sampleCode, reason: r.reason }),
-        ),
-      };
-    }
-
-    const where: Prisma.LabTestWhereInput = { ...scope };
-    if (query.status === 'resulted') {
-      if (!query.date) throw invalid('date', 'Cần chọn ngày để xem kết quả đã trả.');
-      where.status = 'resulted';
-      where.resultedAt = dayRange(query.date);
-    } else {
-      // Still waiting: every day counts, however old the order is.
-      where.status = query.status ?? { in: ['awaiting_sample', 'awaiting_result'] };
-    }
-    if (search) {
-      where.OR = [{ sampleCode: { contains: search, mode: 'insensitive' } }, ...patientMatch];
-    }
-    const tests = await this.prisma.labTest.findMany({
-      where,
+  /** Every order still open, whatever its day, and those finished on `date`. */
+  async list(principal: AuthenticatedPrincipal, query: ListLabOrdersQuery) {
+    const date = query.date ?? clinicDay(new Date());
+    const orders = await this.prisma.labOrder.findMany({
+      where: {
+        ...this.scope(principal),
+        OR: [
+          { status: { in: ['pending', 'received', 'processing'] } },
+          { status: 'completed', completedAt: dayRange(date) },
+        ],
+      },
       include: INCLUDE,
-      orderBy: [{ urgent: 'desc' }, { orderedAt: 'asc' }],
+      orderBy: { orderedAt: 'asc' },
       take: 500,
     });
-    return { data: tests.map((test) => this.present(principal, test)) };
+    return { data: orders.map((order) => this.present(principal, order)) };
   }
 
-  async summary(principal: AuthenticatedPrincipal, date = clinicDay(new Date())) {
-    const scope = this.scope(principal);
-    const waiting = { ...scope, status: { in: ['awaiting_sample', 'awaiting_result'] } };
-    const [awaitingSample, awaitingResult, urgent, resultedToday, rejected] = await Promise.all([
-      this.prisma.labTest.count({ where: { ...scope, status: 'awaiting_sample' } }),
-      this.prisma.labTest.count({ where: { ...scope, status: 'awaiting_result' } }),
-      this.prisma.labTest.count({ where: { ...waiting, urgent: true } }),
-      this.prisma.labTest.count({
-        where: { ...scope, status: 'resulted', resultedAt: dayRange(date) },
-      }),
-      this.prisma.labRejection.findMany({
-        where: { ...scope, rejectedAt: dayRange(date) },
-        distinct: ['labTestId'],
-        select: { id: true },
-      }),
-    ]);
-    return {
-      data: {
-        awaitingSample,
-        awaitingResult,
-        resultedToday,
-        rejectedToday: rejected.length,
-        urgent,
-      },
-    };
-  }
-
-  private async readable(principal: AuthenticatedPrincipal, where: Prisma.LabTestWhereInput) {
-    const test = await this.prisma.labTest.findFirst({
-      where: { ...where, ...this.scope(principal) },
+  private async readable(principal: AuthenticatedPrincipal, id: string) {
+    const order = await this.prisma.labOrder.findFirst({
+      where: { id, ...this.scope(principal) },
       include: INCLUDE,
     });
-    if (!test) throw notFound();
-    return test;
-  }
-
-  async bySample(principal: AuthenticatedPrincipal, sampleCode: string) {
-    const test = await this.readable(principal, { sampleCode: sampleCode.trim() });
-    return { data: this.present(principal, test) };
+    if (!order) throw notFound();
+    return order;
   }
 
   private async detail(principal: AuthenticatedPrincipal, id: string) {
-    return { data: this.present(principal, await this.readable(principal, { id })) };
+    return { data: this.present(principal, await this.readable(principal, id)) };
+  }
+
+  /** Finds the order a visit's QR code leads to. Changes nothing and grants nothing. */
+  async scan(principal: AuthenticatedPrincipal, code: string) {
+    const scope = this.scope(principal);
+    const visit = await this.prisma.visit.findUnique({
+      where: { qrHash: qrHash(code.trim()) },
+      select: { appointmentId: true },
+    });
+    const appointment = visit
+      ? await this.prisma.appointment.findFirst({
+          where: { id: visit.appointmentId, ...scope },
+          select: { id: true },
+        })
+      : null;
+    if (!appointment) throw new NotFoundAppError('Mã QR không đúng.');
+    const orders = await this.prisma.labOrder.findMany({
+      where: { appointmentId: appointment.id },
+      select: { id: true, status: true },
+      orderBy: { orderedAt: 'asc' },
+    });
+    if (!orders.length) {
+      throw new ConflictAppError(
+        'INVALID_STATE_TRANSITION',
+        'Lượt khám này chưa có chỉ định xét nghiệm.',
+      );
+    }
+    const open = orders.find((order) => order.status !== 'completed');
+    return this.detail(principal, (open ?? orders[orders.length - 1]).id);
   }
 
   // ---- Changing -------------------------------------------------------------------------
 
   /**
-   * One change to one test. The visit's row is held first, so two people acting on tests
-   * of the same visit queue up and the second sees what the first did.
+   * One change to one order. The visit's row is held first, so two people acting on the
+   * same visit queue up and the second sees what the first did.
    */
   private async change(
     principal: AuthenticatedPrincipal,
     id: string,
     version: number,
-    action: LabAction,
-    context: { requestId?: string; ip?: string },
-    run: (tx: Prisma.TransactionClient, test: LabTest, appointment: Appointment) => Promise<void>,
+    action: string,
+    ctx: Context,
+    run: (tx: Prisma.TransactionClient, order: LabOrder, appointment: Appointment) => Promise<void>,
   ) {
-    const found = await this.readable(principal, { id });
+    const found = await this.readable(principal, id);
     if (!this.canWrite(principal, found.organizationId)) {
       throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không được thay đổi dữ liệu xét nghiệm.');
     }
@@ -277,22 +218,22 @@ export class LabService {
       });
       await lockVisit(tx, appointment.id);
       await ensureVisit(tx, appointment);
-      const test = await tx.labTest.findUniqueOrThrow({ where: { id } });
-      if (test.version !== version) throw staleTest();
-      await run(tx, test, appointment);
+      const order = await tx.labOrder.findUniqueOrThrow({ where: { id } });
+      if (order.version !== version) throw staleOrder();
+      await run(tx, order, appointment);
       await syncVisit(tx, appointment.id, this.by(principal));
       await this.audit.write(
         {
           actorId: principal.userId,
           action: `lab.${action}`,
-          resourceType: 'lab_test',
+          resourceType: 'lab_order',
           resourceId: id,
           patientId: appointment.patientId,
           organizationId: appointment.organizationId,
           clinicLocationId: appointment.clinicLocationId,
           result: 'success',
-          requestId: context.requestId ?? null,
-          ip: context.ip ?? null,
+          requestId: ctx.requestId ?? null,
+          ip: ctx.ip ?? null,
         },
         tx,
       );
@@ -300,37 +241,26 @@ export class LabService {
     return this.detail(principal, id);
   }
 
-  collect(principal: AuthenticatedPrincipal, id: string, version: number, ctx: Context) {
-    return this.change(principal, id, version, 'collect', ctx, (tx, test) =>
-      collectTest(tx, test, this.by(principal)),
+  act(principal: AuthenticatedPrincipal, id: string, dto: LabOrderActionRequest, ctx: Context) {
+    const by = this.by(principal);
+    return this.change(
+      principal,
+      id,
+      dto.version,
+      dto.action,
+      ctx,
+      async (tx, order, appointment) => {
+        switch (dto.action) {
+          case 'receive':
+            return await receiveOrder(tx, order, by);
+          case 'start_processing':
+            return await startOrder(tx, order, by);
+          case 'return_results':
+            if (!dto.results?.length) throw invalid('results', 'Cần nhập kết quả.');
+            return await completeOrder(tx, order, appointment, dto.results, by);
+        }
+      },
     );
-  }
-
-  reject(principal: AuthenticatedPrincipal, id: string, dto: RejectLabTestRequest, ctx: Context) {
-    const reason = dto.reason.trim();
-    if (!reason) throw invalid('reason', 'Cần nhập lý do.');
-    return this.change(principal, id, dto.version, 'reject', ctx, (tx, test, appointment) =>
-      rejectTest(tx, test, appointment, reason, this.by(principal)),
-    );
-  }
-
-  record(principal: AuthenticatedPrincipal, id: string, dto: LabResultRequest, ctx: Context) {
-    return this.change(principal, id, dto.version, 'record_result', ctx, (tx, test, appointment) =>
-      recordResult(tx, test, appointment, this.input(dto), this.by(principal)),
-    );
-  }
-
-  amend(principal: AuthenticatedPrincipal, id: string, dto: AmendLabResultRequest, ctx: Context) {
-    const reason = dto.reason.trim();
-    if (!reason) throw invalid('reason', 'Cần nhập lý do sửa kết quả.');
-    return this.change(principal, id, dto.version, 'amend_result', ctx, (tx, test, appointment) =>
-      amendResult(tx, test, appointment, this.input(dto), reason, this.by(principal)),
-    );
-  }
-
-  private input(dto: LabResultRequest): ResultInput {
-    const { value, unit, referenceRange, flag, note, attachmentIds } = dto;
-    return { value, unit, referenceRange, flag, note, attachmentIds };
   }
 
   // ---- Files ----------------------------------------------------------------------------
@@ -340,9 +270,15 @@ export class LabService {
     id: string,
     file: { buffer: Buffer; originalname?: string } | undefined,
   ) {
-    const test = await this.readable(principal, { id });
-    if (!this.canWrite(principal, test.organizationId)) {
+    const found = await this.readable(principal, id);
+    if (!this.canWrite(principal, found.organizationId)) {
       throw new ForbiddenAppError('AUTH_FORBIDDEN', 'Bạn không được tải tệp lên.');
+    }
+    if (found.status !== 'processing') {
+      throw new ConflictAppError(
+        'INVALID_STATE_TRANSITION',
+        'Chỉ tải tệp lên khi phiếu đang xử lý.',
+      );
     }
     if (!file?.buffer?.length) throw invalid('file', 'Cần chọn một tệp.');
     if (file.buffer.length > MAX_FILE_BYTES) throw invalid('file', 'Tệp tối đa 10 MB.');
@@ -355,28 +291,35 @@ export class LabService {
     const ext = doc ? doc.ext : 'webp';
     const storageKey = `lab/${randomUUID()}.${ext}`;
     await this.storage.putObject(storageKey, mime, bytes);
-    const saved = await this.prisma.labAttachment.create({
-      data: {
-        labTestId: id,
-        fileName: documentName(file.originalname, ext),
-        mime,
-        storageKey,
-        uploadedBy: principal.userId,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await lockVisit(tx, found.appointmentId);
+      const order = await tx.labOrder.findUniqueOrThrow({ where: { id } });
+      if (order.status !== 'processing') {
+        throw new ConflictAppError(
+          'INVALID_STATE_TRANSITION',
+          'Chỉ tải tệp lên khi phiếu đang xử lý.',
+        );
+      }
+      const count = await tx.labAttachment.count({ where: { labOrderId: id } });
+      if (count >= MAX_FILES) throw invalid('file', `Mỗi phiếu chỉ có tối đa ${MAX_FILES} tệp.`);
+      await tx.labAttachment.create({
+        data: {
+          labOrderId: id,
+          fileName: documentName(file.originalname, ext),
+          mime,
+          storageKey,
+          uploadedBy: principal.userId,
+        },
+      });
+      await updateOrder(tx, order, {});
     });
-    return {
-      data: {
-        id: saved.id,
-        fileName: saved.fileName,
-        url: `/api/v1/lab/tests/${id}/attachments/${saved.id}`,
-      },
-    };
+    return this.detail(principal, id);
   }
 
   async readAttachment(principal: AuthenticatedPrincipal, id: string, attachmentId: string) {
-    await this.readable(principal, { id });
+    await this.readable(principal, id);
     const file = await this.prisma.labAttachment.findFirst({
-      where: { id: attachmentId, labTestId: id },
+      where: { id: attachmentId, labOrderId: id },
     });
     if (!file) throw new NotFoundAppError('Không tìm thấy tệp.');
     return {
@@ -385,37 +328,4 @@ export class LabService {
       fileName: file.fileName,
     };
   }
-
-  /** Files that no result names after a day were never used. */
-  @Cron(CronExpression.EVERY_HOUR)
-  async removeUnusedFiles(now = new Date()): Promise<number> {
-    const old = await this.prisma.labAttachment.findMany({
-      where: { uploadedAt: { lt: new Date(now.getTime() - UNUSED_FILE_HOURS * 3_600_000) } },
-      orderBy: { uploadedAt: 'asc' },
-      take: 500,
-    });
-    if (!old.length) return 0;
-    const results = await this.prisma.labResult.findMany({
-      where: { attachmentIds: { hasSome: old.map((file) => file.id) } },
-      select: { attachmentIds: true },
-    });
-    const used = new Set(results.flatMap((r) => r.attachmentIds));
-    let removed = 0;
-    for (const file of old.filter((f) => !used.has(f.id))) {
-      try {
-        await this.storage.deleteObject(file.storageKey);
-        await this.prisma.labAttachment.deleteMany({ where: { id: file.id } });
-        removed += 1;
-      } catch (error) {
-        // The row stays, so the next run tries again.
-        this.logger.error(`Could not remove lab file ${file.id}: ${(error as Error).name}`);
-      }
-    }
-    return removed;
-  }
-}
-
-interface Context {
-  requestId?: string;
-  ip?: string;
 }

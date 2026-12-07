@@ -1018,6 +1018,7 @@ model Appointment {
   visit            Visit?
   visitAttachments VisitAttachment[]
   labTests         LabTest[]
+  labOrders        LabOrder[]
 
   @@index([organizationId, clinicLocationId])
   @@index([doctorId, startAt])
@@ -3157,12 +3158,41 @@ model VisitAttachment {
   @@map("visit_attachments")
 }
 
+/// One order from the doctor (one `request_tests`): the tests of that order move through the lab together.
+model LabOrder {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appointmentId  String    @map("appointment_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  /// pending, received, processing or completed.
+  status         String
+  /// The doctor's note for the lab.
+  note           String?
+  orderedAt      DateTime  @default(now()) @map("ordered_at") @db.Timestamptz
+  receivedAt     DateTime? @map("received_at") @db.Timestamptz
+  receivedBy     String?   @map("received_by")
+  processingAt   DateTime? @map("processing_at") @db.Timestamptz
+  processingBy   String?   @map("processing_by")
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz
+  completedBy    String?   @map("completed_by")
+  version        Int       @default(1)
+
+  appointment Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  tests       LabTest[]
+  attachments LabAttachment[]
+
+  @@index([appointmentId])
+  @@index([organizationId, status])
+  @@index([organizationId, completedAt])
+  @@map("lab_orders")
+}
+
 /// One ordered lab test. Each has its own status; the visit's status follows from all of them.
 model LabTest {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// Keeps the order the doctor listed the tests in.
   seq            Int       @default(autoincrement())
   appointmentId  String    @map("appointment_id") @db.Uuid
+  labOrderId     String?   @map("lab_order_id") @db.Uuid
   organizationId String    @map("organization_id") @db.Uuid
   name           String
   /// awaiting_sample, awaiting_result or resulted. A rejected sample returns to awaiting_sample
@@ -3182,11 +3212,13 @@ model LabTest {
   version        Int       @default(1)
 
   appointment Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  labOrder    LabOrder?       @relation(fields: [labOrderId], references: [id], onDelete: Cascade)
   results     LabResult[]
   rejections  LabRejection[]
   attachments LabAttachment[]
 
   @@index([appointmentId])
+  @@index([labOrderId])
   @@index([organizationId, status])
   @@map("lab_tests")
 }
@@ -3232,19 +3264,22 @@ model LabRejection {
   @@map("lab_rejections")
 }
 
-/// A file for a result. Not yet named by any result, it is removed after 24 hours.
+/// A file of the lab's result sheet. Files made before orders existed hang on a test, new ones on an order.
 model LabAttachment {
   id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  labTestId  String   @map("lab_test_id") @db.Uuid
+  labTestId  String?  @map("lab_test_id") @db.Uuid
+  labOrderId String?  @map("lab_order_id") @db.Uuid
   fileName   String   @map("file_name")
   mime       String
   storageKey String   @map("storage_key")
   uploadedBy String   @map("uploaded_by") @db.Uuid
   uploadedAt DateTime @default(now()) @map("uploaded_at") @db.Timestamptz
 
-  labTest LabTest @relation(fields: [labTestId], references: [id], onDelete: Cascade)
+  labTest  LabTest?  @relation(fields: [labTestId], references: [id], onDelete: Cascade)
+  labOrder LabOrder? @relation(fields: [labOrderId], references: [id], onDelete: Cascade)
 
   @@index([labTestId])
+  @@index([labOrderId])
   @@index([uploadedAt])
   @@map("lab_attachments")
 }

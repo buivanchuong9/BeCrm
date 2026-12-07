@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -11,52 +12,44 @@ import {
   Matches,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
-import { LAB_FLAGS, LAB_LIST_STATUSES, LabFlag } from './lab-rules';
+import { LAB_ORDER_ACTIONS, LabOrderAction } from './lab-rules';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export class ListLabTestsQuery {
-  @ApiPropertyOptional({ enum: LAB_LIST_STATUSES })
-  @IsOptional()
-  @IsIn(LAB_LIST_STATUSES)
-  status?: (typeof LAB_LIST_STATUSES)[number];
-
-  @ApiPropertyOptional({ example: '2026-12-07', description: 'Bắt buộc với resulted và rejected' })
+export class ListLabOrdersQuery {
+  @ApiPropertyOptional({
+    example: '2026-12-07',
+    description: 'Ngày của các phiếu đã trả kết quả; mặc định hôm nay.',
+  })
   @IsOptional()
   @Matches(DAY)
   date?: string;
-
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) search?: string;
 }
 
-export class LabSummaryQuery {
-  @ApiPropertyOptional({ example: '2026-12-07' }) @IsOptional() @Matches(DAY) date?: string;
+export class LabOrderScanRequest {
+  @ApiProperty({ description: 'Nội dung QR của phiếu khám.' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  code!: string;
 }
 
-export class LabVersionRequest {
+export class LabResultItem {
+  @ApiProperty() @IsUUID() testId!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) result!: string;
+}
+
+export class LabOrderActionRequest {
+  @ApiProperty({ enum: LAB_ORDER_ACTIONS }) @IsIn(LAB_ORDER_ACTIONS) action!: LabOrderAction;
   @ApiProperty() @IsInt() @Min(1) version!: number;
-}
 
-export class RejectLabTestRequest extends LabVersionRequest {
-  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
-}
-
-export class LabResultRequest extends LabVersionRequest {
-  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) value!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) unit?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) referenceRange?: string;
-  @ApiPropertyOptional({ enum: LAB_FLAGS }) @IsOptional() @IsIn(LAB_FLAGS) flag?: LabFlag;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) note?: string;
-
-  @ApiPropertyOptional({ type: [String] })
+  @ApiPropertyOptional({ type: [LabResultItem], description: 'Bắt buộc với return_results.' })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(5)
-  @IsUUID('all', { each: true })
-  attachmentIds?: string[];
-}
-
-export class AmendLabResultRequest extends LabResultRequest {
-  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => LabResultItem)
+  results?: LabResultItem[];
 }

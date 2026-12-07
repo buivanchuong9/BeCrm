@@ -23,14 +23,7 @@ import { CurrentUser } from '../../core/security/current-user.decorator';
 import { Portal } from '../../core/security/portal.decorator';
 import { attachmentHeader } from '../chat/chat-document';
 import { MAX_CHAT_IMAGE_BYTES } from '../chat/chat-image';
-import {
-  AmendLabResultRequest,
-  LabResultRequest,
-  LabSummaryQuery,
-  LabVersionRequest,
-  ListLabTestsQuery,
-  RejectLabTestRequest,
-} from './lab.dto';
+import { LabOrderActionRequest, LabOrderScanRequest, ListLabOrdersQuery } from './lab.dto';
 import { LabService } from './lab.service';
 
 type Principal = AuthenticatedPrincipal;
@@ -48,78 +41,36 @@ const context = (req: Request) => ({
 export class LabController {
   constructor(private readonly lab: LabService) {}
 
-  @Get('tests')
-  @ApiOperation({ summary: `${tag}Danh sách xét nghiệm theo trạng thái` })
-  list(@CurrentUser() principal: Principal, @Query() query: ListLabTestsQuery) {
+  @Get('orders')
+  @ApiOperation({ summary: `${tag}Phiếu chưa xong và phiếu đã trả kết quả trong ngày` })
+  list(@CurrentUser() principal: Principal, @Query() query: ListLabOrdersQuery) {
     return this.lab.list(principal, query);
   }
 
-  @Get('summary')
-  @ApiOperation({ summary: `${tag}Số liệu tổng quan` })
-  summary(@CurrentUser() principal: Principal, @Query() query: LabSummaryQuery) {
-    return this.lab.summary(principal, query.date);
+  @Post('order-scans')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: `${tag}Quét QR phiếu khám để mở phiếu xét nghiệm` })
+  scan(@CurrentUser() principal: Principal, @Body() dto: LabOrderScanRequest) {
+    return this.lab.scan(principal, dto.code);
   }
 
-  @Get('tests/by-sample/:sampleCode')
-  @ApiOperation({ summary: `${tag}Tìm xét nghiệm theo mã mẫu` })
-  bySample(@CurrentUser() principal: Principal, @Param('sampleCode') sampleCode: string) {
-    return this.lab.bySample(principal, sampleCode);
-  }
-
-  @Post('tests/:id/collect')
+  @Post('orders/:id/actions')
   @HttpCode(HttpStatus.OK)
   @RequireIdempotencyKey({ clinical: true })
-  @ApiOperation({ summary: `${tag}Lấy mẫu` })
-  collect(
+  @ApiOperation({ summary: `${tag}Tiếp nhận, xử lý, trả kết quả` })
+  act(
     @CurrentUser() principal: Principal,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LabVersionRequest,
+    @Body() dto: LabOrderActionRequest,
     @Req() req: Request,
   ) {
-    return this.lab.collect(principal, id, dto.version, context(req));
+    return this.lab.act(principal, id, dto, context(req));
   }
 
-  @Post('tests/:id/reject')
-  @HttpCode(HttpStatus.OK)
-  @RequireIdempotencyKey({ clinical: true })
-  @ApiOperation({ summary: `${tag}Báo mẫu hỏng` })
-  reject(
-    @CurrentUser() principal: Principal,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RejectLabTestRequest,
-    @Req() req: Request,
-  ) {
-    return this.lab.reject(principal, id, dto, context(req));
-  }
-
-  @Post('tests/:id/result')
-  @HttpCode(HttpStatus.OK)
-  @RequireIdempotencyKey({ clinical: true })
-  @ApiOperation({ summary: `${tag}Nhập kết quả và gửi bác sĩ` })
-  record(
-    @CurrentUser() principal: Principal,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LabResultRequest,
-    @Req() req: Request,
-  ) {
-    return this.lab.record(principal, id, dto, context(req));
-  }
-
-  @Post('tests/:id/result/amendments')
-  @HttpCode(HttpStatus.OK)
-  @RequireIdempotencyKey({ clinical: true })
-  @ApiOperation({ summary: `${tag}Sửa kết quả đã gửi, giữ nguyên bản cũ` })
-  amend(
-    @CurrentUser() principal: Principal,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AmendLabResultRequest,
-    @Req() req: Request,
-  ) {
-    return this.lab.amend(principal, id, dto, context(req));
-  }
-
-  @Post('tests/:id/attachments')
-  @ApiOperation({ summary: `${tag}Tải tệp đính kèm kết quả (PDF, JPG, PNG, tối đa 10 MB)` })
+  @Post('orders/:id/attachments')
+  @ApiOperation({
+    summary: `${tag}Tải phiếu kết quả lên (PDF, JPG, PNG, tối đa 10 MB, 5 tệp mỗi phiếu)`,
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -141,7 +92,7 @@ export class LabController {
     return this.lab.addAttachment(principal, id, file);
   }
 
-  @Get('tests/:id/attachments/:attachmentId')
+  @Get('orders/:id/attachments/:attachmentId')
   @ApiOperation({ summary: `${tag}Tải một tệp đính kèm` })
   async download(
     @CurrentUser() principal: Principal,

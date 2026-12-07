@@ -2,7 +2,7 @@
  * Changes to lab tests, shared by the lab API and the older visit actions so that both
  * give the same result. Plain functions over a transaction, like visit-flow.
  */
-import { Appointment, LabTest, Prisma } from '@prisma/client';
+import { Appointment, LabOrder, LabTest, Prisma } from '@prisma/client';
 import { ConflictAppError, ValidationAppError } from '../../core/errors/app-error';
 import {
   effectiveStatus,
@@ -11,7 +11,13 @@ import {
   reopenTicket,
   VisitStatus,
 } from '../visits/visit-flow';
-import { LabFlag, LabStatus, visitStatusAfterLabChange } from './lab-rules';
+import {
+  LabFlag,
+  LabOrderStatus,
+  LabStatus,
+  orderStatusFromTests,
+  visitStatusAfterLabChange,
+} from './lab-rules';
 
 type Tx = Prisma.TransactionClient;
 
@@ -142,11 +148,25 @@ async function nursesOf(tx: Tx, patientId: string): Promise<Recipient[]> {
 
 // ---- Tests -------------------------------------------------------------------------------
 
-/** The doctor orders tests: one row each, waiting for a sample. */
-export async function orderTests(tx: Tx, appointment: Appointment, names: string[]) {
+/** The doctor orders tests: one order holding one row per test, waiting for a sample. */
+export async function orderTests(
+  tx: Tx,
+  appointment: Appointment,
+  names: string[],
+  note?: string | null,
+) {
+  const order = await tx.labOrder.create({
+    data: {
+      appointmentId: appointment.id,
+      organizationId: appointment.organizationId,
+      status: 'pending',
+      note: note?.trim() || null,
+    },
+  });
   await tx.labTest.createMany({
     data: names.map((name) => ({
       appointmentId: appointment.id,
+      labOrderId: order.id,
       organizationId: appointment.organizationId,
       name,
       status: 'awaiting_sample',
@@ -156,9 +176,134 @@ export async function orderTests(tx: Tx, appointment: Appointment, names: string
     tx,
     'lab.ordered',
     await labTechniciansOf(tx, appointment.organizationId),
-    `Có ${names.length} xét nghiệm mới chờ lấy mẫu.`,
+    `Có phiếu xét nghiệm mới (${names.length} xét nghiệm) chờ tiếp nhận.`,
     appointment.patientId,
   );
+  return order;
+}
+
+/** Saves a change to an order, refusing it when someone else changed the order first. */
+export async function updateOrder(
+  tx: Tx,
+  order: LabOrder,
+  data: Prisma.LabOrderUncheckedUpdateManyInput,
+) {
+  const { count } = await tx.labOrder.updateMany({
+    where: { id: order.id, version: order.version },
+    data: { ...data, version: { increment: 1 } },
+  });
+  if (!count) throw staleOrder();
+}
+
+export const staleOrder = () =>
+  new ConflictAppError(
+    'OPTIMISTIC_LOCK_FAILED',
+    'Phiếu xét nghiệm vừa được người khác cập nhật. Vui lòng tải lại và thử lại.',
+  );
+
+export const wrongOrderState = () =>
+  new ConflictAppError(
+    'INVALID_STATE_TRANSITION',
+    'Phiếu xét nghiệm không còn ở trạng thái cho phép thao tác này.',
+  );
+
+/** The lab takes the samples of an order. */
+export async function receiveOrder(tx: Tx, order: LabOrder, by: By) {
+  if (order.status !== 'pending') throw wrongOrderState();
+  const tests = await tx.labTest.findMany({
+    where: { labOrderId: order.id, status: 'awaiting_sample' },
+    orderBy: { seq: 'asc' },
+  });
+  for (const test of tests) await collectTest(tx, test, by);
+  await updateOrder(tx, order, { status: 'received', receivedAt: new Date(), receivedBy: by.name });
+}
+
+export async function startOrder(tx: Tx, order: LabOrder, by: By) {
+  if (order.status !== 'received') throw wrongOrderState();
+  await updateOrder(tx, order, {
+    status: 'processing',
+    processingAt: new Date(),
+    processingBy: by.name,
+  });
+}
+
+/** One result for every test of the order, then the order is done and the doctor is told. */
+export async function completeOrder(
+  tx: Tx,
+  order: LabOrder,
+  appointment: Appointment,
+  results: Array<{ testId: string; result: string }>,
+  by: By,
+) {
+  if (order.status !== 'processing') throw wrongOrderState();
+  const tests = await tx.labTest.findMany({ where: { labOrderId: order.id } });
+  const given = new Map(results.map((r) => [r.testId, r.result.trim()]));
+  if (
+    given.size !== results.length ||
+    given.size !== tests.length ||
+    !tests.every((test) => given.get(test.id))
+  ) {
+    throw invalid(
+      'results',
+      'Cần nhập kết quả cho mọi xét nghiệm của phiếu, mỗi xét nghiệm một lần.',
+    );
+  }
+  for (const test of tests) {
+    await recordResult(tx, test, appointment, { value: given.get(test.id)! }, by);
+  }
+  // The result sheets go to the doctor's visit.
+  const files = await tx.labAttachment.findMany({
+    where: { labOrderId: order.id },
+    orderBy: { uploadedAt: 'asc' },
+  });
+  if (files.length) {
+    await tx.visitAttachment.createMany({
+      data: files.map((file) => ({
+        appointmentId: appointment.id,
+        kind: 'lab_result',
+        fileName: file.fileName,
+        mime: file.mime,
+        storageKey: file.storageKey,
+        uploadedBy: file.uploadedBy,
+      })),
+    });
+  }
+  await updateOrder(tx, order, {
+    status: 'completed',
+    completedAt: new Date(),
+    completedBy: by.name,
+  });
+  await tell(
+    tx,
+    'lab.completed',
+    doctorOf(appointment),
+    'Phòng xét nghiệm đã trả kết quả.',
+    appointment.patientId,
+  );
+}
+
+/** Keeps the orders of a visit in line with their tests after a change made to the tests. */
+export async function syncOrders(tx: Tx, appointmentId: string, by: By) {
+  const orders = await tx.labOrder.findMany({
+    where: { appointmentId },
+    include: { tests: { select: { status: true } } },
+  });
+  for (const order of orders) {
+    const next = orderStatusFromTests(
+      order.status as LabOrderStatus,
+      order.tests.map((test) => test.status as LabStatus),
+    );
+    if (next === order.status) continue;
+    const now = new Date();
+    await updateOrder(tx, order, {
+      status: next,
+      ...(next === 'pending'
+        ? { receivedAt: null, receivedBy: null, processingAt: null, processingBy: null }
+        : {}),
+      ...(next === 'received' ? { receivedAt: now, receivedBy: by.name } : {}),
+      ...(next === 'completed' ? { completedAt: now, completedBy: by.name } : {}),
+    });
+  }
 }
 
 /** Saves a change to a test, refusing it when someone else changed the test first. */
@@ -233,7 +378,7 @@ async function checkFiles(tx: Tx, test: LabTest, ids: string[] = []) {
   return unique;
 }
 
-const invalid = (field: string, message: string) =>
+export const invalid = (field: string, message: string) =>
   new ValidationAppError([{ field, code: 'VALIDATION_ERROR', message }], message);
 
 const blank = (text: string | null | undefined) => text?.trim() || null;
@@ -293,48 +438,11 @@ export async function recordResult(
 }
 
 /**
- * A result already sent is not changed: the new version becomes the current one and the
- * old stays. A signed visit gets a line in its addenda so that the signer knows.
- */
-export async function amendResult(
-  tx: Tx,
-  test: LabTest,
-  appointment: Appointment,
-  input: ResultInput,
-  reason: string,
-  by: By,
-) {
-  requireStatus(test, 'resulted');
-  await writeResult(tx, test, input, by, reason);
-  await tell(
-    tx,
-    input.flag === 'critical' ? 'lab.critical_result' : 'lab.amended',
-    doctorOf(appointment),
-    `Kết quả xét nghiệm "${test.name}" đã được sửa: ${reason}`,
-    appointment.patientId,
-  );
-  const visit = await ensureVisit(tx, appointment);
-  const status = effectiveStatus(appointment.status, visit.status);
-  if (status === 'awaiting_pharmacy' || status === 'closed') {
-    const data = visit.data as { addenda?: Array<{ text: string; by: string; at: string }> };
-    const addendum = {
-      text: `Kết quả xét nghiệm "${test.name}" đã được sửa: ${reason}`,
-      by: by.name,
-      at: new Date().toISOString(),
-    };
-    await moveVisit(tx, appointment, visit, status, {
-      actorId: by.id,
-      actorName: by.name,
-      data: { addenda: [...(data.addenda ?? []), addendum] },
-    });
-  }
-}
-
-/**
  * Brings the visit in line with its tests after any change to them. Once every result is
  * in, the visit goes back to the doctor, who is told and the patient rejoins the queue.
  */
 export async function syncVisit(tx: Tx, appointmentId: string, by: By): Promise<VisitStatus> {
+  await syncOrders(tx, appointmentId, by);
   const appointment = await tx.appointment.findUniqueOrThrow({ where: { id: appointmentId } });
   const visit = await ensureVisit(tx, appointment);
   const current = effectiveStatus(appointment.status, visit.status);

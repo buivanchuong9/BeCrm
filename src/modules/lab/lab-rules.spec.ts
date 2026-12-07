@@ -1,4 +1,4 @@
-import { labActions, visitStatusAfterLabChange } from './lab-rules';
+import { labOrderActions, orderStatusFromTests, visitStatusAfterLabChange } from './lab-rules';
 
 describe('visit status after a lab change', () => {
   it('waits for the last sample before moving on', () => {
@@ -31,14 +31,22 @@ describe('visit status after a lab change', () => {
   });
 });
 
-describe('lab actions', () => {
-  it('follow the test status', () => {
-    expect(labActions('awaiting_sample', true)).toEqual(['collect']);
-    expect(labActions('awaiting_result', true)).toEqual(['record_result', 'reject']);
-    expect(labActions('resulted', true)).toEqual(['amend_result']);
+describe('lab order', () => {
+  it('offers one step per status, and none to a reader', () => {
+    expect(labOrderActions('pending', true)).toEqual(['receive']);
+    expect(labOrderActions('received', true)).toEqual(['start_processing']);
+    expect(labOrderActions('processing', true)).toEqual(['return_results']);
+    expect(labOrderActions('completed', true)).toEqual([]);
+    expect(labOrderActions('pending', false)).toEqual([]);
   });
 
-  it('are empty for someone who may only read', () => {
-    expect(labActions('awaiting_result', false)).toEqual([]);
+  it('follows its tests when they change through the visit', () => {
+    expect(orderStatusFromTests('pending', ['awaiting_result'])).toBe('received');
+    expect(orderStatusFromTests('processing', ['awaiting_result'])).toBe('processing');
+    expect(orderStatusFromTests('processing', ['awaiting_sample', 'awaiting_result'])).toBe(
+      'pending',
+    );
+    expect(orderStatusFromTests('received', ['resulted', 'resulted'])).toBe('completed');
+    expect(orderStatusFromTests('completed', ['awaiting_sample'])).toBe('completed');
   });
 });
