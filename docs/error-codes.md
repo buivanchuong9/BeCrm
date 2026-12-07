@@ -95,6 +95,7 @@
 | `ENCOUNTER_NOT_FOUND` | Không tìm thấy lượt khám. | `NOT_FOUND_STATE` |
 | `LESION_NOT_FOUND` | Không tìm thấy tổn thương. | `NOT_FOUND_STATE` |
 | `LOCAL_STORAGE_DISABLED` | Dịch vụ phục vụ tệp cục bộ đang tắt. | `CONTACT_SUPPORT` |
+| `MEASUREMENT_NOT_FOUND` | Không tìm thấy số đo tổn thương. | `NOT_FOUND_STATE` |
 | `MEDICAL_RECORD_NOT_FOUND` | Không tìm thấy bệnh án. | `NOT_FOUND_STATE` |
 | `ORGANIZATION_NOT_FOUND` | Không tìm thấy tổ chức. | `NOT_FOUND_STATE` |
 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | `NOT_FOUND_STATE` |
@@ -155,7 +156,11 @@
 | `INVALID_OBSERVATION_STATE` | Lần theo dõi ở trạng thái hiện tại không thể thực hiện thao tác này. | `STATE_NOTICE` |
 | `INVALID_STATE_TRANSITION` | Trạng thái hiện tại không cho phép thực hiện thao tác này. | `STATE_NOTICE` |
 | `INVITATION_TOKEN_INVALID` | Lời mời không hợp lệ hoặc đã hết hạn. | `SHOW_MESSAGE` |
+| `LESION_HAS_CLINICAL_RECORDS` | Tổn thương đã có ảnh hoặc lịch sử trong hồ sơ bệnh án nên không thể xoá. | `STATE_NOTICE` |
 | `LESION_IMAGE_ALREADY_ATTACHED` | Ảnh đã được gắn vào một lần theo dõi khác. | `STATE_NOTICE` |
+| `MEASUREMENT_ALREADY_CONFIRMED` | Số đo này đã được bác sĩ xác nhận. | `STATE_NOTICE` |
+| `MEASUREMENT_OBSERVATION_REJECTED` | Lần khám đã bị từ chối nên không đo được. | `STATE_NOTICE` |
+| `MEASUREMENT_REVISION_CONFLICT` | Lần khám này vừa có số đo mới, hãy tải lại. | `STATE_NOTICE` |
 | `MEDICAL_RECORD_ALREADY_SIGNED` | Bệnh án đã được ký nên không thể thay đổi. | `STATE_NOTICE` |
 | `MEDICAL_RECORD_COMPLETION_REQUIRED` | Bệnh án còn thiếu nội dung bắt buộc trước khi ký. | `STATE_NOTICE` |
 | `MFA_ALREADY_ENABLED` | Tài khoản đã bật xác thực hai bước. | `SHOW_MESSAGE` |

@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 357 endpoint, 24 module.
+Tổng: 363 endpoint, 24 module.
 
 ## Module `ai-assessment`
 
@@ -1925,6 +1925,123 @@ Tổng: 357 endpoint, 24 module.
 | 500 | `LOCAL_STORAGE_FILE_ID_REQUIRED` | Thiếu mã tệp để tạo liên kết tải xuống cục bộ. | service |
 | 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
 
+### `POST /measurements/:measurementId/confirm` _(LesionMeasurementController_confirm)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `measurementId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `MEASUREMENT_NOT_FOUND` | Không tìm thấy số đo tổn thương. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 409 | `MEASUREMENT_ALREADY_CONFIRMED` | Số đo này đã được bác sĩ xác nhận. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /observations/:observationId/measurements` _(LesionMeasurementController_create)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `observationId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `mask`: Cần mask định dạng PNG, tối đa 5 MB.; `sourceAssetId`: Phải là mã định danh (UUID) hợp lệ.; `segmentationMethod`: Giá trị phải là một trong: ….; `maskEdited`: Phải là true hoặc false. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy lần theo dõi tổn thương. | service |
+| 409 | `MEASUREMENT_OBSERVATION_REJECTED` | Lần khám đã bị từ chối nên không đo được. | service |
+| 409 | `MEASUREMENT_REVISION_CONFLICT` | Lần khám này vừa có số đo mới, hãy tải lại. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 422 | `LESION_IMAGE_REJECTED` | Ảnh hoặc gợi ý phân đoạn không dùng được. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `LESION_AI_UNAVAILABLE` | Dịch vụ phân tích ảnh tạm thời không khả dụng. | service |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `GET /measurements/:measurementId/mask` _(LesionMeasurementController_mask)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `measurementId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `MEASUREMENT_NOT_FOUND` | Không tìm thấy số đo tổn thương. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `POST /observations/:observationId/measurement-previews` _(LesionMeasurementController_preview)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `observationId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: sourceAssetId — Phải là mã định danh (UUID) hợp lệ. — `mask`: Cần mask định dạng PNG, tối đa 5 MB.; `sourceAssetId`: Phải là mã định danh (UUID) hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy lần theo dõi tổn thương. | service |
+| 409 | `MEASUREMENT_OBSERVATION_REJECTED` | Lần khám đã bị từ chối nên không đo được. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 422 | `LESION_IMAGE_REJECTED` | Ảnh hoặc gợi ý phân đoạn không dùng được. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `LESION_AI_UNAVAILABLE` | Dịch vụ phân tích ảnh tạm thời không khả dụng. | service |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `POST /observations/:observationId/measurement-segmentations` _(LesionMeasurementController_segment)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `observationId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: sourceAssetId — Phải là mã định danh (UUID) hợp lệ. — `sourceAssetId`: Phải là mã định danh (UUID) hợp lệ.; `points`: Danh sách chỉ được có tối đa 32 phần tử.; `box`: Danh sách phải có ít nhất 4 phần tử. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy lần theo dõi tổn thương. | service |
+| 409 | `MEASUREMENT_OBSERVATION_REJECTED` | Lần khám đã bị từ chối nên không đo được. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 422 | `LESION_IMAGE_REJECTED` | Ảnh hoặc gợi ý phân đoạn không dùng được. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `LESION_AI_UNAVAILABLE` | Dịch vụ phân tích ảnh tạm thời không khả dụng. | service |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `GET /lesions/:lesionId/measurements` _(LesionMeasurementController_series)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `lesionId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: baselineObservationId — Phải là mã định danh (UUID) hợp lệ. — `baselineObservationId`: Phải là mã định danh (UUID) hợp lệ. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `LESION_NOT_FOUND` | Không tìm thấy tổn thương. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
 ### `POST /observations/:observationId/submit` _(LesionObservationsController_submit)_
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
@@ -2150,6 +2267,7 @@ Tổng: 357 endpoint, 24 module.
 | 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
 | 404 | `LESION_NOT_FOUND` | Không tìm thấy tổn thương. | service |
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 409 | `LESION_HAS_CLINICAL_RECORDS` | Tổn thương đã có ảnh hoặc lịch sử trong hồ sơ bệnh án nên không thể xoá. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
@@ -2257,7 +2375,7 @@ Tổng: 357 endpoint, 24 module.
 
 | HTTP | Mã lỗi | Thông điệp / field | Nguồn |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: points — Độ dài tối đa là 4000 ký tự. — `points`: Độ dài tối đa là 4000 ký tự. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: points — Độ dài tối đa là 4000 ký tự. — `points`: Độ dài tối đa là 4000 ký tự.; `box`: Độ dài tối đa là 200 ký tự. | service |
 | 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
 | 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |

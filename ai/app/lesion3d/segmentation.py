@@ -8,13 +8,18 @@ import numpy as np
 from . import models
 from .image_io import LesionImageError, fit_long_side
 
-SEGMENTATION_VERSION = "lesion3d-segment/1.1.0"
+SEGMENTATION_VERSION = "lesion3d-segment/1.2.0"
 # Masks are proposed and edited at this size; plenty for a lesion boundary.
 MASK_LONG_SIDE = 1536
 MAX_POINTS = 32
 # Automatic proposals outside these limits are discarded instead of shown.
 AUTO_MIN_SCORE = 0.5
 AUTO_MAX_FRACTION = 0.45
+# Observed on real photos: diffuse or faint patches have no edge for the model to find.
+UNSURE_SCORE = 0.3
+BOX_FILLED = 0.9
+# A single click often selects the whole hand, foot or limb.
+WIDE_CLICK_FRACTION = 0.12
 
 
 @dataclass(frozen=True)
@@ -232,6 +237,22 @@ def segment(rgb: np.ndarray, prompts: Prompts, exclude: np.ndarray | None = None
         mask = mask & (excluded == 0)
 
     area = float(mask.mean())
+    if models.sam_available() and method == "sam2-prompted":
+        box_share = 0.0
+        if box:
+            box_share = float(mask.sum()) / ((box[2] - box[0]) * (box[3] - box[1]))
+        if (score is not None and score < UNSURE_SCORE) or box_share > BOX_FILLED:
+            warnings.append(
+                "Mô hình không thấy mép rõ ở vùng này, viền có thể chỉ bám theo khung. "
+                "Hãy sửa bằng cọ trước khi đo."
+            )
+        elif not box and area > WIDE_CLICK_FRACTION:
+            warnings.append(
+                "Vùng khoanh rất rộng. Nếu đó là cả bàn tay, chân chứ không phải tổn thương, "
+                "hãy kéo khung quanh tổn thương."
+            )
+    elif method == "redness-seed+sam2":
+        warnings.append("Đề xuất tự động hay khoanh sai. Kiểm tra kỹ, hoặc kéo khung quanh tổn thương.")
     if method != "none" and area < 0.005:
         warnings.append("Vùng tổn thương quá nhỏ trong khung hình, hãy chụp gần hơn hoặc chỉnh mask.")
     if area > 0.75:

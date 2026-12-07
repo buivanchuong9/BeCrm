@@ -1,6 +1,7 @@
 /** Visit-to-visit change of lesion measurements. Pure, so the rules are testable. */
 
 export interface StoredMeasurements {
+  version?: string;
   pixel?: { length?: number; width?: number; area?: number } | null;
   physical?: { lengthMm?: number; widthMm?: number; areaCm2?: number } | null;
   reliability?: string;
@@ -41,10 +42,12 @@ export function compareMeasurements(
   previous: StoredMeasurements | null,
   current: StoredMeasurements | null,
 ): MeasurementComparison {
+  // Different algorithm versions define the numbers differently.
+  const mismatched = Boolean(previous && current && previous.version !== current.version);
   const changes = METRICS.map(({ key, unit }): MeasurementChange => {
     const before = finite(previous?.physical?.[key]);
     const after = finite(current?.physical?.[key]);
-    const change = reductionPercent(before, after);
+    const change = mismatched ? null : reductionPercent(before, after);
     return {
       key,
       unit,
@@ -54,9 +57,11 @@ export function compareMeasurements(
       missingReason:
         change !== null
           ? null
-          : before === null || after === null
-            ? 'Cần thẻ đo trong ảnh của cả hai lần khám để so sánh theo đơn vị vật lý.'
-            : 'Giá trị lần trước bằng 0 nên không tính được phần trăm thay đổi.',
+          : mismatched
+            ? 'Hai mô hình dùng phiên bản đo khác nhau. Hãy dựng lại mô hình cũ để so sánh.'
+            : before === null || after === null
+              ? 'Cần thẻ đo trong ảnh của cả hai lần khám để so sánh theo đơn vị vật lý.'
+              : 'Giá trị lần trước bằng 0 nên không tính được phần trăm thay đổi.',
     };
   });
   const comparable = changes.some((change) => change.reductionPercent !== null);

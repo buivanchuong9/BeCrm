@@ -22,13 +22,14 @@ export class SelfSkin3dService {
     private readonly featureFlags: FeatureFlagsService,
   ) {}
 
-  async segment(files: SelfSkin3dFiles, rawPoints?: string) {
+  async segment(files: SelfSkin3dFiles, rawPoints?: string, rawBox?: string) {
     await this.assertEnabled();
     const photo = this.photo(files);
-    const points = this.parsePoints(rawPoints);
+    const points = this.parseList('points', rawPoints);
+    const box = rawBox ? this.parseList('box', rawBox) : null;
     return {
       data: await this.call(() =>
-        this.ai.segment(photo, points.length ? { points, box: null } : null),
+        this.ai.segment(photo, points.length || box ? { points, box } : null),
       ),
     };
   }
@@ -61,17 +62,17 @@ export class SelfSkin3dService {
     return { bytes: file.buffer, mimeType: file.mimetype };
   }
 
-  /** The AI service validates each point; this only guarantees it receives a list. */
-  private parsePoints(raw?: string): unknown[] {
+  /** The AI service validates the values; this only guarantees it receives a list. */
+  private parseList(field: string, raw?: string): unknown[] {
     if (!raw) return [];
-    let points: unknown;
+    let list: unknown;
     try {
-      points = JSON.parse(raw);
+      list = JSON.parse(raw);
     } catch {
-      points = null;
+      list = null;
     }
-    if (!Array.isArray(points)) throw invalid('points', 'points phải là mảng JSON.');
-    return points;
+    if (!Array.isArray(list)) throw invalid(field, `${field} phải là mảng JSON.`);
+    return list;
   }
 
   private async call<T>(request: () => Promise<T>): Promise<T> {

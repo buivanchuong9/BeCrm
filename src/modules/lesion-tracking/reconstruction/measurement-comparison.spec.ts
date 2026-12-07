@@ -42,3 +42,17 @@ describe('lesion measurement comparison', () => {
     expect(result.notes.join(' ')).toContain('không chứng minh');
   });
 });
+
+describe('compareMeasurements across algorithm versions', () => {
+  it('gives no percentage when the two were measured differently', () => {
+    const at = (version: string) => ({
+      version,
+      physical: { areaCm2: 4, lengthMm: 20, widthMm: 10 },
+      reliability: 'ESTIMATE',
+    });
+    const result = compareMeasurements(at('lesion3d-measure/1.0.0'), at('lesion-measure/2.0.0'));
+    expect(result.comparable).toBe(false);
+    expect(result.changes.every((c) => c.reductionPercent === null)).toBe(true);
+    expect(result.changes[0].missingReason).toContain('phiên bản đo khác nhau');
+  });
+});

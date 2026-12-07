@@ -11,6 +11,7 @@ from PIL import Image
 
 from app.lesion3d import api, models, segmentation
 from app.lesion3d.image_io import LesionImageError, assess_quality, decode_mask, encode_png
+from app.lesion3d.mesh_check import check_mesh
 from app.main import app
 
 # Synthetic "skin" with a red disc; no patient data is used.
@@ -202,3 +203,45 @@ def test_smoothing_removes_fray_but_keeps_the_lesion_and_thin_shapes():
     thin = np.zeros((1000, 1000), np.uint8)
     cv2.line(thin, (200, 500), (800, 500), 1, 6)
     assert np.array_equal(segmentation._smooth(thin.astype(bool), []), thin.astype(bool))
+
+
+def test_mesh_is_closed_and_its_category_follows_the_card(without_weights):
+    plain = api.run_reconstruction(photo(), disc_mask())["metadata"]
+    carded = api.run_reconstruction(photo(marker=True), disc_mask())["metadata"]
+    assert plain["meshCheck"] == {
+        "invalidVertices": 0, "degenerateTriangles": 0, "openEdges": 0, "nonManifoldEdges": 0, "valid": True,
+    }
+    assert (plain["geometryCategory"], carded["geometryCategory"]) == ("IMAGE_DERIVED_2_5D", "CALIBRATED_2_5D")
+    assert carded["metricDepth"] is False
+
+
+def test_mesh_defects_are_counted():
+    square = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], np.float32)
+    open_sheet = check_mesh([(square, np.array([[0, 1, 2], [0, 2, 3]]))])
+    assert (open_sheet["openEdges"], open_sheet["valid"]) == (4, False)
+    flat = check_mesh([(square, np.array([[0, 1, 1]]))])
+    assert flat["degenerateTriangles"] == 1
+    broken = square.copy()
+    broken[0, 0] = np.nan
+    assert check_mesh([(broken, np.array([[0, 1, 2]]))]) == {"invalidVertices": 1, "valid": False}
+
+
+@pytest.mark.parametrize(
+    ("prompts", "score", "expected"),
+    [
+        ({"box": [0.3, 0.3, 0.7, 0.7]}, 0.01, "không thấy mép rõ"),
+        ({"points": [{"x": 0.5, "y": 0.5, "label": 1}]}, 0.95, "Vùng khoanh rất rộng"),
+        ({"box": [0.2, 0.2, 0.8, 0.8]}, 0.95, None),
+    ],
+)
+def test_doubtful_outlines_are_called_out(monkeypatch, prompts, score, expected):
+    mask = np.zeros((800, 1000), bool)
+    mask[250:550, 300:700] = True
+    monkeypatch.setattr(models, "sam_available", lambda: True)
+    monkeypatch.setattr(models, "sam_predict", lambda *_: [(mask.copy(), score)])
+    rgb = np.full((800, 1000, 3), 150, np.uint8)
+    warnings = " ".join(segmentation.segment(rgb, segmentation.parse_prompts(prompts))["warnings"])
+    if expected:
+        assert expected in warnings
+    else:
+        assert "không thấy mép" not in warnings and "rất rộng" not in warnings

@@ -6,4 +6,10 @@ export class SelfSkin3dSegmentRequest {
   @IsString()
   @MaxLength(4000)
   points?: string;
+
+  /** JSON [x0,y0,x1,y1] of a rectangle dragged around the lesion. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  box?: string;
 }

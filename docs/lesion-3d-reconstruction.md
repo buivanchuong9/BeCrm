@@ -49,8 +49,9 @@ Trang Tiến triển → chọn tổn thương → khối "Mô hình bề mặt 
 
 1. **Thêm lần khám (1–3 ảnh)**.
 2. Chọn ảnh → **Phân đoạn ảnh này**.
-3. Sửa mask: điểm tổn thương / điểm da lành, cọ, tẩy, hoàn tác, phóng ảnh. Bấm điểm
-   sẽ tạo lại mask và ghi đè nét cọ, nên bấm trước, tô sau.
+3. Khoanh: mở ảnh **không tô sẵn gì**. Kéo khung quanh tổn thương (công cụ mặc định),
+   hoặc bấm điểm, hoặc chủ động bấm "Đề xuất tự động". Sửa bằng cọ, tẩy, hoàn tác; chỉnh
+   độ đậm để thấy mép. Khung hay điểm mới sẽ tạo lại mask và ghi đè nét cọ.
 4. **Chấp nhận mask và dựng mô hình 3D** → chờ job → xem mô hình (xoay, phóng, dời,
    đặt lại, vừa khung, lưới, lớp mask, tải GLB).
 5. Tab **So sánh hai lần khám**: hai khung nhìn (đồng bộ tuỳ chọn), ảnh, mask, chất
@@ -66,14 +67,15 @@ phải số đo**.
 
 ### Nút "Xem bệnh 3D" trên trang Phân tích da bằng AI
 
-Có ở cả hai cổng, cạnh nút **Phân tích** và trong thẻ kết quả. Cửa sổ 3D tự khoanh
-vùng và dựng mô hình; nếu không tự khoanh được thì người dùng bấm vào chỗ bệnh.
+Có ở cả hai cổng, cạnh nút **Phân tích** và trong thẻ kết quả. Cửa sổ 3D mở trình
+khoanh; mô hình chỉ dựng sau khi người dùng chấp nhận vùng khoanh. Màn hình này không
+hiển thị số đo mm/cm².
 
 - **Không lưu gì**: không tạo tổn thương, lần khám hay tệp nào.
 - Chỉ dùng ảnh còn trong trình duyệt. Server chỉ giữ bản xem lại 224×224 của mỗi ca
   phân tích, quá nhỏ để dựng, nên ca cũ không xem lại 3D được.
 - Không trừ lượt phân tích AI; chỉ giới hạn tần suất theo tài khoản.
-- Endpoint: `POST ai/self-skin-3d/segmentations` (`photo`, `points` tuỳ chọn) và
+- Endpoint: `POST ai/self-skin-3d/segmentations` (`photo`, `points` và `box` tuỳ chọn) và
   `POST ai/self-skin-3d/models` (`photo`, `mask`), chờ tối đa 55 giây.
 - Cờ `derma_timeline_3d_reconstruction`: endpoint này dùng giá trị chung, không theo
   tổ chức.
@@ -143,10 +145,12 @@ chồng khớp hình học vì ảnh đơn không đủ để căn chỉnh tin c
 
 - Dùng thẻ đo ArUco `DICT_4X4_50` id 0, cạnh 20 mm
   (`dermahealth/public/dermahealth-calibration-card.svg`). Vùng thẻ bị loại khỏi mask.
-- Chiều dài/rộng: hình chữ nhật bao nhỏ nhất của mask. Diện tích: số pixel mask.
+- Định nghĩa số đo, trạng thái thẻ, hiệu chỉnh phối cảnh và độ tin cậy dùng chung bộ đo
+  `lesion-measure/2.0.0`, xem [lesion-measurement.md](lesion-measurement.md).
+- Mô hình dựng bằng phiên bản đo cũ không so sánh được với mô hình mới; cần dựng lại.
 - Có thẻ mới đổi ra mm và cm². Không có thẻ chỉ có pixel (`PIXEL_ONLY`) và **không**
   tính thay đổi giữa hai lần.
-- Độ tin cậy `LOW` khi thẻ nghiêng (tỉ lệ cạnh > 1,12) hoặc mask chạm mép ảnh.
+- Màn hình 3D không hỏi đã kiểm cỡ in của thẻ; số theo dõi chính thức nằm ở phần đo.
 - Giảm % = `(trước − sau) / trước × 100`; âm nghĩa là tăng. Giá trị thiếu, âm, không
   hữu hạn hoặc lần trước bằng 0 thì không tính và có giải thích.
 - Giả định thẻ nằm sát cùng mặt phẳng với tổn thương; bỏ qua độ cong da.
@@ -199,6 +203,8 @@ cập trái phép, lần khám đã xoá. Ảnh dùng trong test tự động l�
 
 Thời gian trên CPU: phân đoạn khoảng 1,3 giây (lần đầu khoảng 4 giây), dựng mô hình
 0,5–1,1 giây. Mô hình từ ảnh thử e2e nặng khoảng 7 MB.
+
+Bảng trên là của đợt dựng 3D ban đầu. Kết quả đợt gia cố mới nhất: [lesion-release-readiness.md](lesion-release-readiness.md).
 
 ## 12. Hạn chế và việc còn lại
 
@@ -270,3 +276,84 @@ Nếu dùng `docker-compose.prod.yml`: tải trọng số vào `ai/model/lesion3
 build** vì Dockerfile chép `ai/model` vào image.
 
 Tắt tính năng: tắt cờ `derma_timeline_3d_reconstruction` cho tổ chức.
+
+## Phase 2 — hình học nâng cao và thử trên ảnh thật
+
+### Những gì đo được, những gì không
+
+| Câu hỏi | Kết luận |
+| --- | --- |
+| Độ sâu từ một ảnh có đổi ra mm được không? | Không. Depth Anything cho độ sâu tương đối; thẻ chỉ cho tỉ lệ trên mặt phẳng ảnh |
+| Diện tích bề mặt, độ cao, thể tích | Không xuất. `metricDepth: false` |
+| Mặt da lành tham chiếu, lõm/nổi | Cần hình học nhiều góc đã kiểm chứng; chưa có |
+| Chồng khớp hai mô hình (ICP) | Không làm: hai lưới 2.5D ước tính không chung hệ toạ độ. Giữ so sánh cạnh nhau, xoay/phóng đồng bộ, lưu góc nhìn |
+
+Mỗi mô hình ghi `geometryCategory`: `IMAGE_DERIVED_2_5D` hoặc `CALIBRATED_2_5D` (thẻ
+đạt `VALID`/`LOW`). `meshCheck` đếm đỉnh hỏng, tam giác suy biến, cạnh hở, cạnh không
+đa tạp (`mesh_check.py`); đây là số đếm lỗi, không phải điểm chất lượng. Chưa kiểm
+được làm mượt quá mức và méo texture.
+
+### Nghiên cứu dựng từ hai góc chụp (`ai/research/multiview.py`)
+
+Chỉ là công cụ dòng lệnh, **không dùng trong ứng dụng**:
+
+```
+cd be/ai && python -m research.multiview anh1.jpg anh2.jpg --out ketqua
+```
+
+Nó tự loại ảnh tối/mờ và báo: số điểm khớp ngoài vùng thẻ, tỉ lệ điểm khớp đúng, góc tam
+giác đạc, sai số chiếu lại, độ méo của thẻ dựng lại, độ lệch giữa tư thế máy ảnh tính từ
+da và từ thẻ. Chỉ xuất đám mây điểm PLY, **không dựng lưới**, nên không có kiểm tra lưới.
+
+Giới hạn đã thấy khi chạy:
+
+- Cảnh phẳng có hai tư thế cùng khớp điểm ảnh. Khi đó thẻ phải chọn
+  (`poseSource: PLANAR_CHOSEN_BY_CARD`) và phép kiểm tư thế không còn độc lập.
+- Tư thế suy từ riêng một thẻ nhỏ lệch được khoảng 8°.
+- Độ cao so với mặt phẳng thẻ có sai giả khoảng 0,7 mm trên mặt phẳng (dữ liệu điểm
+  chiếu, nhiễu 0,2 px). Không đủ để đo độ nổi vài phần mười mm.
+- **Chưa chạy trên cặp ảnh thật nào.** Test kiểm phép toán trên điểm chiếu; một lần chạy
+  trên ảnh ghép chỉ xác nhận chương trình chạy hết.
+
+### Quy trình kiểm chứng bằng vật mẫu (chưa thực hiện)
+
+1. Chọn vật không nhạy cảm, mặt trên nhiều chi tiết, đo chiều cao bằng thước kẹp (ví dụ
+   hộp nhỏ dán giấy báo, cao 5–15 mm).
+2. Đặt vật và thẻ đo (đã kiểm 20 mm) trên mặt bàn phẳng có hoa văn; thẻ cách vật vài cm.
+3. Chụp bằng máy ảnh gốc, không zoom: thẳng, rồi lệch 15–25°. Lặp ít nhất 5 cặp.
+4. Chạy với `--region x0,y0,x1,y1` (mặt trên của vật, theo tỉ lệ ảnh 1) và
+   `--reference-height-mm`. `errorMm` là sai số so với thước; chỉ khi đó mới có sai số.
+5. Ghi lại mọi cặp, kể cả cặp bị từ chối. Đạt trên vật cứng **không** suy ra đạt trên da.
+
+### Kết quả phân đoạn trên ảnh thật
+
+9 ảnh da người lớn từ Wikimedia Commons (CC0 / CC BY / CC BY-SA), chụp rộng, không có
+thẻ đo. Đánh giá bằng mắt, **không có mask chuẩn**, không phải số đo độ chính xác.
+
+| Cách gợi ý | Khoanh dùng được | Lỗi thường gặp |
+| --- | --- | --- |
+| Tự động | 0/9 | khoanh cả bàn tay/chân, sai chỗ, hoặc rỗng |
+| Một điểm bấm | 3/9 | khoanh cả chi |
+| Kéo khung | 6/9 | ban lan hoặc mờ: viền chỉ bám theo khung |
+
+Vì vậy `lesion3d-segment/1.2.0` thêm công cụ **Khung** (mặc định) và cảnh báo khi mô
+hình không thấy mép (điểm < 0,3 hoặc mask lấp > 90% khung) hay một điểm bấm khoanh
+vùng quá rộng. Ngưỡng chọn từ chính bộ ảnh nhỏ này. Cảnh báo không bắt được mọi viền
+sai. Ảnh cắt sát tổn thương (như khi tải qua ứng dụng) chưa được đánh giá riêng.
+Mô hình dựng từ 7 ảnh trong bộ này đều qua `meshCheck`.
+
+Chạy lại được: `ai/research/segmentation_eval/` (danh sách ảnh, giấy phép, mã băm, gợi ý,
+đánh giá bằng mắt, diện tích đã ghi):
+
+```
+cd be/ai && AI_REQUIRE_CUDA=false python -m research.segmentation_eval.run --dir /tmp/eval
+```
+
+| Chế độ | Viền không dùng được | Trong đó có cảnh báo hoặc rỗng | Cảnh báo nhầm trên viền tốt |
+| --- | --- | --- | --- |
+| Tự động | 9 | 3 (rỗng) | 0 |
+| Một điểm | 6 | 6 | 0 |
+| Khung | 3 | 2 | 0 |
+
+Ngưỡng cảnh báo được chọn trên chính 9 ảnh này nên số trên lạc quan hơn thực tế. Người
+đánh giá là người lập trình, không phải bác sĩ.

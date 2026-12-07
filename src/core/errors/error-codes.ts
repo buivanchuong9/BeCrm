@@ -100,6 +100,11 @@ export const ERROR_CODES = {
   RECONSTRUCTION_NOT_FAILED: 'RECONSTRUCTION_NOT_FAILED',
   LESION_IMAGE_REJECTED: 'LESION_IMAGE_REJECTED',
   LESION_AI_UNAVAILABLE: 'LESION_AI_UNAVAILABLE',
+  MEASUREMENT_NOT_FOUND: 'MEASUREMENT_NOT_FOUND',
+  MEASUREMENT_ALREADY_CONFIRMED: 'MEASUREMENT_ALREADY_CONFIRMED',
+  MEASUREMENT_REVISION_CONFLICT: 'MEASUREMENT_REVISION_CONFLICT',
+  MEASUREMENT_OBSERVATION_REJECTED: 'MEASUREMENT_OBSERVATION_REJECTED',
+  LESION_HAS_CLINICAL_RECORDS: 'LESION_HAS_CLINICAL_RECORDS',
   CLINICIAN_REQUIRED: 'CLINICIAN_REQUIRED',
   CLINICAL_AUTHORSHIP_REQUIRED: 'CLINICAL_AUTHORSHIP_REQUIRED',
   KIOSK_DEVICE_UNAUTHORIZED: 'KIOSK_DEVICE_UNAUTHORIZED',
@@ -596,6 +601,31 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCodeMeta> = {
     status: 503,
     message: 'Dịch vụ phân tích ảnh tạm thời không khả dụng.',
     frontend: 'CONTACT_SUPPORT',
+  },
+  MEASUREMENT_NOT_FOUND: {
+    status: 404,
+    message: 'Không tìm thấy số đo tổn thương.',
+    frontend: 'NOT_FOUND_STATE',
+  },
+  MEASUREMENT_ALREADY_CONFIRMED: {
+    status: 409,
+    message: 'Số đo này đã được bác sĩ xác nhận.',
+    frontend: 'STATE_NOTICE',
+  },
+  MEASUREMENT_REVISION_CONFLICT: {
+    status: 409,
+    message: 'Lần khám này vừa có số đo mới, hãy tải lại.',
+    frontend: 'STATE_NOTICE',
+  },
+  MEASUREMENT_OBSERVATION_REJECTED: {
+    status: 409,
+    message: 'Lần khám đã bị từ chối nên không đo được.',
+    frontend: 'STATE_NOTICE',
+  },
+  LESION_HAS_CLINICAL_RECORDS: {
+    status: 409,
+    message: 'Tổn thương đã có ảnh hoặc lịch sử trong hồ sơ bệnh án nên không thể xoá.',
+    frontend: 'STATE_NOTICE',
   },
   LESION_NOT_FOUND: {
     status: 404,

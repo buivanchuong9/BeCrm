@@ -16,6 +16,8 @@ import { UnavailableImageAnalysisAdapter } from './analysis-adapters/unavailable
 import { DemoImageAnalysisAdapter } from './analysis-adapters/demo-image-analysis.adapter';
 import { RealImageAnalysisAdapter } from './analysis-adapters/real-image-analysis.adapter';
 import { ScreeningLesionAutotrackListener } from './screening-lesion-autotrack.listener';
+import { LesionMeasurementController } from './measurement/lesion-measurement.controller';
+import { LesionMeasurementService } from './measurement/lesion-measurement.service';
 import { Lesion3dAiClient } from './reconstruction/lesion-3d-ai.client';
 import { LesionReconstructionController } from './reconstruction/lesion-reconstruction.controller';
 import { LesionReconstructionService } from './reconstruction/lesion-reconstruction.service';
@@ -31,6 +33,7 @@ import { SelfSkin3dService } from './reconstruction/self-skin-3d.service';
     LesionComparisonsController,
     LesionReconstructionController,
     SelfSkin3dController,
+    LesionMeasurementController,
   ],
   providers: [
     LesionTrackingRepository,
@@ -43,6 +46,7 @@ import { SelfSkin3dService } from './reconstruction/self-skin-3d.service';
     Lesion3dAiClient,
     LesionReconstructionService,
     SelfSkin3dService,
+    LesionMeasurementService,
   ],
 })
 export class LesionTrackingModule {}

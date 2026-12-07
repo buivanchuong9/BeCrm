@@ -47,12 +47,13 @@ export class SelfSkin3dController {
       properties: {
         photo: binary,
         points: { type: 'string', description: 'JSON [{x,y,label}], toạ độ 0–1' },
+        box: { type: 'string', description: 'JSON [x0,y0,x1,y1], toạ độ 0–1' },
       },
     },
   })
   @UseInterceptors(upload(['photo']))
   segment(@UploadedFiles() files: SelfSkin3dFiles, @Body() dto: SelfSkin3dSegmentRequest) {
-    return this.service.segment(files ?? {}, dto.points);
+    return this.service.segment(files ?? {}, dto.points, dto.box);
   }
 
   @Post('models')

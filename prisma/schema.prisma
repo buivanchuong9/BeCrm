@@ -2034,6 +2034,7 @@ model UploadObject {
   lesionImageAsset LesionImageAsset?
   reconstructionMasks  LesionReconstruction[] @relation("ReconstructionMask")
   reconstructionModels LesionReconstruction[] @relation("ReconstructionModel")
+  measurementMasks     LesionMeasurement[]
 
   @@index([ownerId, status])
   @@map("upload_objects")
@@ -2317,6 +2318,7 @@ model LesionObservation {
   targetFor          LesionComparisonSession[] @relation("ComparisonTarget")
   aiSkinAnalysisCase AISkinAnalysisCase?       @relation(fields: [aiSkinAnalysisCaseId], references: [id], onDelete: SetNull)
   reconstructions    LesionReconstruction[]
+  measurements       LesionMeasurement[]
 
   @@index([lesionId, capturedAt])
   @@index([encounterId])
@@ -2386,11 +2388,47 @@ model LesionImageAsset {
   corrects    LesionImageAsset?  @relation("LesionMaskCorrection", fields: [correctsAssetId], references: [id], onDelete: Restrict)
   correctedBy LesionImageAsset[] @relation("LesionMaskCorrection")
   reconstructions LesionReconstruction[]
+  measurements    LesionMeasurement[]
 
   @@index([patientId, capturedAt])
   @@index([observationId, type])
   @@index([correctsAssetId])
   @@map("lesion_image_assets")
+}
+
+// A calibrated 2D measurement of one ORIGINAL photo under a user-accepted mask.
+// Append-only (database trigger): a correction is a new revision; only a doctor's
+// confirmation may be added, once.
+model LesionMeasurement {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  observationId       String    @map("observation_id") @db.Uuid
+  patientId           String    @map("patient_id") @db.Uuid
+  sourceAssetId       String    @map("source_asset_id") @db.Uuid
+  maskUploadId        String    @map("mask_upload_id") @db.Uuid
+  maskChecksum        String    @map("mask_checksum")
+  revision            Int
+  segmentationMethod  String    @map("segmentation_method")
+  maskEdited          Boolean   @default(false) @map("mask_edited")
+  // The user checked the printed square against a ruler; without it no mm are kept.
+  cardSizeConfirmed   Boolean   @default(false) @map("card_size_confirmed")
+  algorithmVersion    String    @map("algorithm_version")
+  calibration         Json
+  quality             Json
+  measurements        Json
+  createdById         String    @map("created_by_id") @db.Uuid
+  createdByNameSnap   String    @map("created_by_name_snapshot")
+  createdByRole       String    @map("created_by_role")
+  confirmedById       String?   @map("confirmed_by_id") @db.Uuid
+  confirmedByNameSnap String?   @map("confirmed_by_name_snapshot")
+  confirmedAt         DateTime? @map("confirmed_at") @db.Timestamptz
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  observation LesionObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
+  sourceAsset LesionImageAsset  @relation(fields: [sourceAssetId], references: [id], onDelete: Restrict)
+  maskUpload  UploadObject      @relation(fields: [maskUploadId], references: [id], onDelete: Restrict)
+
+  @@unique([observationId, revision])
+  @@map("lesion_measurements")
 }
 
 enum LesionReconstructionStatus {

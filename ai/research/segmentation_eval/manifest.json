@@ -1,0 +1,239 @@
+{
+ "note": "Visual judgement by the implementer, not a clinician; no reference masks exist.",
+ "items": [
+  {
+   "id": "r00",
+   "commonsTitle": "Psoriasis 1300.jpg",
+   "licence": "CC BY-SA 4.0",
+   "sha256": "4d60012e5faa6246e240cfe1c7a33c292c7c2fb95560edf1b3b521bc387c3d9d",
+   "click": [
+    0.16,
+    0.73
+   ],
+   "box": [
+    0.12,
+    0.66,
+    0.22,
+    0.78
+   ],
+   "usable": {
+    "auto": false,
+    "click": true,
+    "box": true
+   },
+   "area": {
+    "auto": 0.2472,
+    "click": 0.0013,
+    "box": 0.0074
+   }
+  },
+  {
+   "id": "r01",
+   "commonsTitle": "Psoriasis July 2016.jpg",
+   "licence": "CC BY-SA 4.0",
+   "sha256": "5cc077be6b7853b4dd00614bb2fcad222258204e771476ddc10db41451087e2c",
+   "click": [
+    0.72,
+    0.62
+   ],
+   "box": [
+    0.66,
+    0.38,
+    0.74,
+    0.62
+   ],
+   "usable": {
+    "auto": false,
+    "click": false,
+    "box": true
+   },
+   "area": {
+    "auto": 0.3977,
+    "click": 0.1537,
+    "box": 0.0124
+   }
+  },
+  {
+   "id": "r02",
+   "commonsTitle": "Psoriasis black skin leg.jpg",
+   "licence": "CC0",
+   "sha256": "ff6526c6a1bfc41f1b13db08f14c932d1ea14c65e07ca254c231f71de0f90ddc",
+   "click": [
+    0.58,
+    0.27
+   ],
+   "box": [
+    0.05,
+    0.18,
+    0.5,
+    0.88
+   ],
+   "usable": {
+    "auto": false,
+    "click": true,
+    "box": true
+   },
+   "area": {
+    "auto": 0.0,
+    "click": 0.0067,
+    "box": 0.1842
+   }
+  },
+  {
+   "id": "r03",
+   "commonsTitle": "Psoriasis on Human shins.jpg",
+   "licence": "CC BY 4.0",
+   "sha256": "e38e64880992629cefbaa81037d08dff9aa012a34238ce64aeecaa14b1c89fe3",
+   "click": [
+    0.68,
+    0.44
+   ],
+   "box": [
+    0.63,
+    0.3,
+    0.82,
+    0.62
+   ],
+   "usable": {
+    "auto": false,
+    "click": false,
+    "box": true
+   },
+   "area": {
+    "auto": 0.0,
+    "click": 0.5169,
+    "box": 0.0442
+   }
+  },
+  {
+   "id": "r04",
+   "commonsTitle": "Dermatophytosis 20190815-02ASD.jpg",
+   "licence": "CC BY-SA 4.0",
+   "sha256": "7d95436e48c71f3edad72a8631d773a99f4b25fd2c4935cf4e227e2270d33ce0",
+   "click": [
+    0.43,
+    0.37
+   ],
+   "box": [
+    0.26,
+    0.18,
+    0.6,
+    0.56
+   ],
+   "usable": {
+    "auto": false,
+    "click": true,
+    "box": true
+   },
+   "area": {
+    "auto": 0.0789,
+    "click": 0.0749,
+    "box": 0.0759
+   }
+  },
+  {
+   "id": "r05",
+   "commonsTitle": "Dermatophytosis 20190921-02ASD.jpg",
+   "licence": "CC BY-SA 4.0",
+   "sha256": "4a2052ec4da7c008edf8935c9c86d10b7114add2e75431a7416b9ac9de9076ce",
+   "click": [
+    0.39,
+    0.44
+   ],
+   "box": [
+    0.16,
+    0.32,
+    0.72,
+    0.58
+   ],
+   "usable": {
+    "auto": false,
+    "click": false,
+    "box": true
+   },
+   "area": {
+    "auto": 0.0718,
+    "click": 0.9834,
+    "box": 0.0956
+   }
+  },
+  {
+   "id": "r06",
+   "commonsTitle": "Dermatophytosis 20200128-02ASD.jpg",
+   "licence": "CC BY-SA 4.0",
+   "sha256": "daf825be4c282997e4a2508b73199d0b08804e655479b93ce5aa41a969abfa02",
+   "click": [
+    0.48,
+    0.58
+   ],
+   "box": [
+    0.26,
+    0.4,
+    0.72,
+    0.7
+   ],
+   "usable": {
+    "auto": false,
+    "click": false,
+    "box": false
+   },
+   "area": {
+    "auto": 0.0,
+    "click": 0.7693,
+    "box": 0.1052
+   }
+  },
+  {
+   "id": "r08",
+   "commonsTitle": "Dermatitis2015.jpg",
+   "licence": "CC BY-SA 4.0",
+   "sha256": "9c04d8e7034eaef9785fae077d6f520882328e5219b05bf3a116dafcb2f622b7",
+   "click": [
+    0.19,
+    0.2
+   ],
+   "box": [
+    0.08,
+    0.06,
+    0.38,
+    0.38
+   ],
+   "usable": {
+    "auto": false,
+    "click": false,
+    "box": false
+   },
+   "area": {
+    "auto": 0.2564,
+    "click": 0.2646,
+    "box": 0.0998
+   }
+  },
+  {
+   "id": "r09",
+   "commonsTitle": "Left cellulitis of leg.jpg",
+   "licence": "CC BY-SA 4.0",
+   "sha256": "07e1eea75735fec497162e07ca2d91a1190bba5a6b51b5be4800d71f518ea4ad",
+   "click": [
+    0.42,
+    0.22
+   ],
+   "box": [
+    0.3,
+    0.1,
+    0.72,
+    0.34
+   ],
+   "usable": {
+    "auto": false,
+    "click": false,
+    "box": false
+   },
+   "area": {
+    "auto": 0.3228,
+    "click": 0.3578,
+    "box": 0.0932
+   }
+  }
+ ]
+}

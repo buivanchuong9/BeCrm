@@ -117,6 +117,19 @@ export class LesionTrackingService {
     await this.assertPatientAccess(principal, access.patientId, 'write');
     await this.assertTimelineEnabled(access.organizationId);
 
+    // Photos and timeline entries are append-only (database triggers): a lesion
+    // that has either is part of the medical record and stays.
+    const [photos, history] = await Promise.all([
+      this.prisma.lesionImageAsset.count({ where: { observation: { lesionId } } }),
+      this.prisma.lesionTimelineEvent.count({ where: { lesionId } }),
+    ]);
+    if (photos + history > 0) {
+      throw new ConflictAppError(
+        'LESION_HAS_CLINICAL_RECORDS',
+        'Tổn thương đã có ảnh hoặc lịch sử trong hồ sơ bệnh án nên không thể xoá.',
+      );
+    }
+
     await this.prisma.$transaction(async (tx) => {
       // 1. Unlink clinicianSelectedBaseline on Lesion
       await tx.lesion.update({
@@ -164,18 +177,6 @@ export class LesionTrackingService {
           where: { observationId: { in: obsIds } },
         });
 
-        await tx.lesionReconstruction.deleteMany({
-          where: { observationId: { in: obsIds } },
-        });
-
-        await tx.lesionImageAsset.updateMany({
-          where: { observationId: { in: obsIds } },
-          data: { originalAssetId: null, correctsAssetId: null },
-        });
-        await tx.lesionImageAsset.deleteMany({
-          where: { observationId: { in: obsIds } },
-        });
-
         await tx.lesionObservation.updateMany({
           where: { lesionId },
           data: { revisionOfId: null },
@@ -185,10 +186,7 @@ export class LesionTrackingService {
         });
       }
 
-      // 6. Delete timeline events and adverse events
-      await tx.lesionTimelineEvent.deleteMany({
-        where: { lesionId },
-      });
+      // 6. Delete adverse events
       await tx.dermatologyAdverseEvent.deleteMany({
         where: { lesionId },
       });

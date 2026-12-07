@@ -1,590 +1,917 @@
-# DermaHealth — AI Dermatology Image Segmentation & Interactive 3D Reconstruction
+# DermaHealth — Calibrated Longitudinal Lesion Measurement & Advanced 3D Reconstruction
 
-## Role
+## Role and Engineering Standard
 
-Act as a **Senior AI/Computer Vision Architect, Medical Image Processing Engineer, 3D Reconstruction Specialist, and Full-Stack Software Engineer**.
+Act as a **Principal Software Architect, Senior Medical AI/Computer Vision Engineer, Medical Image Processing Specialist, 3D Reconstruction Engineer, and Full-Stack Technical Lead**.
 
-You are responsible for designing and implementing a production-minded research prototype inside the existing DermaHealth codebase.
+You are responsible for extending the existing DermaHealth application into a reliable, research-oriented dermatological lesion measurement and longitudinal visualization system.
 
-Your task is not to create a superficial UI mockup or a static 3D placeholder. You must investigate the existing architecture, select technically appropriate open-source methods, implement a functional end-to-end pipeline, integrate it into the application, and verify the result.
+Work with the mindset of a senior engineer responsible for a real medical software codebase—not a prototype generator.
 
-Think like a senior engineer: prioritize correctness, maintainability, reproducibility, security, realistic technical constraints, and demonstrable results.
+Your objective is to implement both development phases described below, integrating them into the existing application while preserving its architecture, data integrity, security, and current functionality.
 
----
+Do not produce a superficial UI mockup, disconnected demo, or implementation that merely appears medically accurate.
 
-## 1. Project Context and Objective
+The system must distinguish between:
 
-DermaHealth is a dermatology-oriented application.
+- Directly observed image data
+- Calibrated 2D measurements
+- Estimated 2.5D geometry
+- Reconstructed 3D geometry
+- AI-generated or interpolated geometry
+- Clinically validated measurements
 
-We want to introduce an AI-assisted feature for **visualizing and tracking fungal skin lesions, especially tinea corporis (ringworm), across multiple clinical visits**.
-
-The intended research demonstration should provide an experience similar to the interactive 3D model viewer on Sketchfab:
-
-Reference model:
-https://sketchfab.com/3d-models/plaque-psoriasis-human-biology-2c7ebf2692f54c7aba2d888867d4e992
-
-Do not download, extract, reproduce, or reuse the restricted Sketchfab model or its protected assets. Use it only as a visual and interaction reference.
-
-The goal is to create our own reconstruction pipeline from user-provided images.
-
-### Primary user workflow
-
-1. A user opens a patient's lesion tracking record.
-2. The user uploads **1–3 high-resolution photographs** of the same skin lesion.
-3. The system validates the images and checks their quality.
-4. AI identifies and segments the lesion region.
-5. The user can review and manually correct the segmentation mask.
-6. The system reconstructs a textured 3D visualization from the available images.
-7. The user opens an interactive 3D viewer.
-8. The user can rotate, zoom, pan, inspect surface details, and optionally toggle the mesh/wireframe.
-9. The generated reconstruction is saved as a record associated with that clinical visit.
-10. During a later visit, the user uploads new photographs and generates another reconstruction.
-11. The application displays both visits and provides a visual comparison of lesion progression.
-
-The primary purpose is a **research and educational demonstration**, not a clinically validated diagnostic or measurement device.
+Never present one category as another.
 
 ---
 
-## 2. Mandatory Repository Investigation
+# 1. Mandatory Repository Investigation
 
-Before writing code:
+Before modifying any code:
 
-- Inspect the repository structure and existing `AGENTS.md`, project instructions, architecture documentation, and AI memory/handoff files.
-- Identify the current frontend, backend, authentication, patient/visit data model, API conventions, upload/storage infrastructure, and deployment configuration.
-- Review existing image-processing, AI, and file-upload functionality.
-- Identify the correct place to integrate this feature without disrupting existing functionality.
-- Inspect existing authentication and authorization rules.
-- Review the current frontend package manager, scripts, coding conventions, and test infrastructure.
-- Check whether an existing GPU-capable server or AI worker can be reused.
+1. Inspect the complete repository structure.
+2. Read all applicable:
+   - `AGENTS.md`
+   - Project architecture documentation
+   - AI memory and handoff files
+   - Existing feature documentation
+   - Development and deployment instructions
+3. Inspect the existing lesion reconstruction implementation and its report:
+   - `lesion-3d-reconstruction.md`
+4. Review the current implementation of:
+   - Image upload and validation
+   - SAM 2.1 Small segmentation
+   - Depth Anything V2 Small
+   - Existing 2.5D reconstruction pipeline
+   - Three.js viewer
+   - Camera and viewing-state persistence
+   - Clinical visit association
+   - Existing longitudinal comparison workflow
+   - ArUco calibration implementation
+   - Measurement and result persistence
+   - Backend APIs, database models, migrations, and authorization
+   - Frontend routing, components, state management, and design conventions
+5. Review the current feature flag:
+   - `derma_timeline_3d_reconstruction`
+6. Identify existing technical limitations and unfinished work.
 
-Do not create a parallel application or duplicate existing infrastructure.
+Do not assume the architecture from documentation alone. Verify it against the actual source code.
 
-Do not assume the repository structure. Discover it first.
+## Repository Safety
 
-Preserve unrelated changes made by other contributors. Do not overwrite, reset, or discard existing work.
+The repository may contain uncommitted changes belonging to other contributors.
+
+- Inspect `git status` and existing diffs before editing.
+- Preserve all unrelated modifications.
+- Never reset, clean, stash, overwrite, or discard another contributor's work.
+- Do not blindly replace files that contain mixed ownership changes.
+- Do not commit, merge, deploy, or push unless explicitly authorized.
+- Avoid unnecessary changes to existing package manifests and lockfiles.
+- Keep the implementation incremental and compatible with the existing application.
 
 ---
 
-## 3. AI Image Segmentation
+# 2. Agent Skills and Technical Research
 
-Implement a real image segmentation workflow.
+Before implementation, investigate relevant GitHub Agent Skills and project-level engineering workflows.
 
-### Input
+Search for skills covering:
 
-Support 1–3 photographs of the same lesion.
+- Medical computer vision
+- Dermatological image analysis
+- Image segmentation and mask refinement
+- Image calibration and metric measurement
+- Computer vision geometry
+- Photogrammetry and multi-view reconstruction
+- Depth estimation and surface reconstruction
+- Mesh processing and topology
+- Three.js / React Three Fiber
+- Medical data security and privacy
+- Backend architecture and asynchronous processing
+- Database migrations and data integrity
+- Frontend architecture and UI/UX
+- Automated testing and quality assurance
+- Security auditing and code review
 
-The input should be:
+## Skill Selection Rules
 
-- High-resolution and sufficiently focused.
-- Properly oriented.
-- Validated for supported formats and file size.
-- Checked for obvious blur, severe overexposure, underexposure, or insufficient lesion visibility.
+For every candidate skill:
 
-### Segmentation requirements
+1. Verify its official repository and maintainer.
+2. Inspect the complete `SKILL.md`.
+3. Review supporting scripts and referenced resources.
+4. Check its license and maintenance status.
+5. Assess compatibility with the current repository and environment.
+6. Determine whether it provides a concrete improvement over existing project workflows.
+
+Prefer verified, relevant, project-level skills.
+
+Do not install skills merely to satisfy a checklist.
+
+Do not blindly execute remote scripts or modify global agent configuration.
+
+If an existing skill is unsuitable, document why and continue using established engineering practices.
+
+Record the skills actually reviewed, installed, or used, including repository links and reasons.
+
+---
+
+# 3. Overall Feature Objective
+
+Implement two integrated development phases.
+
+## Phase 1 — Standardized Capture, Calibration, and Longitudinal 2D Measurement
+
+Create a reproducible image-based measurement workflow using the existing DermaHealth calibration marker and lesion segmentation system.
+
+The primary objective is to measure the visible lesion consistently across clinical visits.
+
+The system must support:
+
+- A baseline photograph
+- One or more follow-up photographs
+- Known-size ArUco calibration markers
+- Automatic image calibration
+- AI-assisted lesion segmentation
+- Clinician-reviewed mask correction
+- Calibrated lesion area
+- Length and width measurements
+- Measurement quality and uncertainty metadata
+- Longitudinal comparison
+- Measurement history and progression visualization
+
+## Phase 2 — Advanced 2.5D/3D Surface Reconstruction and Geometric Comparison
+
+Extend the existing reconstruction pipeline to support more meaningful surface analysis.
 
 The system should:
 
-- Detect or segment the visible lesion region.
-- Generate a binary or appropriately structured segmentation mask.
-- Preserve the original photograph.
-- Generate a transparent overlay showing the segmented boundary.
-- Allow the user to inspect the segmentation result.
-- Allow manual refinement when the automatic result is incorrect.
-- Support mask correction through foreground/background clicks, brush, or another appropriate interaction.
-- Store the final accepted mask separately from the original image.
+- Preserve the original lesion texture
+- Produce reusable textured 3D or explicitly labeled 2.5D assets
+- Support calibrated surface geometry where technically justified
+- Calculate mesh surface area when valid
+- Investigate lesion depression/elevation measurement
+- Investigate reference-surface estimation
+- Support synchronized baseline/follow-up model comparison
+- Provide geometry quality metadata and uncertainty
+- Avoid unsupported physical depth or volume claims
 
-Do not assume that a generic segmentation foundation model is automatically accurate for dermatological lesions.
-
-Evaluate suitable approaches, including:
-
-- MedSAM / MedSAM2
-- SAM 2
-- A task-specific segmentation model, if the repository contains suitable trained weights or datasets
-- Other scientifically justified alternatives
-
-Select the approach based on actual suitability, inference cost, deployment constraints, and licensing.
-
-Do not silently claim that a model has been trained specifically for ringworm unless that is demonstrably true.
-
-If the selected model is a general-purpose segmentation model, provide an interactive correction mechanism and clearly document its limitations.
+Both phases must integrate into the existing DermaHealth clinical visit workflow.
 
 ---
 
-## 4. Image-to-3D Reconstruction
+# 4. Phase 1 — Standardized Clinical Image Capture
 
-This is the core feature.
+Implement a reusable capture protocol for baseline and follow-up images.
 
-The output must be an actual interactive 3D representation generated from the uploaded photographs, not merely a flat image placed on a rotating plane.
+## 4.1 Capture Guidance
 
-### Required visual result
+The frontend should guide users to:
 
-The reconstruction should:
+- Place the DermaHealth ArUco measurement marker near the lesion.
+- Keep the marker as close as practical to the lesion.
+- Place the marker and lesion on approximately the same surface plane.
+- Avoid significant perspective distortion.
+- Capture the image as close to perpendicular to the skin as practical.
+- Maintain consistent lighting.
+- Avoid excessive glare, shadows, blur, and overexposure.
+- Avoid digital zoom and unnecessary image resizing.
+- Capture the same anatomical region during follow-up.
 
-- Preserve the lesion's visible appearance.
-- Preserve high-resolution texture details from the original photographs.
-- Represent the surrounding skin surface.
-- Approximate the visible lesion's surface shape and elevation.
-- Support rotation around the model.
-- Support close-up zooming.
-- Allow inspection of the lesion boundary and texture.
-- Export or persist a reusable 3D asset, preferably GLB/glTF where technically appropriate.
+Provide visual instructions and useful quality feedback.
 
-The result should visually resemble a textured dermatological surface model.
+Do not require a technically perfect image without explaining how the user can correct it.
 
-### Important technical distinction
+## 4.2 Marker Detection and Calibration
 
-Do not confuse these representations:
-
-1. **2.5D reconstruction:** A textured surface with estimated depth derived from an image or depth map.
-2. **Multi-view reconstruction:** A mesh reconstructed from multiple overlapping images with sufficient viewpoint variation.
-3. **Generative 3D reconstruction:** A model inferred by an AI system, potentially including hallucinated or unobserved geometry.
-
-Evaluate which approach is realistically achievable with 1–3 user photographs.
-
-Do not promise accurate full 3D reconstruction from arbitrary close-up images.
-
-If the input images do not provide enough geometric information, implement a credible textured 2.5D reconstruction as the baseline and clearly label the geometry as estimated.
-
-For the research demo, visual quality and faithful texture preservation are important. The viewer should still provide a convincing 3D inspection experience.
-
-### Reconstruction pipeline
-
-Design a modular pipeline with clear stages, such as:
-
-- Image preprocessing
-- Image alignment or correspondence estimation, when applicable
-- Lesion segmentation
-- Background/skin region extraction
-- Depth or surface-normal estimation
-- Mesh generation
-- Mesh cleanup and smoothing
-- Texture projection or texture mapping
-- Scale metadata assignment
-- GLB/glTF export
-- Reconstruction quality checks
-
-Do not blindly apply every stage if the selected reconstruction method does not require it.
-
-Choose appropriate open-source models and tools based on verified compatibility.
-
-Potential technologies to investigate include:
-
-- COLMAP / OpenMVS for genuine multi-view photogrammetry when the capture conditions support it
-- Depth-estimation models for image-based surface reconstruction
-- Mesh-processing libraries such as Open3D or trimesh
-- Blender for optional mesh cleanup or conversion
-- Three.js / React Three Fiber for frontend visualization
-
-Do not add all these dependencies automatically. Select the smallest suitable stack.
-
-### Texture quality
-
-Texture preservation is critical.
-
-The user must be able to zoom in and inspect the visible lesion details.
+Inspect and improve the existing ArUco calibration implementation.
 
 Requirements:
 
-- Preserve original image resolution where practical.
+- Detect the expected marker reliably.
+- Verify the marker identity and known physical dimensions.
+- Validate marker visibility and corner detection.
+- Calculate pixel-to-millimeter scale.
+- Store calibration parameters with the clinical visit.
+- Record marker size, detection confidence, calibration method, and image quality.
+- Reject or flag unreliable calibration.
+- Handle missing, partially visible, distorted, or incorrectly sized markers.
+- Detect incompatible calibration between visits.
+
+Never silently assume that an image is calibrated.
+
+Never convert pixels to millimeters using an arbitrary scale.
+
+The existing 20 mm marker may be used as the known reference only when its dimensions and detection are verified.
+
+## 4.3 Perspective and Surface Limitations
+
+A single planar marker provides a local scale reference.
+
+It does not automatically correct:
+
+- Significant perspective distortion
+- Curved skin surfaces
+- Marker-to-lesion depth differences
+- Lens distortion
+- Camera movement
+- Non-planar anatomy
+
+Investigate whether perspective correction or local geometric compensation is justified.
+
+Do not claim that a single marker provides perfect metric calibration over an arbitrarily curved skin surface.
+
+When calibration quality is insufficient, clearly downgrade the result to pixel-based or relative measurement.
+
+---
+
+# 5. Phase 1 — Segmentation and Clinician Review
+
+Reuse the existing segmentation pipeline wherever appropriate.
+
+Current implementation includes:
+
+- SAM 2.1 Small
+- Interactive segmentation
+- Foreground/background correction
+- Editable lesion masks
+
+Improve the workflow without unnecessarily replacing working functionality.
+
+Requirements:
+
+- Preserve the original photograph.
+- Generate and store the segmentation mask separately.
+- Preserve the relationship between source image, mask, model version, and clinical visit.
+- Allow the clinician to inspect and correct the mask.
+- Ensure measurements are calculated from the accepted mask.
+- Recalculate measurements after mask correction.
+- Display the segmentation boundary clearly.
+- Provide a confidence or quality indicator when supported.
+- Avoid presenting segmentation confidence as diagnostic confidence.
+
+The accepted mask must be versioned or traceable.
+
+Do not overwrite the original clinical image.
+
+---
+
+# 6. Phase 1 — Calibrated 2D Measurement Engine
+
+Implement a reusable, testable measurement service.
+
+## 6.1 Required Measurements
+
+When calibration is valid, support:
+
+- Lesion projected area in cm²
+- Maximum lesion length in cm
+- Maximum lesion width in cm
+- Optional perimeter in cm
+- Optional equivalent diameter
+- Relative change compared with baseline
+
+When calibration is unavailable or invalid, provide pixel-based measurements only.
+
+Clearly label the measurement units and calibration status.
+
+## 6.2 Area Calculation
+
+Calculate lesion area from the accepted binary mask and verified image calibration.
+
+Use a technically appropriate method based on the marker geometry and image transformation.
+
+For a simple validated local scale:
+
+`area_cm2 = lesion_pixel_area / pixels_per_cm_squared`
+
+For a perspective-corrected image, calculate area in the corrected coordinate system.
+
+Do not assume that a single global pixel scale remains accurate over a strongly curved or perspective-distorted surface.
+
+## 6.3 Length and Width
+
+Calculate:
+
+- Maximum lesion dimension
+- Minimum orthogonal dimension or an appropriate width estimate
+- Optional oriented bounding-box dimensions
+
+Use a consistent algorithm across visits.
+
+Document the definition of each measurement.
+
+Do not use arbitrary bounding-box dimensions without explaining what they represent.
+
+## 6.4 Measurement Quality
+
+Store relevant metadata:
+
+- Source image identifier
+- Accepted mask identifier/version
+- Calibration marker identifier
+- Known marker dimensions
+- Pixel-to-metric transformation
+- Calibration confidence or quality status
+- Image capture quality
+- Measurement method and version
+- Processing timestamp
+- Measurement units
+- Known limitations
+
+If uncertainty can be defensibly estimated, store it.
+
+Do not invent uncertainty values or confidence percentages.
+
+---
+
+# 7. Phase 1 — Longitudinal Progression Calculation
+
+Implement safe, transparent comparison between baseline and follow-up measurements.
+
+For comparable measurements:
+
+`absolute_change = baseline_value - current_value`
+
+`percentage_reduction = ((baseline_value - current_value) / baseline_value) * 100`
+
+Handle:
+
+- Zero baseline values
+- Missing measurements
+- Invalid calibration
+- Different measurement units
+- Incompatible image transformations
+- Invalid masks
+- Missing baseline
+- Multiple follow-up visits
+- Changes in measurement algorithms
+
+Do not calculate misleading percentages when the values are not comparable.
+
+Clearly distinguish:
+
+- Absolute area reduction
+- Relative area reduction
+- Change in maximum length
+- Change in maximum width
+- Estimated geometric progression
+- Clinical assessment
+
+A reduction in image-measured area does not prove clinical recovery.
+
+Do not automatically generate a medical diagnosis or claim that a patient has recovered.
+
+---
+
+# 8. Phase 1 — Frontend Experience
+
+Upgrade the existing patient Progress page and relevant clinician interfaces.
+
+Do not create a separate disconnected application.
+
+## Required UI
+
+Provide a polished, professional medical research interface containing:
+
+### Capture Workflow
+
+- Baseline image upload
+- Follow-up image upload
+- Capture date/time
+- Calibration marker guidance
+- Image quality validation
+- Calibration status
+- Segmentation review
+- Mask correction
+- Measurement confirmation
+
+### Comparison Workflow
+
+- Baseline and follow-up photographs
+- Baseline and follow-up segmentation masks
+- Side-by-side comparison
+- Optional synchronized image zoom
+- Optional aligned overlay or ghost overlay
+- Clear calibration compatibility status
+- Measurement summary
+- Absolute and percentage changes
+
+### Measurement Dashboard
+
+Display:
+
+- Baseline area
+- Current area
+- Absolute area change
+- Percentage reduction/increase
+- Length and width
+- Measurement quality
+- Calibration status
+- Measurement history
+- A longitudinal progression chart
+
+Use clear, professional Vietnamese UI labels consistent with the existing application.
+
+Avoid exaggerated animations, decorative effects, or misleading green recovery indicators.
+
+The interface must remain usable on ordinary desktop hardware and responsive screens.
+
+---
+
+# 9. Phase 2 — Advanced Surface Reconstruction
+
+Extend the existing pipeline rather than replacing it unnecessarily.
+
+Current methods include:
+
+- SAM 2.1 Small
+- Depth Anything V2 Small
+- Existing 2.5D mesh generation
+- Three.js interactive viewer
+
+## 9.1 Geometry Classification
+
+Every generated model must identify its geometry category:
+
+1. Image-derived 2.5D surface
+2. Calibrated 2.5D surface
+3. Multi-view reconstructed geometry
+4. AI-inferred or generative geometry
+
+Do not describe an estimated depth map as a true 3D scan.
+
+Do not claim that Depth Anything produces absolute metric depth by default.
+
+## 9.2 Texture Preservation
+
+Maintain high-quality texture mapping.
+
+Requirements:
+
+- Preserve source image detail.
 - Avoid unnecessary texture downscaling.
-- Use appropriate texture resolution and compression.
-- Avoid stretching the lesion texture excessively.
-- Avoid obvious seams or distorted texture projection.
-- Preserve the original photograph as a separate reference.
-- Clearly distinguish observed texture from AI-generated or interpolated regions.
+- Avoid severe stretching.
+- Preserve the original photograph independently.
+- Maintain segmentation alignment.
+- Support close-up inspection.
+- Identify interpolated or AI-estimated regions.
+- Keep geometry and texture metadata traceable.
 
-Do not artificially invent clinical details and present them as observed facts.
+## 9.3 Scale-Aware Geometry
 
----
+Investigate whether the existing ArUco calibration can support metric surface reconstruction.
 
-## 5. Interactive 3D Viewer
+Determine:
 
-Integrate a real 3D viewer into the existing DermaHealth frontend.
+- Whether depth values can be meaningfully scaled.
+- Whether camera intrinsics are available.
+- Whether surface geometry is stable across images.
+- Whether marker-based scale is sufficient.
+- Whether a standardized multi-view capture protocol is required.
+- Whether existing mesh coordinates can be normalized across visits.
 
-Use the existing frontend framework and conventions.
+Do not apply arbitrary scale factors to a depth map and call the result metric 3D.
 
-The viewer should provide:
-
-- 360-degree rotation
-- Smooth zoom in/out
-- Pan
-- Reset camera
-- Fit model to viewport
-- Toggle original texture / segmentation overlay, where appropriate
-- Toggle mesh or wireframe
-- Optional side-by-side comparison
-- Loading and processing states
-- Error and empty states
-- Responsive layout
-- Good performance on ordinary desktop hardware
-
-Use a reusable viewer component.
-
-Prefer GLB/glTF as the persisted interchange format if the selected reconstruction pipeline supports it.
-
-The user must be able to zoom into the model similarly to the Sketchfab reference.
-
-Do not implement a fake 3D viewer using CSS transforms on a flat image.
+If metric reconstruction is not defensible, retain the existing 2.5D representation and label it accurately.
 
 ---
 
-## 6. Persist Camera and Zoom State
+# 10. Phase 2 — Surface Area and Lesion Geometry
 
-The user may zoom deeply into a lesion during examination.
+Investigate the following measurements.
 
-Save the viewer state for each clinical visit, including:
+## 10.1 Mesh Surface Area
 
-- Camera position
-- Camera target
-- Zoom or camera distance
-- Rotation/orientation
-- Selected model
-- Optional crop or inspection region
+Calculate surface area from the lesion mesh only when:
 
-When reopening a visit, restore the previous viewing state so the user can inspect the same area again.
+- The mesh is valid.
+- The coordinate system is understood.
+- Scale is defensible.
+- The lesion region is correctly isolated.
+- Mesh artifacts do not invalidate the result.
 
-However:
+Distinguish:
 
-**Camera zoom is only a visualization parameter. It must never be treated as a physical lesion measurement.**
+- Projected 2D area
+- Estimated 2.5D surface area
+- Reconstructed 3D surface area
 
-Do not calculate lesion shrinkage from the zoom ratio, viewport size, or camera distance.
+Do not present these values as interchangeable.
 
----
+## 10.2 Reference Surface Estimation
 
-## 7. Longitudinal Comparison Across Clinical Visits
+Investigate a defensible method for estimating the surrounding healthy skin surface.
 
-Implement a visit-based comparison workflow.
+Potential approaches:
 
-Each reconstruction must belong to a specific patient and clinical visit.
+- Local surface fitting
+- Smooth interpolation across the lesion boundary
+- Robust geometric fitting
+- Surface-normal estimation
+- Mesh-based reference reconstruction
 
-The comparison interface should support:
+The method must account for the local anatomy and avoid excessive smoothing or artificial geometry.
 
-- Selecting the previous visit and current visit
-- Side-by-side 3D viewers
-- Optional synchronized rotation and zoom
-- Optional overlay or aligned comparison
-- Displaying visit dates
-- Displaying original photographs
-- Displaying segmentation masks
-- Displaying reconstruction quality metadata
-- Showing available measurement values and their confidence/limitations
+## 10.3 Lesion Depression or Elevation
 
-Where technically feasible, implement model or surface alignment before displaying a geometric difference.
+If technically justified, investigate:
 
-Do not compare raw mesh coordinates unless the coordinate systems and scale have been normalized appropriately.
+- Maximum relative depth/elevation
+- Mean relative depth/elevation
+- Depth distribution
+- Estimated depression volume
+- Estimated elevation volume
 
-If registration is not reliable, use side-by-side visualization instead of misleading geometric overlays.
+A valid measurement requires a reference surface and a defensible metric coordinate system.
 
----
+If the existing monocular depth model cannot support reliable physical depth, do not expose the value as millimeters.
 
-## 8. Measurement and Scale Calibration
+Instead, provide a clearly labeled relative or normalized visualization.
 
-The research prototype may provide estimated lesion measurements, but they must be implemented responsibly.
+## 10.4 Geometry Validation
 
-Potential metrics:
+Implement checks for:
 
-- Lesion length
-- Lesion width
-- Segmented 2D area
-- Estimated surface area
-- Estimated height or depth, only if the reconstruction supports it
-- Estimated volume, only if a defensible method exists
+- Invalid vertices
+- Degenerate triangles
+- Mesh holes
+- Non-manifold geometry
+- Excessive smoothing
+- Texture distortion
+- Scale inconsistency
+- Reconstruction failure
 
-### Calibration requirements
-
-Investigate a practical calibration method, such as:
-
-- A known-size reference marker placed near the lesion
-- A standardized capture distance and scale
-- A validated camera calibration workflow
-- Another technically justified method
-
-Store the calibration metadata with each visit.
-
-If no physical scale reference is available, do not label pixel measurements as millimeters.
-
-In that situation, provide:
-
-- Pixel-based measurements
-- Relative measurements
-- Visual progression indicators
-
-Clearly distinguish physical measurements from estimated or normalized values.
-
-### Progress calculation
-
-When comparable measurements exist, calculate relative change using a transparent formula.
-
-For example:
-
-`percentage_change = ((previous_value - current_value) / previous_value) * 100`
-
-Handle zero values, missing measurements, invalid calibration, and inconsistent units safely.
-
-Do not claim that a percentage reduction proves clinical recovery.
-
-The interface should describe results as visual or quantitative progression estimates for research purposes.
+Do not fabricate geometry quality scores.
 
 ---
 
-## 9. Backend Architecture and Processing Jobs
+# 11. Phase 2 — Longitudinal 3D Comparison
 
-Investigate the existing backend and implement the feature using its current architecture.
+Each clinical visit must retain its own reconstruction.
 
-Prefer a modular processing service or worker if reconstruction is computationally expensive.
+Implement:
+
+- Baseline 3D model
+- Follow-up 3D model
+- Synchronized rotation
+- Synchronized zoom
+- Camera-state persistence
+- Side-by-side comparison
+- Optional registered overlay
+- Geometry metadata
+- Reconstruction quality indicators
+
+Investigate suitable registration methods.
+
+Potential methods include:
+
+- Feature-based alignment
+- ICP
+- Landmark-based alignment
+- Surface registration
+
+Do not compare raw mesh coordinates without checking coordinate-system compatibility.
+
+Do not automatically apply ICP to unrelated or incompatible surfaces and present the result as reliable.
+
+If registration quality is poor, fall back to side-by-side visualization.
+
+Maintain separate persisted models for each visit.
+
+Never overwrite the baseline model with a follow-up reconstruction.
+
+---
+
+# 12. Database, Backend, and Asset Architecture
+
+Inspect the existing backend and database before introducing changes.
+
+Follow existing conventions.
+
+Reuse existing entities and relationships wherever appropriate.
+
+Ensure the system can represent:
+
+- Baseline and follow-up records
+- Source photographs
+- Segmentation masks
+- Calibration metadata
+- Measurement results
+- Reconstruction assets
+- Geometry type
+- Reconstruction method/version
+- Measurement algorithm/version
+- Processing status
+- Quality metadata
+- Camera state
+- Clinical visit association
+- Asset provenance
+
+Use appropriate database migrations.
+
+Preserve immutable clinical records and original images.
+
+Generated assets must remain traceable to their source images and processing configuration.
+
+Use secure storage and authenticated access.
+
+Do not expose unrestricted filesystem paths.
+
+Ensure that patients, doctors, nurses, administrators, and other roles access only the resources permitted by the existing authorization model.
+
+Do not bypass existing patient/visit ownership checks.
+
+---
+
+# 13. API and Processing Pipeline
+
+Integrate with the existing API architecture.
 
 A suitable conceptual workflow is:
 
-`Upload → Validate → Segment → Review → Reconstruct → Export → Persist → View`
+`Capture → Validate → Calibrate → Segment → Review → Measure → Reconstruct → Compare → Persist`
 
 Requirements:
 
 - Validate file type and size.
-- Use secure file storage.
-- Avoid trusting user-supplied filenames.
-- Enforce authentication and authorization.
-- Associate every asset with the correct patient and visit.
-- Prevent unauthorized access to medical images and generated models.
-- Use background jobs when processing time requires it.
-- Expose meaningful processing status.
-- Support failure recovery and retries.
-- Avoid blocking ordinary API requests during long reconstruction jobs.
+- Validate image dimensions.
+- Validate calibration marker.
+- Handle invalid or missing images.
+- Use asynchronous processing where appropriate.
+- Avoid blocking normal API requests during heavy AI inference.
+- Expose meaningful job status.
+- Support retries and failure recovery.
 - Clean up temporary files safely.
-- Avoid leaking local filesystem paths or internal server details.
+- Preserve source assets.
+- Enforce authorization for all image and model endpoints.
 
-Do not expose AI worker internals or unrestricted file paths to the frontend.
+Review existing API errors related to deleting lesion records or immutable image records.
 
----
+Do not modify immutable medical-record tables merely to make a delete operation succeed.
 
-## 10. Database and Asset Management
+Implement the correct domain behavior according to existing data-integrity rules.
 
-Inspect the existing database schema before proposing changes.
-
-Implement the necessary entities or fields to represent:
-
-- Reconstruction records
-- Source photographs
-- Segmentation masks
-- Generated model assets
-- Reconstruction status
-- Reconstruction method/version
-- Processing metadata
-- Camera/view state
-- Calibration metadata
-- Measurement results
-- Clinical visit association
-
-Follow existing migration and ORM conventions.
-
-Avoid unnecessary duplication of patient or visit data.
-
-Use the existing storage infrastructure where appropriate.
-
-Keep original photographs immutable unless the application already has an explicit image-editing workflow.
-
-Generated assets must be traceable to their source images and processing configuration.
+Return meaningful business errors instead of generic HTTP 500 responses when the operation is invalid.
 
 ---
 
-## 11. GitHub Skills and Open-Source Research
+# 14. Security and Medical Data Integrity
 
-Before implementation, investigate whether relevant GitHub Agent Skills can improve the workflow.
+This feature processes sensitive medical photographs.
 
-Search for skills related to:
+Review:
 
-- Medical computer vision
-- Image segmentation
-- Photogrammetry
-- 3D reconstruction
-- Mesh processing
-- Blender / GLB workflows
-- Three.js / React Three Fiber
-- AI backend architecture
-- Security review
-- Testing and code review
+- Authentication
+- Authorization
+- Patient ownership
+- Clinical visit ownership
+- Upload validation
+- Storage permissions
+- Asset download endpoints
+- Temporary file handling
+- Logging
+- Error messages
+- Data retention
+- Deletion semantics
+- Auditability
 
-Use the Agent Skills open format where compatible.
+Never expose patient images or generated 3D models to unauthorized users.
 
-Potential repositories to evaluate:
+Do not log unnecessary medical image data or sensitive patient information.
 
-- https://github.com/skills-repos/agentskills
-- https://github.com/bowang-lab/MedSAM
-- https://github.com/facebookresearch/sam2
-- https://github.com/robotics-playground/skills
-- https://github.com/garymike/skills
-
-These are starting points, not mandatory dependencies.
-
-### Skill installation rules
-
-- Search for relevant skills before deciding to create a custom workflow.
-- Inspect the exact `SKILL.md` and repository contents.
-- Verify the repository owner, maintenance status, license, dependencies, and compatibility.
-- Review executable scripts and installation behavior before running them.
-- Do not blindly execute remote shell scripts.
-- Do not install unrelated or redundant skills.
-- Prefer project-level skills over global changes when possible.
-- Do not modify the user's global agent configuration without explicit necessity.
-- Record which skills were actually used and why.
-
-If no suitable skill exists, proceed with documented engineering best practices rather than inventing a dependency.
-
-### Open-source dependency review
-
-For every selected library or pretrained model:
-
-- Verify the official repository.
-- Check the license for both code and model weights.
-- Check commercial/research usage restrictions.
-- Check supported Python, CUDA, PyTorch, Node.js, and operating-system versions.
-- Check maintenance status and known incompatibilities.
-- Record model checkpoint requirements.
-- Avoid downloading unverified weights.
-- Avoid introducing unnecessary large dependencies.
-
-Do not select a technology solely because it is popular or has many GitHub stars.
+Do not weaken security controls to simplify the implementation.
 
 ---
 
-## 12. Research and Evaluation
+# 15. Testing and Evaluation
 
-This is an AI research demonstration, so the implementation must be measurable and reproducible.
+Implement meaningful automated tests.
 
-Create a small evaluation workflow using available project images or legally usable sample data.
+## Phase 1 Tests
 
-Evaluate:
+Test:
 
-### Segmentation
+- ArUco marker detection
+- Marker size validation
+- Calibration calculations
+- Perspective correction
+- Invalid calibration
+- Mask area calculations
+- Length and width calculations
+- Unit conversions
+- Percentage change
+- Zero baseline
+- Missing measurements
+- Incompatible calibration
+- Invalid image quality
+- Manual mask correction
+- Baseline/follow-up persistence
+- Unauthorized access
 
-- Visual mask quality
-- Boundary consistency
-- Failure cases
-- Manual correction workflow
+## Phase 2 Tests
 
-### Reconstruction
+Test:
 
-- Visual similarity to source photographs
-- Texture preservation
-- Mesh quality
-- Surface continuity
-- Viewer performance
-- Reconstruction time
-- File size
+- Mesh generation
+- Mesh validity
+- Texture mapping
+- Scale normalization
+- Surface-area calculations
+- Reference-surface estimation
+- Depth/volume calculation safeguards
+- Registration quality
+- Camera-state persistence
+- Viewer integration
+- Longitudinal model comparison
 
-### Longitudinal comparison
+## Evaluation
 
-- Correct visit association
-- Consistent segmentation workflow
-- Comparable scale where calibration exists
-- Correct handling of missing or invalid measurements
-- Clear distinction between visual change and clinically validated improvement
+Use available non-sensitive, legally usable images.
 
-Do not fabricate datasets, metrics, or successful results.
+If no labeled dataset exists:
 
-If the repository lacks suitable test images, create synthetic or non-sensitive test fixtures and document the limitation.
+- Do not fabricate accuracy metrics.
+- Do not claim clinical validation.
+- Create appropriate synthetic fixtures for unit tests.
+- Document the limitations of visual evaluation.
+- Separate engineering tests from medical validation.
 
----
+Run all relevant existing and newly added tests.
 
-## 13. Testing and Verification
+Run type checking, linting, frontend builds, backend tests, and API integration tests where supported.
 
-Do not stop after writing the code.
-
-Run the relevant checks supported by the repository:
-
-- Backend tests
-- Frontend tests
-- Type checking
-- Linting
-- Build verification
-- API integration tests
-- File upload validation tests
-- Segmentation pipeline tests
-- Reconstruction pipeline tests
-- Viewer integration tests
-- Database migration checks
-- Authorization tests
-- Visit comparison tests
-
-Add tests for:
-
-- Invalid image formats
-- Excessive file sizes
-- Missing images
-- Incomplete reconstruction jobs
-- Segmentation failure
-- Reconstruction failure
-- Missing calibration
-- Invalid measurement values
-- Unauthorized asset access
-- Deleted or inaccessible clinical visits
-
-If GPU-dependent tests cannot run in the current environment, clearly identify them and provide a reproducible command for running them on the target server.
+Report the exact results.
 
 Never claim a test passed unless it was actually executed.
 
 ---
 
-## 14. Engineering Constraints
+# 16. Performance and Deployment
+
+Inspect the existing deployment architecture.
+
+Consider:
+
+- CPU inference
+- CUDA/GPU inference
+- Model checkpoint management
+- AI worker startup
+- Memory usage
+- Processing time
+- Asset size
+- Texture resolution
+- Concurrent jobs
+- Failure recovery
+
+Do not assume GPU compatibility.
+
+Verify the actual environment before selecting CUDA-specific configurations.
+
+Keep model downloads reproducible.
+
+Do not commit large model checkpoints unless explicitly required.
+
+Document:
+
+- Required dependencies
+- Model download commands
+- Environment variables
+- AI worker startup
+- Frontend/backend deployment order
+- Feature flag behavior
+- Rollback procedure
+
+Preserve the existing feature flag:
+
+`derma_timeline_3d_reconstruction`
+
+Do not silently enable experimental metric depth or volume measurements in production.
+
+---
+
+# 17. Documentation
+
+Create or update the appropriate project documentation.
+
+Document:
+
+1. Architecture and data flow
+2. Phase 1 capture protocol
+3. ArUco calibration method
+4. Measurement algorithms
+5. Segmentation workflow
+6. Phase 2 reconstruction pipeline
+7. Geometry classification
+8. Surface-area and depth limitations
+9. Database and API changes
+10. Model and dependency licenses
+11. Agent Skills reviewed and used
+12. Setup and execution instructions
+13. Testing results
+14. Deployment instructions
+15. Known limitations
+16. Remaining research work
+
+Keep the documentation consistent with the actual implementation.
+
+Do not claim features are complete when they are only planned.
+
+---
+
+# 18. Implementation Strategy
+
+Work incrementally.
+
+### Step 1 — Audit
+
+Inspect the repository, existing implementation, current state, and uncommitted changes.
+
+### Step 2 — Research
+
+Review relevant Agent Skills, scientific methods, libraries, and model limitations.
+
+### Step 3 — Architecture
+
+Define the data model, measurement pipeline, calibration workflow, and reconstruction boundaries.
+
+### Step 4 — Phase 1 Implementation
+
+Implement standardized capture, calibration, segmentation review, calibrated measurements, and longitudinal comparison.
+
+### Step 5 — Phase 2 Implementation
+
+Improve the existing 2.5D/3D pipeline, geometry metadata, mesh analysis, and synchronized model comparison.
+
+### Step 6 — Integration
+
+Integrate the feature into existing patient and clinician workflows.
+
+### Step 7 — Validation
+
+Run automated tests, builds, API checks, and available visual verification.
+
+### Step 8 — Documentation
+
+Update implementation and deployment documentation.
+
+### Step 9 — Final Review
+
+Inspect all changes, ensure no unrelated modifications were included, and report the final state.
+
+Do not stop after creating a plan or writing isolated code snippets.
+
+Implement the feature end-to-end to the extent supported by the repository and environment.
+
+---
+
+# 19. Final Deliverables
+
+Provide a concise but technically complete report containing:
+
+1. Repository investigation findings
+2. Existing implementation reused
+3. Final architecture
+4. Phase 1 implementation details
+5. Phase 2 implementation details
+6. Calibration and measurement methodology
+7. Geometry and reconstruction methodology
+8. Database and API changes
+9. Frontend workflow and UI changes
+10. Agent Skills reviewed and used
+11. Dependencies and licenses
+12. Tests actually executed and results
+13. GPU/CPU compatibility findings
+14. Security and authorization review
+15. Deployment and rollback instructions
+16. Known limitations
+17. Remaining work
+18. Files changed
+
+Clearly distinguish:
+
+- Implemented
+- Tested
+- Partially implemented
+- Not tested
+- Blocked by environment
+- Research-only
+
+Do not fabricate results or overstate medical accuracy.
+
+---
+
+# Final Engineering Principles
 
 - Preserve existing functionality.
-- Follow the current codebase conventions.
-- Keep AI processing separate from ordinary application business logic.
-- Avoid hardcoding model paths, secrets, or environment-specific URLs.
-- Use configuration/environment variables where appropriate.
-- Keep the pipeline modular and replaceable.
-- Avoid unnecessary abstractions.
-- Avoid adding dependencies without justification.
-- Do not commit model checkpoints or large generated assets unless the repository explicitly requires them.
-- Do not use the restricted Sketchfab model or extract its protected assets.
-- Do not use fabricated medical measurements.
-- Do not represent estimated geometry as a clinically accurate scan.
+- Respect immutable medical records.
+- Preserve all unrelated contributor changes.
+- Prefer verified measurements over visually impressive but unreliable metrics.
+- Prefer modular, maintainable architecture over unnecessary abstraction.
+- Do not invent clinical measurements.
+- Do not claim monocular depth is absolute metric depth.
+- Do not claim 2.5D reconstruction is a true medical scan.
+- Do not claim clinical validation without evidence.
+- Do not commit, merge, deploy, or push without authorization.
 
-The feature must be useful as a research prototype while remaining honest about its technical limitations.
-
----
-
-## 15. Expected Deliverables
-
-Implement the feature in the repository and provide:
-
-1. A concise architecture summary.
-2. The selected segmentation and reconstruction methods, with reasons.
-3. The implemented frontend workflow.
-4. The implemented backend and processing pipeline.
-5. Database changes and migrations.
-6. The 3D viewer integration.
-7. The visit comparison workflow.
-8. The measurement/calibration logic.
-9. GitHub Skills reviewed or installed, including their repository links and reasons for selection.
-10. Dependencies added and their licenses.
-11. Tests executed and their actual results.
-12. Known limitations and remaining work.
-13. A reproducible setup and execution guide.
-
-Create or update the relevant documentation in the project.
-
-Do not merely return a plan or code snippets. Implement the feature end-to-end to the extent supported by the current repository and environment.
-
-If a critical dependency, model checkpoint, GPU capability, or dataset is unavailable, implement the surrounding architecture and a clearly identified fallback, then report exactly what remains blocked.
-
----
-
-## Final Acceptance Criteria
-
-The feature is considered implemented when:
-
-- A user can upload 1–3 lesion photographs.
-- The system produces a segmentation result.
-- The user can review and correct the mask.
-- The system generates a real textured 3D or explicitly labeled 2.5D reconstruction.
-- The model can be rotated and zoomed deeply in the DermaHealth viewer.
-- Original photographs and generated assets are persisted securely.
-- The viewer state can be restored for a clinical visit.
-- A later visit can generate a new reconstruction.
-- The application can compare two visits visually.
-- Available measurements are based on defensible calibration and clearly labeled.
-- The feature is integrated into the existing application rather than implemented as an isolated demo.
-- Relevant tests and build checks have been executed.
-- The implementation and limitations are documented.
-
-**Work as a senior engineer: inspect first, make evidence-based architectural decisions, implement carefully, test thoroughly, and report honestly.**
+**Act as a senior engineer: inspect the real system, make evidence-based decisions, implement carefully, validate thoroughly, and report honestly.**

@@ -18,6 +18,7 @@ from PIL import Image
 from . import models
 from .glb import build_glb
 from .image_io import MAX_TEXTURE_SIDE, fit_long_side
+from .mesh_check import check_mesh
 from .segmentation import redness_map
 
 ALGORITHM_VERSION = "lesion3d-heightfield/1.0.0"
@@ -157,6 +158,9 @@ def reconstruct(rgb: np.ndarray, mask: np.ndarray, px_per_mm: float | None) -> d
         mm_per_unit = round(max(rgb.shape[:2]) / px_per_mm, 3)
     metadata: dict[str, object] = {
         "representation": "TEXTURED_2_5D",
+        # A card fixes the scale across the photo plane only; depth is never metric.
+        "geometryCategory": "CALIBRATED_2_5D" if mm_per_unit else "IMAGE_DERIVED_2_5D",
+        "metricDepth": False,
         "geometry": "ESTIMATED",
         "geometrySource": geometry_source,
         "depthModel": models.DEPTH_NAME if geometry_source != "flat-plane" else None,
@@ -165,6 +169,13 @@ def reconstruct(rgb: np.ndarray, mask: np.ndarray, px_per_mm: float | None) -> d
         "mmPerModelUnit": mm_per_unit,
         "algorithmVersion": ALGORITHM_VERSION,
     }
+    # Checked with the illustrative relief at both of its extremes.
+    checks = [
+        check_mesh([(shape, faces), (backing_positions, backing_faces)])
+        for shape in (positions, positions + relief_positions)
+    ]
+    # The relief fades to zero at the border, so both shapes must close on the backing.
+    metadata["meshCheck"] = max(checks, key=lambda item: not item["valid"])
     glb = build_glb(
         positions=positions,
         normals=base_normals,

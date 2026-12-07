@@ -54,13 +54,37 @@ def run_reconstruction(photo: bytes, mask_png: bytes) -> dict[str, object]:
     mask &= ~measurement.marker_region(calibration, mask.shape)
     if not mask.any():
         raise LesionImageError("Mask chỉ nằm trên thẻ đo, không có vùng tổn thương.")
-    built = reconstruction.reconstruct(rgb, mask, calibration.px_per_mm if calibration else None)
+    summary = measurement.calibration_summary(calibration)
+    # A rejected card must not give the model a millimetre scale.
+    scale = calibration.px_per_mm if calibration and summary["status"] in ("VALID", "LOW") else None
+    built = reconstruction.reconstruct(rgb, mask, scale)
     return {
         "glbBase64": base64.b64encode(built["glb"]).decode("ascii"),
         "maskPngBase64": base64.b64encode(encode_png(mask)).decode("ascii"),
         "maskWidth": int(mask.shape[1]),
         "maskHeight": int(mask.shape[0]),
         "metadata": {**built["metadata"], "device": str(models.device())},
+        "quality": quality,
+        "calibration": summary,
+        "measurements": measurement.measure(mask, calibration),
+    }
+
+
+def run_measurement(photo: bytes, mask_png: bytes) -> dict[str, object]:
+    """2D measurement of an accepted mask. Pure geometry: no model is loaded."""
+    rgb = load_rgb(photo)
+    quality = assess_quality(rgb)
+    if not quality["usable"]:
+        raise LesionImageError(" ".join(quality["blocking"]))
+    calibration = detect_marker(photo)
+    mask = decode_mask(mask_png, rgb.shape[1], rgb.shape[0])
+    mask &= ~measurement.marker_region(calibration, mask.shape)
+    if mask.sum() < measurement.MIN_LESION_PIXELS:
+        raise LesionImageError("Vùng khoanh quá nhỏ hoặc chỉ nằm trên thẻ đo, không đo được.")
+    return {
+        "maskPngBase64": base64.b64encode(encode_png(mask)).decode("ascii"),
+        "maskWidth": int(mask.shape[1]),
+        "maskHeight": int(mask.shape[0]),
         "quality": quality,
         "calibration": measurement.calibration_summary(calibration),
         "measurements": measurement.measure(mask, calibration),
@@ -83,6 +107,19 @@ def build_router(semaphore) -> APIRouter:
                 return await run_in_threadpool(run_segmentation, payload, parsed)
         except json.JSONDecodeError as exc:
             raise HTTPException(status_code=400, detail="prompts không phải JSON hợp lệ.") from exc
+        except LesionImageError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post("/measure")
+    async def measure(
+        file: Annotated[UploadFile, File()],
+        mask: Annotated[UploadFile, File()],
+    ):
+        payload = await _read(file, "ảnh", photos)
+        mask_payload = await _read(mask, "mask", {"image/png"})
+        try:
+            # Not behind the model semaphore: a long GPU job must not delay it.
+            return await run_in_threadpool(run_measurement, payload, mask_payload)
         except LesionImageError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

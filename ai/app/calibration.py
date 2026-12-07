@@ -24,11 +24,19 @@ class CalibrationResult:
     # side. A ratio well above 1 means the card was tilted to the camera.
     corners: tuple[tuple[float, float], ...] = ()
     side_ratio: float = 1.0
+    side_px: float = 0.0
+    # Largest deviation of a printed corner from 90 degrees.
+    angle_deviation_deg: float = 0.0
+    # Registered cards seen, and how far their scales disagree (0.05 = 5%).
+    marker_count: int = 1
+    scale_spread: float = 0.0
 
 
 def _aruco_detector() -> "cv2.aruco.ArucoDetector":
     dictionary = cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, MARKER_DICTIONARY_NAME))
-    return cv2.aruco.ArucoDetector(dictionary, cv2.aruco.DetectorParameters())
+    parameters = cv2.aruco.DetectorParameters()
+    parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+    return cv2.aruco.ArucoDetector(dictionary, parameters)
 
 
 def detect_marker(image_bytes: bytes) -> CalibrationResult | None:
@@ -77,14 +85,23 @@ def detect_marker(image_bytes: bytes) -> CalibrationResult | None:
 
     side_px, marker_id, points = max(candidates, key=lambda item: item[0])
     spec = MARKER_REGISTRY[marker_id]
+    edges = np.roll(points, -1, axis=0) - points
+    sides = np.linalg.norm(edges, axis=1)
+    scales = [side / MARKER_REGISTRY[found].physical_size_mm for side, found, _ in candidates]
+    previous = -np.roll(edges, 1, axis=0)
+    cosines = np.sum(edges * previous, axis=1) / np.maximum(
+        sides * np.linalg.norm(previous, axis=1), 1e-6
+    )
+    angles = np.degrees(np.arccos(np.clip(cosines, -1.0, 1.0)))
     return CalibrationResult(
         marker_id=spec.marker_id,
         px_per_mm=side_px / spec.physical_size_mm,
         physical_size_mm=spec.physical_size_mm,
         label=spec.label,
         corners=tuple((float(x), float(y)) for x, y in points),
-        side_ratio=float(
-            np.linalg.norm(points - np.roll(points, -1, axis=0), axis=1).max()
-            / max(np.linalg.norm(points - np.roll(points, -1, axis=0), axis=1).min(), 1e-6)
-        ),
+        side_ratio=float(sides.max() / max(sides.min(), 1e-6)),
+        side_px=side_px,
+        angle_deviation_deg=float(np.abs(angles - 90.0).max()),
+        marker_count=len(candidates),
+        scale_spread=float(max(scales) / min(scales) - 1.0),
     )

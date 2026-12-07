@@ -32,6 +32,23 @@ export interface ReconstructionResult {
   measurements: Record<string, unknown>;
 }
 
+export interface MeasurementResult {
+  maskPngBase64: string;
+  maskWidth: number;
+  maskHeight: number;
+  quality: Record<string, unknown>;
+  calibration: Record<string, unknown>;
+  measurements: {
+    version: string;
+    pixel: Record<string, number>;
+    physical: Record<string, number> | null;
+    uncertainty: Record<string, unknown> | null;
+    reliability: string;
+    warnings: string[];
+    [key: string]: unknown;
+  };
+}
+
 /** `rejected` means the input itself is unusable, so retrying cannot help. */
 export class Lesion3dAiError extends Error {
   constructor(
@@ -61,6 +78,13 @@ export class Lesion3dAiClient {
       form,
       timeoutMs ?? this.config.get('ai', { infer: true }).lesion3dTimeoutMs,
     );
+  }
+
+  /** Pure geometry on the AI service, so it answers within an interactive request. */
+  measure(photo: PhotoPart, mask: Buffer): Promise<MeasurementResult> {
+    const form = this.photoForm(photo);
+    form.append('mask', new Blob([new Uint8Array(mask)], { type: 'image/png' }), 'mask.png');
+    return this.post('/v1/lesion3d/measure', form, 55_000);
   }
 
   private photoForm(photo: PhotoPart): FormData {
