@@ -14,6 +14,14 @@ import { AuthenticatedPrincipal } from '../../core/security/auth.types';
 import { ObjectStorageService } from '../../core/storage/object-storage.service';
 import { detectDocument, documentName } from '../chat/chat-document';
 import { processChatImage, STORED_MIME } from '../chat/chat-image';
+import {
+  collectTest,
+  orderTests,
+  recordResult,
+  rejectTest,
+  syncVisit,
+  visitTests,
+} from '../lab/lab-flow';
 import { allocateQueueNumber } from '../queue/queue-number-allocator';
 import { toClinicDate } from '../queue/clinic-date.util';
 import {
@@ -230,7 +238,7 @@ export class VisitsService {
         allowedActions: allowedActions(summary.status, actors),
         reason: data.reason ?? row.cancelReason ?? null,
         preliminaryNote: (clinical && data.preliminaryNote) || null,
-        tests: clinical ? (data.tests ?? []) : [],
+        tests: clinical ? await visitTests(this.prisma, appointmentId) : [],
         diagnosis: (clinical && data.diagnosis) || null,
         advice: (clinical && data.advice) || null,
         medications: clinical ? (data.medications ?? []) : [],
@@ -328,15 +336,15 @@ export class VisitsService {
     by: { actorId: string; actorName: string },
   ) {
     const data = visit.data as unknown as VisitData;
-    const tests = data.tests ?? [];
     const now = new Date().toISOString();
+    const labBy = { id: by.actorId, name: by.actorName };
     const move = (
       to: VisitStatus,
       change: { note?: string | null; data?: Partial<VisitData> } = {},
     ) => moveVisit(tx, row, visit, to, { ...by, ...change });
     const reason = () => required(dto.reason, 'reason', 'Cần nhập lý do.');
-    const testById = (id: string | undefined) => {
-      const test = tests.find((t) => t.id === id);
+    const testById = async (id: string | undefined) => {
+      const test = await tx.labTest.findFirst({ where: { id, appointmentId: row.id } });
       if (!test) throw invalid('testId', 'Không tìm thấy xét nghiệm trong lượt khám này.');
       return test;
     };
@@ -359,56 +367,31 @@ export class VisitsService {
       case 'request_tests': {
         const names = (dto.tests ?? []).map((name) => name.trim()).filter(Boolean);
         if (!names.length) throw invalid('tests', 'Cần ít nhất một xét nghiệm.');
-        const added = [];
-        for (const name of names) {
-          const [{ nextval }] = await tx.$queryRaw<[{ nextval: bigint }]>`
-            SELECT nextval('visit_sample_seq')`;
-          added.push({
-            id: randomUUID(),
-            name,
-            sampleCode: `XN-${String(nextval).padStart(6, '0')}`,
-            result: null,
-            rejectedReason: null,
-          });
-        }
-        return move('awaiting_sample', { data: { tests: [...tests, ...added] } });
+        await orderTests(tx, row, names);
+        return move('awaiting_sample');
       }
-      case 'collect_sample':
-        return move('awaiting_results', {
-          data: { tests: tests.map((t) => ({ ...t, rejectedReason: null })) },
+      // The three lab actions below do what the lab API does; the visit follows the tests.
+      case 'collect_sample': {
+        const waiting = await tx.labTest.findMany({
+          where: { appointmentId: row.id, status: 'awaiting_sample' },
+          orderBy: { seq: 'asc' },
         });
+        for (const test of waiting) await collectTest(tx, test, labBy);
+        await syncVisit(tx, row.id, labBy);
+        return;
+      }
       case 'reject_sample': {
-        const why = reason();
-        const bad = testById(dto.testId);
-        return move('awaiting_sample', {
-          note: why,
-          data: {
-            tests: tests.map((t) =>
-              t.id === bad.id ? { ...t, result: null, rejectedReason: why } : t,
-            ),
-          },
-        });
+        await rejectTest(tx, await testById(dto.testId), row, reason(), labBy);
+        await syncVisit(tx, row.id, labBy);
+        return;
       }
       case 'record_results': {
         if (!dto.results?.length) throw invalid('results', 'Cần nhập ít nhất một kết quả.');
-        const entered = new Map(
-          dto.results.map((r) => [
-            testById(r.testId).id,
-            required(r.result, 'results', 'Kết quả không được để trống.'),
-          ]),
-        );
-        const next = tests.map((t) => ({ ...t, result: entered.get(t.id) ?? t.result }));
-        const done = next.every((t) => t.result);
-        await move(done ? 'results_ready' : 'awaiting_results', { data: { tests: next } });
-        if (done) {
-          await this.notify(
-            tx,
-            row,
-            'visit.results_ready',
-            ['doctor'],
-            'Đã đủ kết quả xét nghiệm.',
-          );
+        for (const entered of dto.results) {
+          const test = await testById(entered.testId);
+          await recordResult(tx, test, row, { value: entered.result }, labBy);
         }
+        await syncVisit(tx, row.id, labBy);
         return;
       }
       case 'submit_conclusion':
@@ -513,17 +496,11 @@ export class VisitsService {
       call: { status: 'in_service', calledAt: now, serviceStartedAt: now },
       cancel: { status: 'cancelled', cancelledAt: now },
       request_tests: { status: 'skipped', skippedAt: now },
-      record_results: { status: 'waiting', skippedAt: null },
       submit_conclusion: { status: 'completed', completedAt: now },
       return_to_exam: { status: 'in_service' },
     };
     const data = change[action];
     if (!data) return;
-    // Results that are still incomplete leave the patient out of the queue.
-    if (action === 'record_results') {
-      const visit = await tx.visit.findUnique({ where: { appointmentId } });
-      if (visit?.status !== 'results_ready') return;
-    }
     const ticket = await tx.queueTicket.findFirst({
       where: { appointmentId },
       orderBy: { issuedAt: 'desc' },

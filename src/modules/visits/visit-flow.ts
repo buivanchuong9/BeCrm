@@ -21,14 +21,6 @@ export const VISIT_STATUSES = [
 ] as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
 
-export interface VisitTest {
-  id: string;
-  name: string;
-  sampleCode: string | null;
-  result: string | null;
-  rejectedReason: string | null;
-}
-
 export interface PatientSnapshot {
   code: string;
   dateOfBirth: string | null;
@@ -49,7 +41,6 @@ export interface VisitData {
   visitReason?: string | null;
   reason?: string;
   preliminaryNote?: string;
-  tests?: VisitTest[];
   diagnosis?: string;
   advice?: string;
   medications?: Array<Record<string, string | number>>;
@@ -411,6 +402,19 @@ export async function enterQueue(
     ...actor,
     queueKey: queueKey(keys, appointment.startAt.getTime(), late),
     lateMinutes: late,
+  });
+}
+
+/** The patient is back with results: the queue ticket they left shows them waiting again. */
+export async function reopenTicket(tx: Tx, appointmentId: string): Promise<void> {
+  const ticket = await tx.queueTicket.findFirst({
+    where: { appointmentId },
+    orderBy: { issuedAt: 'desc' },
+  });
+  if (!ticket) return;
+  await tx.queueTicket.update({
+    where: { id: ticket.id },
+    data: { status: 'waiting', skippedAt: null, version: { increment: 1 } },
   });
 }
 
