@@ -75,6 +75,23 @@ Metrics low-cardinality, có API key:
 curl http://localhost:8000/metrics -H 'X-AI-API-Key: dev-secret'
 ```
 
+## Mô hình bề mặt 2.5D (`/v1/lesion3d`)
+
+Bản nghiên cứu, không dùng để chẩn đoán. Cần tải trọng số một lần (SAM 2.1 small và
+Depth Anything V2 Small, đều Apache-2.0, đã ghim revision):
+
+```bash
+python scripts/fetch_lesion3d_models.py
+```
+
+Mặc định lưu ở `model/lesion3d/` (đổi bằng `AI_LESION3D_MODEL_DIR`). Thiếu trọng số thì
+service vẫn chạy: phân đoạn lùi về GrabCut và bề mặt nền là mặt phẳng.
+
+- `POST /v1/lesion3d/segment`: `file` (ảnh), `prompts` (JSON, toạ độ 0–1, tuỳ chọn).
+- `POST /v1/lesion3d/reconstruct`: `file` (ảnh), `mask` (PNG); trả GLB base64 và số đo.
+
+Chi tiết, giới hạn và cách deploy: [../docs/lesion-3d-reconstruction.md](../docs/lesion-3d-reconstruction.md).
+
 ## Biến môi trường an toàn
 
 - `AI_MAX_CONCURRENT_CASES=1`

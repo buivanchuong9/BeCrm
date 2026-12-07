@@ -100,6 +100,8 @@
 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | `NOT_FOUND_STATE` |
 | `QUEUE_EMPTY` | Hiện không có bệnh nhân nào đang chờ. | `SHOW_MESSAGE` |
 | `QUEUE_TICKET_NOT_FOUND` | Không tìm thấy số thứ tự trong hàng đợi. | `NOT_FOUND_STATE` |
+| `RECONSTRUCTION_FILE_NOT_FOUND` | Tệp của mô hình 3D chưa sẵn sàng. | `NOT_FOUND_STATE` |
+| `RECONSTRUCTION_NOT_FOUND` | Không tìm thấy mô hình 3D. | `NOT_FOUND_STATE` |
 | `RESOURCE_NOT_FOUND` | Không tìm thấy dữ liệu được yêu cầu. | `NOT_FOUND_STATE` |
 | `ROUTE_NOT_FOUND` | Đường dẫn API không tồn tại. | `FIX_REQUEST` |
 | `UPLOAD_NOT_FOUND` | Không tìm thấy tệp tải lên. | `NOT_FOUND_STATE` |
@@ -166,6 +168,8 @@
 | `OPTIMISTIC_LOCK_FAILED` | Dữ liệu đã được người khác cập nhật. Vui lòng tải lại và thử lại. | `RELOAD_RETRY` |
 | `OTHER_SIDE_MASK_MISSING` | Không thể tính lại diện tích vì mốc còn lại chưa có mặt nạ phân đoạn. | `STATE_NOTICE` |
 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | `RELOAD_RETRY` |
+| `RECONSTRUCTION_NOT_FAILED` | Chỉ chạy lại được mô hình bị lỗi. | `STATE_NOTICE` |
+| `RECONSTRUCTION_NOT_READY` | Mô hình 3D chưa xử lý xong. | `STATE_NOTICE` |
 | `RESULT_NOT_CRITICAL` | Kết quả này không được đánh dấu là nguy hiểm. | `STATE_NOTICE` |
 | `UPLOAD_CONTENT_TYPE_MISMATCH` | Loại tệp thực tế không khớp với khai báo khi tải lên. | `SHOW_MESSAGE` |
 | `UPLOAD_EXPIRED` | Liên kết tải lên đã hết hạn. Vui lòng tạo lại. | `RELOAD_RETRY` |
@@ -198,6 +202,7 @@
 |---|---|---|
 | `IDEMPOTENCY_PAYLOAD_MISMATCH` | Idempotency-Key này đã được dùng cho ảnh hoặc nội dung khác. Vui lòng tạo khóa mới. | `FIX_REQUEST` |
 | `INVALID_ACTIVITY_TRANSITION` | Hoạt động không thể chuyển sang trạng thái được yêu cầu. | `STATE_NOTICE` |
+| `LESION_IMAGE_REJECTED` | Ảnh hoặc gợi ý phân đoạn không dùng được. | `STATE_NOTICE` |
 | `QR_EXPIRED` | Mã check-in đã hết hạn. | `SHOW_MESSAGE` |
 | `QR_INVALID` | Mã check-in không hợp lệ hoặc đã được sử dụng. | `SHOW_MESSAGE` |
 | `QR_REVOKED` | Mã check-in đã bị thu hồi. | `SHOW_MESSAGE` |
@@ -233,5 +238,6 @@
 | `AI_SERVICE_UNAVAILABLE` | Dịch vụ phân tích AI tạm thời không khả dụng. Vui lòng thử lại sau. | `RETRY_LATER` |
 | `AI_USAGE_BUSY` | Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút. | `RETRY_LATER` |
 | `DEPENDENCY_UNAVAILABLE` | Một dịch vụ phụ trợ tạm thời không khả dụng. Vui lòng thử lại sau. | `RETRY_LATER` |
+| `LESION_AI_UNAVAILABLE` | Dịch vụ phân tích ảnh tạm thời không khả dụng. | `CONTACT_SUPPORT` |
 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | `CONTACT_SUPPORT` |
 

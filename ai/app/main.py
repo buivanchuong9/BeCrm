@@ -15,6 +15,7 @@ from .comparison import (
     compare_lesion_images,
     count_mask_pixels,
 )
+from .lesion3d.api import build_router as build_lesion3d_router
 from .model import InvalidImageError, SkinClassifier
 from .metrics import metrics, monotonic
 from .settings import settings
@@ -44,6 +45,9 @@ app = FastAPI(
 def authorize(x_ai_api_key: Annotated[str | None, Header()] = None) -> None:
     if settings.api_key and x_ai_api_key != settings.api_key:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
+
+
+app.include_router(build_lesion3d_router(case_semaphore), dependencies=[Depends(authorize)])
 
 
 @app.get("/health/live")

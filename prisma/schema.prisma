@@ -2032,6 +2032,8 @@ model UploadObject {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   lesionImageAsset LesionImageAsset?
+  reconstructionMasks  LesionReconstruction[] @relation("ReconstructionMask")
+  reconstructionModels LesionReconstruction[] @relation("ReconstructionModel")
 
   @@index([ownerId, status])
   @@map("upload_objects")
@@ -2314,6 +2316,7 @@ model LesionObservation {
   baselineFor        LesionComparisonSession[] @relation("ComparisonBaseline")
   targetFor          LesionComparisonSession[] @relation("ComparisonTarget")
   aiSkinAnalysisCase AISkinAnalysisCase?       @relation(fields: [aiSkinAnalysisCaseId], references: [id], onDelete: SetNull)
+  reconstructions    LesionReconstruction[]
 
   @@index([lesionId, capturedAt])
   @@index([encounterId])
@@ -2382,11 +2385,62 @@ model LesionImageAsset {
   derived     LesionImageAsset[] @relation("DerivedLesionAsset")
   corrects    LesionImageAsset?  @relation("LesionMaskCorrection", fields: [correctsAssetId], references: [id], onDelete: Restrict)
   correctedBy LesionImageAsset[] @relation("LesionMaskCorrection")
+  reconstructions LesionReconstruction[]
 
   @@index([patientId, capturedAt])
   @@index([observationId, type])
   @@index([correctsAssetId])
   @@map("lesion_image_assets")
+}
+
+enum LesionReconstructionStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+// A textured 2.5D surface built from one ORIGINAL photo of an observation and a
+// user-accepted mask. Research visualisation only: geometry is estimated.
+// The mask and model files are kept out of lesion_image_assets so the existing
+// comparison pipeline never mistakes them for its own MASK rows.
+model LesionReconstruction {
+  id                  String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  observationId       String                     @map("observation_id") @db.Uuid
+  patientId           String                     @map("patient_id") @db.Uuid
+  sourceAssetId       String                     @map("source_asset_id") @db.Uuid
+  maskUploadId        String                     @map("mask_upload_id") @db.Uuid
+  modelUploadId       String?                    @map("model_upload_id") @db.Uuid
+  maskChecksum        String                     @map("mask_checksum")
+  pipelineVersion     String                     @map("pipeline_version")
+  segmentationMethod  String                     @map("segmentation_method")
+  maskEdited          Boolean                    @default(false) @map("mask_edited")
+  status              LesionReconstructionStatus @default(QUEUED)
+  requestedById       String                     @map("requested_by_id") @db.Uuid
+  requestedByNameSnap String                     @map("requested_by_name_snapshot")
+  metadata            Json?
+  quality             Json?
+  calibration         Json?
+  measurements        Json?
+  failureReason       String?                    @map("failure_reason")
+  attemptCount        Int                        @default(0) @map("attempt_count")
+  timeoutAt           DateTime?                  @map("timeout_at") @db.Timestamptz
+  // Camera pose and display toggles only. Never a measurement.
+  viewState           Json?                      @map("view_state")
+  viewStateUpdatedAt  DateTime?                  @map("view_state_updated_at") @db.Timestamptz
+  completedAt         DateTime?                  @map("completed_at") @db.Timestamptz
+  createdAt           DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime                   @updatedAt @map("updated_at") @db.Timestamptz
+
+  observation LesionObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
+  sourceAsset LesionImageAsset  @relation(fields: [sourceAssetId], references: [id], onDelete: Restrict)
+  maskUpload  UploadObject      @relation("ReconstructionMask", fields: [maskUploadId], references: [id], onDelete: Restrict)
+  modelUpload UploadObject?     @relation("ReconstructionModel", fields: [modelUploadId], references: [id], onDelete: Restrict)
+
+  @@unique([sourceAssetId, maskChecksum, pipelineVersion])
+  @@index([observationId, createdAt])
+  @@index([status, updatedAt])
+  @@map("lesion_reconstructions")
 }
 
 model LesionComparisonSession {

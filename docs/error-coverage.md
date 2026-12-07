@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 342 endpoint, 23 module.
+Tổng: 357 endpoint, 24 module.
 
 ## Module `ai-assessment`
 
@@ -1774,6 +1774,89 @@ Tổng: 342 endpoint, 23 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
+## Module `lab`
+
+### `POST /lab/orders/:id/actions` _(LabController_act)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `IDEMPOTENCY_KEY_REQUIRED` | Thiếu tiêu đề Idempotency-Key bắt buộc cho thao tác này. | guard |
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `id`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: version — Giá trị phải lớn hơn hoặc bằng 1. — `version`: Giá trị phải lớn hơn hoặc bằng 1.; `action`: Giá trị phải là một trong: ….; `results`: Danh sách chỉ được có tối đa 100 phần tử. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Bạn không được thay đổi dữ liệu xét nghiệm. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy phiếu xét nghiệm. | service |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Yêu cầu với Idempotency-Key này đang được xử lý. Vui lòng đợi rồi thử lại. | guard |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency-Key này đã được dùng cho một yêu cầu khác. Vui lòng tạo khóa mới. | guard |
+| 409 | `INVALID_STATE_TRANSITION` | Phiếu xét nghiệm không còn ở trạng thái cho phép thao tác này. | service |
+| 409 | `OPTIMISTIC_LOCK_FAILED` | Phiếu xét nghiệm vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /lab/orders/:id/attachments/:attachmentId` _(LabController_download)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `id`: Phải là mã định danh (UUID) hợp lệ.; `attachmentId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ kỹ thuật viên xét nghiệm hoặc quản trị được dùng phòng xét nghiệm. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy tệp. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `GET /lab/orders` _(LabController_list)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: date — Giá trị không đúng định dạng yêu cầu. — `date`: Giá trị không đúng định dạng yêu cầu. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ kỹ thuật viên xét nghiệm hoặc quản trị được dùng phòng xét nghiệm. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /lab/order-scans` _(LabController_scan)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: code — Độ dài tối đa là 200 ký tự. — `code`: Độ dài tối đa là 200 ký tự. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Chỉ kỹ thuật viên xét nghiệm hoặc quản trị được dùng phòng xét nghiệm. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Mã QR không đúng. | service |
+| 409 | `INVALID_STATE_TRANSITION` | Lượt khám này chưa có chỉ định xét nghiệm. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /lab/orders/:id/attachments` _(LabController_upload)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `CHAT_IMAGE_INVALID` | Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ. | service |
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `id`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `AUTH_FORBIDDEN` | Bạn không được tải tệp lên. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy phiếu xét nghiệm. | service |
+| 409 | `INVALID_STATE_TRANSITION` | Chỉ tải tệp lên khi phiếu đang xử lý. | service |
+| 409 | `OPTIMISTIC_LOCK_FAILED` | Phiếu xét nghiệm vừa được người khác cập nhật. Vui lòng tải lại và thử lại. | service |
+| 415 | `CHAT_IMAGE_HEIC_UNSUPPORTED` | Chưa hỗ trợ ảnh HEIC. Vui lòng chọn ảnh JPEG, PNG hoặc WebP. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
 ## Module `lesion-tracking`
 
 ### `POST /comparisons/:comparisonId/masks/:assetId/corrections` _(LesionComparisonsController_correctMask)_
@@ -1862,6 +1945,149 @@ Tổng: 342 endpoint, 23 module.
 | 409 | `OBSERVATION_IMAGE_REQUIRED` | Cần có ít nhất một ảnh gốc trước khi gửi lần theo dõi. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /lesions/:lesionId/reconstruction-comparison` _(LesionReconstructionController_compare)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `lesionId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: previousId — Phải là mã định danh (UUID) hợp lệ. — `currentId`: Phải là mã định danh (UUID) hợp lệ.; `previousId`: Phải là mã định danh (UUID) hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RECONSTRUCTION_NOT_FOUND` | Không tìm thấy mô hình 3D. | service |
+| 409 | `RECONSTRUCTION_NOT_READY` | Cả hai mô hình phải xử lý xong trước khi so sánh. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /observations/:observationId/reconstructions` _(LesionReconstructionController_create)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `observationId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `mask`: Cần mask định dạng PNG, tối đa 5 MB.; `sourceAssetId`: Phải là mã định danh (UUID) hợp lệ.; `segmentationMethod`: Giá trị phải là một trong: ….; `maskEdited`: Phải là true hoặc false. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RECONSTRUCTION_NOT_FOUND` | Không tìm thấy mô hình 3D. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy lần theo dõi tổn thương. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `GET /reconstructions/:reconstructionId/files/:kind` _(LesionReconstructionController_file)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `reconstructionId`: Phải là mã định danh (UUID) hợp lệ.; `kind`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RECONSTRUCTION_FILE_NOT_FOUND` | Tệp chưa sẵn sàng. | service |
+| 404 | `RECONSTRUCTION_NOT_FOUND` | Không tìm thấy mô hình 3D. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `GET /reconstructions/:reconstructionId` _(LesionReconstructionController_get)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `reconstructionId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RECONSTRUCTION_NOT_FOUND` | Không tìm thấy mô hình 3D. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `GET /lesions/:lesionId/reconstructions` _(LesionReconstructionController_list)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `lesionId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `LESION_NOT_FOUND` | Không tìm thấy tổn thương. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /reconstructions/:reconstructionId/retry` _(LesionReconstructionController_retry)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `reconstructionId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. — `sourceAssetId`: Ảnh nguồn phải là ảnh gốc của chính lần khám này. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RECONSTRUCTION_NOT_FOUND` | Không tìm thấy mô hình 3D. | service |
+| 409 | `RECONSTRUCTION_NOT_FAILED` | Chỉ chạy lại được mô hình bị lỗi. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `PUT /reconstructions/:reconstructionId/view-state` _(LesionReconstructionController_saveViewState)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `reconstructionId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: zoom — Giá trị phải lớn hơn hoặc bằng 0.01. — `zoom`: Giá trị phải lớn hơn hoặc bằng 0.01.; `reliefWeight`: Giá trị phải lớn hơn hoặc bằng 0.; `showMask`: Phải là true hoặc false. | dto |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RECONSTRUCTION_NOT_FOUND` | Không tìm thấy mô hình 3D. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /observations/:observationId/segmentations` _(LesionReconstructionController_segment)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `observationId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 400 | `INVALID_STORAGE_KEY` | Khóa lưu trữ tệp không hợp lệ. | service |
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: sourceAssetId — Phải là mã định danh (UUID) hợp lệ. — `sourceAssetId`: Phải là mã định danh (UUID) hợp lệ.; `points`: Danh sách chỉ được có tối đa 32 phần tử.; `box`: Danh sách phải có ít nhất 4 phần tử. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 403 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | service |
+| 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
+| 404 | `RESOURCE_NOT_FOUND` | Không tìm thấy lần theo dõi tổn thương. | service |
+| 409 | `UPLOAD_OBJECT_MISSING` | Không tìm thấy tệp đã tải lên trong kho lưu trữ. Vui lòng tải lên lại. | service |
+| 422 | `LESION_IMAGE_REJECTED` | Ảnh hoặc gợi ý phân đoạn không dùng được. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `LESION_AI_UNAVAILABLE` | Dịch vụ phân tích ảnh tạm thời không khả dụng. | service |
+| 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
 
 ### `POST /lesions/:lesionId/comparisons` _(LesionsController_createComparison)_
 
@@ -2012,6 +2238,34 @@ Tổng: 342 endpoint, 23 module.
 | 404 | `PATIENT_NOT_FOUND` | Không tìm thấy bệnh nhân. | service |
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+
+### `POST /ai/self-skin-3d/models` _(SelfSkin3dController_build)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường được báo lỗi. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 422 | `LESION_IMAGE_REJECTED` | Ảnh hoặc gợi ý phân đoạn không dùng được. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `LESION_AI_UNAVAILABLE` | Dịch vụ phân tích ảnh tạm thời không khả dụng. | service |
+
+### `POST /ai/self-skin-3d/segmentations` _(SelfSkin3dController_segment)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | Dữ liệu gửi lên không hợp lệ: points — Độ dài tối đa là 4000 ký tự. — `points`: Độ dài tối đa là 4000 ký tự. | service |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 403 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | service |
+| 422 | `LESION_IMAGE_REJECTED` | Ảnh hoặc gợi ý phân đoạn không dùng được. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
+| 503 | `LESION_AI_UNAVAILABLE` | Dịch vụ phân tích ảnh tạm thời không khả dụng. | service |
 
 ## Module `medical-records`
 

@@ -20,6 +20,10 @@ class CalibrationResult:
     px_per_mm: float
     physical_size_mm: float
     label: str
+    # Marker corners in the EXIF-oriented original photo, and longest/shortest
+    # side. A ratio well above 1 means the card was tilted to the camera.
+    corners: tuple[tuple[float, float], ...] = ()
+    side_ratio: float = 1.0
 
 
 def _aruco_detector() -> "cv2.aruco.ArucoDetector":
@@ -56,25 +60,31 @@ def detect_marker(image_bytes: bytes) -> CalibrationResult | None:
     if ids is None or len(ids) == 0:
         return None
 
-    candidates: list[tuple[float, int]] = []
+    candidates: list[tuple[float, int, np.ndarray]] = []
     for marker_corners, marker_id in zip(corners, ids.flatten()):
         spec = MARKER_REGISTRY.get(int(marker_id))
         if spec is None:
             continue
         points = marker_corners.reshape(4, 2)
-        side_px = float(np.mean(np.linalg.norm(points - np.roll(points, -1, axis=0), axis=1)))
+        sides = np.linalg.norm(points - np.roll(points, -1, axis=0), axis=1)
+        side_px = float(np.mean(sides))
         if side_px <= 0:
             continue
-        candidates.append((side_px, spec.marker_id))
+        candidates.append((side_px, spec.marker_id, points))
 
     if not candidates:
         return None
 
-    side_px, marker_id = max(candidates, key=lambda item: item[0])
+    side_px, marker_id, points = max(candidates, key=lambda item: item[0])
     spec = MARKER_REGISTRY[marker_id]
     return CalibrationResult(
         marker_id=spec.marker_id,
         px_per_mm=side_px / spec.physical_size_mm,
         physical_size_mm=spec.physical_size_mm,
         label=spec.label,
+        corners=tuple((float(x), float(y)) for x, y in points),
+        side_ratio=float(
+            np.linalg.norm(points - np.roll(points, -1, axis=0), axis=1).max()
+            / max(np.linalg.norm(points - np.roll(points, -1, axis=0), axis=1).min(), 1e-6)
+        ),
     )

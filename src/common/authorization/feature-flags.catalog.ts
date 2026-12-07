@@ -21,6 +21,7 @@ export const FEATURE_FLAGS = {
   DERMA_TIMELINE_ADVERSE_EVENT_SCREENING: 'derma_timeline_adverse_event_screening',
   DERMA_TIMELINE_COMPARISON_HEATMAP: 'derma_timeline_comparison_heatmap',
   DERMA_TIMELINE_DEMO_ANALYSIS: 'derma_timeline_demo_analysis',
+  DERMA_TIMELINE_3D_RECONSTRUCTION: 'derma_timeline_3d_reconstruction',
 } as const;
 
 export const FEATURE_FLAG_CATALOG: FeatureFlagDefinition[] = [
@@ -69,6 +70,11 @@ export const FEATURE_FLAG_CATALOG: FeatureFlagDefinition[] = [
     key: FEATURE_FLAGS.DERMA_TIMELINE_COMPARISON_HEATMAP,
     description: 'Display validated server-generated lesion comparison heatmaps.',
     enabledDefault: false,
+  },
+  {
+    key: FEATURE_FLAGS.DERMA_TIMELINE_3D_RECONSTRUCTION,
+    description: 'Research 2.5D lesion surface reconstruction and 3D viewer (estimated geometry).',
+    enabledDefault: true,
   },
   {
     key: FEATURE_FLAGS.DERMA_TIMELINE_DEMO_ANALYSIS,

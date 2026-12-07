@@ -64,6 +64,8 @@ export const envSchema = z.object({
   AI_API_KEY: z.string().optional(),
   AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().max(120_000).default(30_000),
+  // Background 3D reconstruction jobs may take longer than interactive AI calls.
+  LESION_3D_TIMEOUT_MS: z.coerce.number().int().positive().max(600_000).default(180_000),
   CHAT_IMAGE_RETENTION_DAYS: z.coerce.number().int().positive().max(3650).default(30),
   // Shown to patients in the chat header. Unset: no response time is promised.
   CHAT_EXPECTED_RESPONSE_HOURS: z.preprocess(

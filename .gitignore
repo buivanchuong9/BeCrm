@@ -13,3 +13,6 @@ coverage/
 .claude/
 __pycache__/
 *.py[cod]
+
+# Pretrained lesion 2.5D weights (see ai/scripts/fetch_lesion3d_models.py)
+ai/model/lesion3d/

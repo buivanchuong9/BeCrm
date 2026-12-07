@@ -16,6 +16,11 @@ import { UnavailableImageAnalysisAdapter } from './analysis-adapters/unavailable
 import { DemoImageAnalysisAdapter } from './analysis-adapters/demo-image-analysis.adapter';
 import { RealImageAnalysisAdapter } from './analysis-adapters/real-image-analysis.adapter';
 import { ScreeningLesionAutotrackListener } from './screening-lesion-autotrack.listener';
+import { Lesion3dAiClient } from './reconstruction/lesion-3d-ai.client';
+import { LesionReconstructionController } from './reconstruction/lesion-reconstruction.controller';
+import { LesionReconstructionService } from './reconstruction/lesion-reconstruction.service';
+import { SelfSkin3dController } from './reconstruction/self-skin-3d.controller';
+import { SelfSkin3dService } from './reconstruction/self-skin-3d.service';
 
 @Module({
   imports: [PatientsModule, OwnerGovernanceModule, AiAssessmentModule, OperationsModule],
@@ -24,6 +29,8 @@ import { ScreeningLesionAutotrackListener } from './screening-lesion-autotrack.l
     LesionsController,
     LesionObservationsController,
     LesionComparisonsController,
+    LesionReconstructionController,
+    SelfSkin3dController,
   ],
   providers: [
     LesionTrackingRepository,
@@ -33,6 +40,9 @@ import { ScreeningLesionAutotrackListener } from './screening-lesion-autotrack.l
     DemoImageAnalysisAdapter,
     RealImageAnalysisAdapter,
     ScreeningLesionAutotrackListener,
+    Lesion3dAiClient,
+    LesionReconstructionService,
+    SelfSkin3dService,
   ],
 })
 export class LesionTrackingModule {}

@@ -30,6 +30,7 @@ const NON_CLINICAL_WRITES: Record<string, string> = {
   NotificationsController: 'notification state',
   PractitionersController: 'practitioner schedules',
   SelfSkinAnalysisController: "the caller's own informational AI analysis, no clinical record",
+  SelfSkin3dController: 'stateless 3D view of a photo held by the caller, nothing is stored',
   QueueContractController: 'queue operations, no clinical record is written',
   QueueTicketsController: 'queue operations, no clinical record is written',
   RolePermissionsController: 'platform authorization settings',

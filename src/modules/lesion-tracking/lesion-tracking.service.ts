@@ -67,7 +67,7 @@ export interface RequestContext {
   userAgent?: string;
 }
 
-type AccessMode = 'read' | 'write' | 'review';
+export type AccessMode = 'read' | 'write' | 'review';
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const SHA_256 = /^[a-f0-9]{64}$/i;
@@ -161,6 +161,10 @@ export class LesionTrackingService {
           data: { supersedesMetricId: null },
         });
         await tx.lesionObservationMetric.deleteMany({
+          where: { observationId: { in: obsIds } },
+        });
+
+        await tx.lesionReconstruction.deleteMany({
           where: { observationId: { in: obsIds } },
         });
 
@@ -1481,7 +1485,7 @@ export class LesionTrackingService {
     };
   }
 
-  private assertTimelineEnabled(organizationId: string): Promise<void> {
+  assertTimelineEnabled(organizationId: string): Promise<void> {
     return this.featureFlags.assertEnabled(
       FEATURE_FLAGS.DERMA_TIMELINE,
       organizationId,
@@ -1535,13 +1539,13 @@ export class LesionTrackingService {
     return observation;
   }
 
-  private async loadLesionAccess(lesionId: string) {
+  async loadLesionAccess(lesionId: string) {
     const lesion = await this.repository.findLesionAccess(lesionId);
     if (!lesion) throw new NotFoundAppError('Không tìm thấy tổn thương.', 'LESION_NOT_FOUND');
     return lesion;
   }
 
-  private async assertPatientAccess(
+  async assertPatientAccess(
     principal: AuthenticatedPrincipal,
     patientId: string,
     mode: AccessMode,
