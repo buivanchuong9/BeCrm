@@ -103,6 +103,16 @@ export function buildConfiguration(env: EnvConfig) {
       imageRetentionDays: env.CHAT_IMAGE_RETENTION_DAYS,
       expectedResponseHours: env.CHAT_EXPECTED_RESPONSE_HOURS ?? null,
     },
+    meetings: {
+      enabled: env.MEETINGS_ENABLED,
+      livekitUrl: env.LIVEKIT_URL.replace(/\/+$/, ''),
+      livekitApiUrl: (env.LIVEKIT_API_URL || env.LIVEKIT_URL.replace(/^ws/, 'http')).replace(
+        /\/+$/,
+        '',
+      ),
+      apiKey: env.LIVEKIT_API_KEY,
+      apiSecret: env.LIVEKIT_API_SECRET,
+    },
     logLevel: env.LOG_LEVEL,
     lesionTracking: {
       analysisAdapter: env.DERMA_TIMELINE_ANALYSIS_ADAPTER,

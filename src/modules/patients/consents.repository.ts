@@ -26,6 +26,19 @@ export class ConsentsRepository {
   }
 
   /**
+   * Takes this consent's lock for the rest of the transaction and reads it, so that
+   * "already in the requested state" cannot be decided on a stale row.
+   */
+  async lockCurrent(
+    tx: Prisma.TransactionClient,
+    patientId: string,
+    type: ConsentType,
+  ): Promise<Consent | null> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`consent:${patientId}:${type}`}))`;
+    return tx.consent.findUnique({ where: { patientId_type: { patientId, type } } });
+  }
+
+  /**
    * Grant is append-only at the event layer and idempotent at the projection
    * layer: creates the current-state row on first grant, or flips an existing
    * row back to granted=true. Must run inside the same transaction as the

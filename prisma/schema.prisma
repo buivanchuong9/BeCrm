@@ -1027,6 +1027,7 @@ model Appointment {
   queueTickets   QueueTicket[]
   history        AppointmentHistory[]
   chatConversation ChatConversation?
+  meetings         Meeting[]
   visit            Visit?
   visitAttachments VisitAttachment[]
   labTests         LabTest[]
@@ -3386,4 +3387,88 @@ model LabAttachment {
   @@index([labOrderId])
   @@index([uploadedAt])
   @@map("lab_attachments")
+}
+
+enum MeetingStatus {
+  in_progress
+  completed
+  cancelled
+}
+
+enum MeetingEndReason {
+  host_ended
+  max_duration
+  appointment_changed
+  appointment_completed
+  access_revoked
+  consent_withdrawn
+  feature_disabled
+}
+
+enum MeetingRole {
+  host
+  patient
+  /// A doctor or nurse the host invited.
+  clinician
+}
+
+enum MeetingParticipantState {
+  authorized
+  joined
+  left
+}
+
+/// A 1-to-1 video call of one video appointment. Media lives at the provider; only state lives here.
+model Meeting {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String            @map("organization_id") @db.Uuid
+  clinicLocationId String            @map("clinic_location_id") @db.Uuid
+  appointmentId    String            @map("appointment_id") @db.Uuid
+  hostUserId       String            @map("host_user_id") @db.Uuid
+  status           MeetingStatus     @default(in_progress)
+  /// Random; never derived from a person or an appointment.
+  providerRoomName String            @unique @map("provider_room_name")
+  startedAt        DateTime          @map("started_at") @db.Timestamptz
+  expiresAt        DateTime          @map("expires_at") @db.Timestamptz
+  endedAt          DateTime?         @map("ended_at") @db.Timestamptz
+  endReason        MeetingEndReason? @map("end_reason")
+  /// Set once the provider confirmed the room is gone; null is retried.
+  roomClosedAt     DateTime?         @map("room_closed_at") @db.Timestamptz
+  /// Rooms abandoned when someone was removed; each stays listed until confirmed gone.
+  retiredRoomNames String[]          @default([]) @map("retired_room_names")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  appointment  Appointment          @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  participants MeetingParticipant[]
+
+  // One in_progress meeting per appointment: handwritten partial unique index
+  // meetings_one_active_per_appointment (see the migration).
+  @@index([appointmentId, startedAt])
+  @@index([status])
+  @@map("meetings")
+}
+
+model MeetingParticipant {
+  /// Also the identity given to the provider, so no personal data leaves.
+  id                String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  meetingId         String                  @map("meeting_id") @db.Uuid
+  userId            String                  @map("user_id") @db.Uuid
+  role              MeetingRole
+  state             MeetingParticipantState @default(authorized)
+  providerSessionId String?                 @map("provider_session_id")
+  lastEventAt       DateTime?               @map("last_event_at") @db.Timestamptz
+  firstJoinedAt     DateTime?               @map("first_joined_at") @db.Timestamptz
+  lastLeftAt        DateTime?               @map("last_left_at") @db.Timestamptz
+  invitedByUserId   String?                 @map("invited_by_user_id") @db.Uuid
+  /// A credential has been handed out for this seat.
+  tokenIssuedAt     DateTime?               @map("token_issued_at") @db.Timestamptz
+  removedAt         DateTime?               @map("removed_at") @db.Timestamptz
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                @updatedAt @map("updated_at") @db.Timestamptz
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, userId])
+  @@map("meeting_participants")
 }

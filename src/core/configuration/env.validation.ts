@@ -72,6 +72,17 @@ export const envSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.coerce.number().int().positive().max(720).optional(),
   ),
+  // Video calls. Off unless switched on with a complete LiveKit configuration.
+  MEETINGS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  // WebSocket address the browser connects to (ws:// locally, wss:// in production).
+  LIVEKIT_URL: z.string().default(''),
+  // HTTP address this server calls; derived from LIVEKIT_URL when empty.
+  LIVEKIT_API_URL: z.string().default(''),
+  LIVEKIT_API_KEY: z.string().default(''),
+  LIVEKIT_API_SECRET: z.string().default(''),
   SELF_SKIN_IMAGE_RETENTION_DAYS: z.coerce.number().int().positive().max(3650).default(30),
   // How long an unfinished request holds its Idempotency-Key before it is presumed dead.
   IDEMPOTENCY_IN_PROGRESS_TTL_MS: z.coerce.number().int().positive().default(180_000),
@@ -100,6 +111,27 @@ export const envSchema = z.object({
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
+
+function assertValidMeetingConfig(
+  env: { LIVEKIT_URL: string; LIVEKIT_API_KEY: string; LIVEKIT_API_SECRET: string },
+  isProduction: boolean,
+): void {
+  const fail = (reason: string): never => {
+    throw new Error(`Invalid environment configuration: ${reason}`);
+  };
+  if (!/^wss?:\/\/[^/\s]+\/?$/.test(env.LIVEKIT_URL)) {
+    fail('LIVEKIT_URL must be a ws:// or wss:// address when MEETINGS_ENABLED=true');
+  }
+  if (!env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) {
+    fail('LIVEKIT_API_KEY and LIVEKIT_API_SECRET are required when MEETINGS_ENABLED=true');
+  }
+  if (isProduction && !env.LIVEKIT_URL.startsWith('wss://')) {
+    fail('LIVEKIT_URL must use wss:// in production');
+  }
+  if (isProduction && env.LIVEKIT_API_SECRET.length < 32) {
+    fail('LIVEKIT_API_SECRET must be at least 32 characters in production');
+  }
+}
 
 function assertValidOrigin(name: string, origin: string, isProduction: boolean): void {
   let url: URL;
@@ -158,6 +190,9 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
     throw new Error(
       'Invalid environment configuration: DEMO_SUPER_ADMIN_EMAIL is required when DEMO_SUPER_ADMIN_FULL_ACCESS=true',
     );
+  }
+  if (parsed.data.MEETINGS_ENABLED) {
+    assertValidMeetingConfig(parsed.data, isProduction);
   }
   if (parsed.data.IDEMPOTENCY_IN_PROGRESS_TTL_MS <= parsed.data.AI_TIMEOUT_MS) {
     throw new Error(

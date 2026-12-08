@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import type { CustomOrigin } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { ConfigService } from '@nestjs/config';
-import { json, urlencoded } from 'express';
+import { json, raw, urlencoded } from 'express';
 import { ValidationError } from 'class-validator';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -31,6 +31,11 @@ export function configureApp(app: INestApplication): void {
   app.use(requestIdMiddleware.use.bind(requestIdMiddleware));
   app.use(app.get(LoadMetricsService).middleware);
   app.use(helmet());
+  // The media server signs the exact bytes it sends, so they are kept unparsed.
+  app.use(
+    '/api/v1/meeting-provider/webhooks',
+    raw({ type: 'application/webhook+json', limit: '64kb' }),
+  );
   app.use(json({ limit: config.get('requestBodyLimit', { infer: true }) }));
   app.use(urlencoded({ extended: true, limit: config.get('requestBodyLimit', { infer: true }) }));
   // Lỗi từ body-parser (JSON sai cú pháp, body quá lớn) phát sinh trước khi vào

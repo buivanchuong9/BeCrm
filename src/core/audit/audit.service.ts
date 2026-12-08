@@ -49,6 +49,8 @@ const NEVER_SUPPRESSED_PREFIXES = [
   'demo_mode.',
   // Who saw, added or removed a patient's chat images.
   'chat.',
+  // Who was let into, refused from or ended a patient video call.
+  'meeting.',
   'feature_flag.',
   'role_permission.',
   'staff_invitation.',

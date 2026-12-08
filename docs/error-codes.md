@@ -73,6 +73,7 @@
 | `FEATURE_DISABLED` | Tính năng này hiện chưa được bật cho tổ chức của bạn. | `FORBIDDEN_NOTICE` |
 | `KIOSK_DEVICE_UNAUTHORIZED` | Thiết bị này chưa được cấp quyền check-in cho bệnh nhân. | `FORBIDDEN_NOTICE` |
 | `LESION_ACCESS_DENIED` | Bạn không có quyền truy cập dữ liệu tổn thương này. | `FORBIDDEN_NOTICE` |
+| `MEETING_CONSENT_REQUIRED` | Bạn cần đồng ý khám từ xa trước khi vào cuộc gọi. | `SHOW_MESSAGE` |
 | `MFA_INVALID_CODE` | Mã xác thực hai bước không đúng hoặc đã hết hạn. | `MFA_PROMPT` |
 | `MFA_NOT_ENABLED` | Tài khoản chưa bật xác thực hai bước. | `MFA_PROMPT` |
 | `PATIENT_SCOPE_DENIED` | Bạn không có quyền truy cập dữ liệu của bệnh nhân này. | `FORBIDDEN_NOTICE` |
@@ -163,6 +164,10 @@
 | `MEASUREMENT_REVISION_CONFLICT` | Lần khám này vừa có số đo mới, hãy tải lại. | `STATE_NOTICE` |
 | `MEDICAL_RECORD_ALREADY_SIGNED` | Bệnh án đã được ký nên không thể thay đổi. | `STATE_NOTICE` |
 | `MEDICAL_RECORD_COMPLETION_REQUIRED` | Bệnh án còn thiếu nội dung bắt buộc trước khi ký. | `STATE_NOTICE` |
+| `MEETING_ENDED` | Cuộc gọi đã kết thúc. | `STATE_NOTICE` |
+| `MEETING_FULL` | Phòng gọi đã đủ 5 người. | `STATE_NOTICE` |
+| `MEETING_GROUP_CONSENT_REQUIRED` | Người bệnh chưa đồng ý cho thêm người vào cuộc gọi. | `STATE_NOTICE` |
+| `MEETING_NOT_AVAILABLE` | Lịch hẹn này hiện không thể gọi video. | `STATE_NOTICE` |
 | `MFA_ALREADY_ENABLED` | Tài khoản đã bật xác thực hai bước. | `SHOW_MESSAGE` |
 | `MFA_ENROLLMENT_NOT_STARTED` | Chưa bắt đầu đăng ký xác thực hai bước. Vui lòng bắt đầu lại từ đầu. | `STATE_NOTICE` |
 | `NKA_CONFLICT` | Không thể ghi nhận không dị ứng khi bệnh nhân còn dị ứng đã được xác minh. | `STATE_NOTICE` |
@@ -244,5 +249,7 @@
 | `AI_USAGE_BUSY` | Hệ thống đang bận ghi nhận lượt phân tích. Vui lòng thử lại sau ít phút. | `RETRY_LATER` |
 | `DEPENDENCY_UNAVAILABLE` | Một dịch vụ phụ trợ tạm thời không khả dụng. Vui lòng thử lại sau. | `RETRY_LATER` |
 | `LESION_AI_UNAVAILABLE` | Dịch vụ phân tích ảnh tạm thời không khả dụng. | `CONTACT_SUPPORT` |
+| `MEETING_NOT_CONFIGURED` | Tính năng gọi video chưa được bật trên hệ thống này. | `SHOW_MESSAGE` |
+| `MEETING_PROVIDER_UNAVAILABLE` | Máy chủ gọi video đang không phản hồi. Vui lòng thử lại sau ít phút. | `RELOAD_RETRY` |
 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | `CONTACT_SUPPORT` |
 

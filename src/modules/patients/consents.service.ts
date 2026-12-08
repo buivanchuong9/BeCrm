@@ -72,6 +72,9 @@ export class ConsentsService {
     const type = dto.type as ConsentType;
 
     const consent = await this.prisma.$transaction(async (tx) => {
+      // Granting what is already granted changes nothing and records nothing.
+      const existing = await this.consents.lockCurrent(tx, patientId, type);
+      if (existing?.granted && existing.policyVersion === dto.policyVersion) return existing;
       const updated = await this.consents.grant(tx, patientId, type, dto.policyVersion, grantedAt);
       await this.consents.writeEvent(tx, {
         consentId: updated.id,
@@ -101,6 +104,8 @@ export class ConsentsService {
         aggregateType: 'consent',
         aggregateId: updated.id,
         eventType: 'consent.granted',
+        // Per change, not per content: the same grant can follow a withdrawal again.
+        deliveryKey: `consent.granted:${updated.id}:v${updated.version}`,
         payload: { patientId, type, policyVersion: dto.policyVersion },
       });
       return updated;
@@ -126,6 +131,9 @@ export class ConsentsService {
     const withdrawnAt = new Date();
 
     const consent = await this.prisma.$transaction(async (tx) => {
+      // A repeated withdrawal keeps the first one's time and adds nothing to the history.
+      const existing = await this.consents.lockCurrent(tx, patientId, type);
+      if (existing && !existing.granted) return existing;
       const updated = await this.consents.withdraw(tx, current.id, dto.version, withdrawnAt);
       await this.consents.writeEvent(tx, {
         consentId: updated.id,
@@ -157,6 +165,7 @@ export class ConsentsService {
         aggregateType: 'consent',
         aggregateId: updated.id,
         eventType: 'consent.withdrawn',
+        deliveryKey: `consent.withdrawn:${updated.id}:v${updated.version}`,
         payload: { patientId, type },
       });
       return updated;

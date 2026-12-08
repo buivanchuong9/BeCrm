@@ -1,0 +1,123 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  AccessToken,
+  RoomServiceClient,
+  ServerError,
+  TrackSource,
+  WebhookReceiver,
+} from 'livekit-server-sdk';
+import type { AppConfiguration } from '../../core/configuration/configuration';
+import { AppError } from '../../core/errors/app-error';
+import { ERROR_CATALOG } from '../../core/errors/error-codes';
+import { MAX_PARTICIPANTS } from './meeting-rules';
+import { ProviderEvent, VideoProvider } from './video-provider';
+
+/** How long LiveKit keeps an empty room; the next token request recreates it. */
+const EMPTY_ROOM_SECONDS = 10 * 60;
+
+@Injectable()
+export class LiveKitVideoProvider implements VideoProvider {
+  private readonly logger = new Logger(LiveKitVideoProvider.name);
+  private readonly config: AppConfiguration['meetings'];
+
+  constructor(config: ConfigService<AppConfiguration, true>) {
+    this.config = config.get('meetings', { infer: true });
+  }
+
+  get enabled(): boolean {
+    return this.config.enabled;
+  }
+
+  get configured(): boolean {
+    const { apiKey, apiSecret, livekitApiUrl } = this.config;
+    return !!(apiKey && apiSecret && livekitApiUrl);
+  }
+
+  get clientUrl(): string {
+    return this.config.livekitUrl;
+  }
+
+  async ensureRoom(roomName: string): Promise<void> {
+    await this.call('createRoom', () =>
+      this.rooms().createRoom({
+        name: roomName,
+        maxParticipants: MAX_PARTICIPANTS,
+        emptyTimeout: EMPTY_ROOM_SECONDS,
+      }),
+    );
+  }
+
+  async closeRoom(roomName: string): Promise<void> {
+    await this.call('deleteRoom', async () => {
+      try {
+        await this.rooms().deleteRoom(roomName);
+      } catch (error) {
+        if (!(error instanceof ServerError && error.status === 404)) throw error;
+      }
+    });
+  }
+
+  async issueToken(roomName: string, identity: string, ttlSeconds: number): Promise<string> {
+    const token = new AccessToken(this.config.apiKey, this.config.apiSecret, {
+      identity,
+      ttl: ttlSeconds,
+    });
+    // Every permission is spelled out: LiveKit grants what is left unsaid.
+    token.addGrant({
+      room: roomName,
+      roomJoin: true,
+      canPublish: true,
+      canPublishSources: [TrackSource.CAMERA, TrackSource.MICROPHONE],
+      canSubscribe: true,
+      canPublishData: false,
+      canUpdateOwnMetadata: false,
+      roomCreate: false,
+      roomAdmin: false,
+      roomList: false,
+      roomRecord: false,
+      ingressAdmin: false,
+      hidden: false,
+      recorder: false,
+      agent: false,
+    });
+    return token.toJwt();
+  }
+
+  async verifyWebhook(body: string, authorization: string | undefined): Promise<ProviderEvent> {
+    const receiver = new WebhookReceiver(this.config.apiKey, this.config.apiSecret);
+    const event = await receiver.receive(body, authorization);
+    return {
+      id: event.id,
+      type: event.event,
+      createdAt: new Date(Number(event.createdAt) * 1000),
+      roomName: event.room?.name || null,
+      identity: event.participant?.identity || null,
+      sessionId: event.participant?.sid || null,
+    };
+  }
+
+  private rooms(): RoomServiceClient {
+    return new RoomServiceClient(
+      this.config.livekitApiUrl,
+      this.config.apiKey,
+      this.config.apiSecret,
+      { requestTimeout: 5 },
+    );
+  }
+
+  private async call<T>(operation: string, run: () => Promise<T>): Promise<T> {
+    try {
+      return await run();
+    } catch (error) {
+      // The SDK's message may quote the request; only the operation and kind are logged.
+      this.logger.warn(
+        `LiveKit ${operation} failed: ${error instanceof Error ? error.name : 'unknown'}`,
+      );
+      throw new AppError(
+        'MEETING_PROVIDER_UNAVAILABLE',
+        ERROR_CATALOG.MEETING_PROVIDER_UNAVAILABLE.message,
+      );
+    }
+  }
+}
