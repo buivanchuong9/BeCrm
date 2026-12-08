@@ -1283,7 +1283,7 @@ describeDb('patient <-> clinic chat', () => {
   });
 
   describe('visit journey', () => {
-    it('goes from booking to pharmacy, with roles, versions and the old queue', async () => {
+    it('goes from booking to signing, with roles, versions and the old queue', async () => {
       const lab = await actor('lab_technician', orgA, 'admin');
       const pharmacist = await actor('pharmacist', orgA, 'admin');
       const base = await prisma.appointment.findFirstOrThrow({
@@ -1367,15 +1367,9 @@ describeDb('patient <-> clinic chat', () => {
       expect((await view(people.patientA)).diagnosis).toBeNull();
       expect((await view(people.receptionA)).diagnosis).toBeNull();
       const signed = await ok(people.doctorA, 'sign_electronic');
-      expect(signed.status).toBe('awaiting_pharmacy');
+      expect(signed.status).toBe('closed');
       expect((await view(people.patientA)).diagnosis).toBe('Nấm da');
-      expect(
-        await prisma.notification.count({
-          where: { event: 'visit.prescription', recipientId: pharmacist.id },
-        }),
-      ).toBe(1);
-      const done = await ok(pharmacist, 'dispense');
-      expect(done.status).toBe('closed');
+      expect((await call(pharmacist, 'GET', url)).status).toBe(403);
       await ok(people.doctorA, 'add_addendum', { note: 'tái khám' });
       const row = await prisma.appointment.findUniqueOrThrow({ where: { id } });
       expect(row.status).toBe('done');

@@ -22,6 +22,14 @@ import {
   syncVisit,
   visitTests,
 } from '../lab/lab-flow';
+import {
+  counterAt,
+  openPharmacyVisit,
+  ORDER_INCLUDE,
+  orderView,
+  replaceSuggestions,
+  suggestionsFor,
+} from '../pharmacy/pharmacy-flow';
 import { allocateQueueNumber } from '../queue/queue-number-allocator';
 import { toClinicDate } from '../queue/clinic-date.util';
 import {
@@ -48,7 +56,6 @@ const CLINIC_VIEWERS: UserRole[] = [
   'receptionist',
   'nurse',
   'lab_technician',
-  'pharmacist',
   'medical_administrator',
 ];
 /** Roles that read the clinical content. Reception sees the flow only. */
@@ -56,11 +63,12 @@ const CLINICAL_READERS: Actor[] = [
   'own_doctor',
   'nurse',
   'lab_technician',
-  'pharmacist',
   'medical_administrator',
   'super_administrator',
 ];
-const SIGNED: VisitStatus[] = ['awaiting_pharmacy', 'closed'];
+const SIGNED: VisitStatus[] = ['closed'];
+/** Who besides the patient sees what was ordered: orders carry a phone and an address. */
+const ORDER_READERS: Actor[] = ['own_doctor', 'medical_administrator', 'super_administrator'];
 
 const INCLUDE = {
   patient: { select: { userId: true, name: true } },
@@ -229,6 +237,20 @@ export class VisitsService {
           orderBy: { uploadedAt: 'asc' },
         })
       : [];
+    const signed = !!data.signature && SIGNED.includes(summary.status);
+    // Until signing, suggestions are the doctor's draft.
+    const suggestions =
+      actors.has('own_doctor') || (signed && clinical)
+        ? (await suggestionsFor(this.prisma, [appointmentId])).get(appointmentId)!
+        : [];
+    const orders =
+      actors.has('own_patient') || ORDER_READERS.some((who) => actors.has(who))
+        ? await this.prisma.productOrder.findMany({
+            where: { appointmentId },
+            include: ORDER_INCLUDE,
+            orderBy: { createdAt: 'desc' },
+          })
+        : [];
     return {
       data: {
         ...summary,
@@ -252,6 +274,12 @@ export class VisitsService {
         signature: (clinical && data.signature) || null,
         addenda: clinical ? (data.addenda ?? []) : [],
         history: data.history ?? [],
+        productSuggestions: suggestions,
+        productOrders: orders.map((order) =>
+          orderView(order, actors.has('own_patient') ? 'owner' : 'other'),
+        ),
+        pharmacyCounter: await counterAt(this.prisma, row.clinicLocationId),
+        canOrderProducts: actors.has('own_patient') && signed,
       },
     };
   }
@@ -274,7 +302,6 @@ export class VisitsService {
           'own_doctor',
           'nurse',
           'lab_technician',
-          'pharmacist',
           'own_patient',
         ]),
       );
@@ -395,6 +422,14 @@ export class VisitsService {
         return;
       }
       case 'submit_conclusion':
+        if (dto.suggestedProducts) {
+          await replaceSuggestions(
+            tx,
+            { appointmentId: row.id, organizationId: row.organizationId },
+            dto.suggestedProducts,
+            by.actorId,
+          );
+        }
         return move('awaiting_signature', {
           data: {
             diagnosis: required(dto.diagnosis, 'diagnosis', 'Cần nhập chẩn đoán.'),
@@ -406,8 +441,7 @@ export class VisitsService {
         return move('in_exam');
       case 'sign_electronic':
       case 'confirm_paper_signature': {
-        const pharmacy = (data.medications ?? []).length > 0;
-        await move(pharmacy ? 'awaiting_pharmacy' : 'closed', {
+        await move('closed', {
           data: {
             signature: {
               method: dto.action === 'sign_electronic' ? 'electronic' : 'paper',
@@ -416,13 +450,14 @@ export class VisitsService {
             },
           },
         });
+        await openPharmacyVisit(
+          tx,
+          { appointmentId: row.id, organizationId: row.organizationId },
+          new Date(now),
+        );
         await this.notify(tx, row, 'visit.signed', ['patient'], 'Phiếu khám của bạn đã được ký.');
-        if (pharmacy) await this.notifyPharmacy(tx, row);
         return;
       }
-      case 'dispense':
-      case 'close_without_purchase':
-        return move('closed');
       case 'add_addendum':
         return move(status, {
           data: {
@@ -533,25 +568,6 @@ export class VisitsService {
         },
       });
     }
-  }
-
-  /** Every pharmacist of the clinic: no one is assigned to a prescription. */
-  private async notifyPharmacy(tx: Prisma.TransactionClient, row: Row) {
-    const pharmacists = await tx.userMembership.findMany({
-      where: { organizationId: row.organizationId, role: 'pharmacist', status: 'active' },
-      select: { userId: true },
-      distinct: ['userId'],
-    });
-    await tx.notification.createMany({
-      data: pharmacists.map(({ userId }) => ({
-        event: 'visit.prescription',
-        recipientId: userId,
-        recipientRole: 'pharmacist',
-        channel: 'in_app',
-        message: 'Có đơn thuốc mới chờ cấp.',
-        relatedPatientId: row.patientId,
-      })),
-    });
   }
 
   async addAttachment(

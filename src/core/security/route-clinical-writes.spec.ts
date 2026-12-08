@@ -17,6 +17,10 @@ jest.mock('argon2', () => ({}));
  */
 const NON_CLINICAL_WRITES: Record<string, string> = {
   'VisitScansController.scan': 'looks a visit up by its QR code, changes nothing',
+  ProductsController: 'shop catalogue and stock, no clinical record',
+  PharmacyController: 'retail: counter, product suggestions and sales; the visit is not changed',
+  ProductOrdersController: 'retail orders',
+  VisitProductOrdersController: "a patient's own purchase",
   AiCommercialRequestsController: 'commercial approval of AI credit/plan requests',
   ClinicRoomsController: 'room setup, no clinical record',
   RoomShiftsController: 'staff rostering, no clinical record',

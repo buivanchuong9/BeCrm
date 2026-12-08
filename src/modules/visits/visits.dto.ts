@@ -16,6 +16,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { MAX_LINES, SuggestionLineDto } from '../pharmacy/pharmacy.dto';
 import { VISIT_STATUSES, VisitStatus } from './visit-flow';
 
 export const VISIT_ACTIONS = [
@@ -32,8 +33,6 @@ export const VISIT_ACTIONS = [
   'return_to_exam',
   'sign_electronic',
   'confirm_paper_signature',
-  'dispense',
-  'close_without_purchase',
   'add_addendum',
 ] as const;
 export type VisitAction = (typeof VISIT_ACTIONS)[number];
@@ -87,6 +86,17 @@ export class VisitActionRequest {
   @ValidateNested({ each: true })
   @Type(() => MedicationDto)
   medications?: MedicationDto[];
+
+  @ApiPropertyOptional({
+    type: [SuggestionLineDto],
+    description: 'Với submit_conclusion: thay danh sách sản phẩm gợi ý; bỏ trống thì giữ nguyên.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => SuggestionLineDto)
+  suggestedProducts?: SuggestionLineDto[];
 }
 
 export class VisitScanRequest {

@@ -1,3 +1,4 @@
+import { ClosedToPharmacy } from '../../core/security/closed-to-pharmacy.decorator';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -81,6 +82,7 @@ export class EncounterAiAssessmentController {
 
 @ApiTags('ai-assessment')
 @Portal('user', 'admin')
+@ClosedToPharmacy()
 @Controller({ path: 'ai-assessments', version: '1' })
 export class AiAssessmentDetailController {
   constructor(private readonly aiAssessmentService: AiAssessmentService) {}

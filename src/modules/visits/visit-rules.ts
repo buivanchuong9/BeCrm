@@ -26,9 +26,7 @@ export const RULES: Record<VisitAction, Rule> = {
   return_to_exam: { from: ['awaiting_signature'], by: DOCTOR },
   sign_electronic: { from: ['awaiting_signature'], by: DOCTOR },
   confirm_paper_signature: { from: ['awaiting_signature'], by: DOCTOR },
-  dispense: { from: ['awaiting_pharmacy'], by: ['pharmacist'] },
-  close_without_purchase: { from: ['awaiting_pharmacy'], by: ['pharmacist', 'receptionist'] },
-  add_addendum: { from: ['awaiting_pharmacy', 'closed'], by: DOCTOR },
+  add_addendum: { from: ['closed'], by: DOCTOR },
 };
 
 export function allowedActions(status: VisitStatus, actors: Set<Actor>): VisitAction[] {

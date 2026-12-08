@@ -177,6 +177,7 @@
 | `OBSERVATION_NOT_READY` | Cả hai lần theo dõi phải sẵn sàng để đánh giá trước khi so sánh. | `STATE_NOTICE` |
 | `OPTIMISTIC_LOCK_FAILED` | Dữ liệu đã được người khác cập nhật. Vui lòng tải lại và thử lại. | `RELOAD_RETRY` |
 | `OTHER_SIDE_MASK_MISSING` | Không thể tính lại diện tích vì mốc còn lại chưa có mặt nạ phân đoạn. | `STATE_NOTICE` |
+| `PRODUCT_OUT_OF_STOCK` | Sản phẩm không đủ hàng hoặc đã ngừng bán. | `STATE_NOTICE` |
 | `QUEUE_TICKET_NOT_WAITING` | Số thứ tự không ở trạng thái phù hợp để thực hiện thao tác này. | `RELOAD_RETRY` |
 | `RECONSTRUCTION_NOT_FAILED` | Chỉ chạy lại được mô hình bị lỗi. | `STATE_NOTICE` |
 | `RECONSTRUCTION_NOT_READY` | Mô hình 3D chưa xử lý xong. | `STATE_NOTICE` |

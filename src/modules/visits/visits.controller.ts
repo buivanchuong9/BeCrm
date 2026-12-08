@@ -1,3 +1,4 @@
+import { ClosedToPharmacy } from '../../core/security/closed-to-pharmacy.decorator';
 import {
   Body,
   Controller,
@@ -125,6 +126,7 @@ export class VisitsController {
 @ApiTags('visits')
 @ApiBearerAuth()
 @Portal('admin')
+@ClosedToPharmacy()
 @Controller({ path: 'visit-scans', version: '1' })
 export class VisitScansController {
   constructor(private readonly visits: VisitsService) {}

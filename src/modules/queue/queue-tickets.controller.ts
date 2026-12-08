@@ -1,3 +1,4 @@
+import { ClosedToPharmacy } from '../../core/security/closed-to-pharmacy.decorator';
 import {
   Body,
   Controller,
@@ -60,6 +61,7 @@ function requestContext(req: Request) {
 
 @ApiTags('queue')
 @Portal('admin')
+@ClosedToPharmacy()
 @Controller({ path: 'queue-tickets', version: '1' })
 export class QueueTicketsController {
   constructor(private readonly queueTicketsService: QueueTicketsService) {}
@@ -188,6 +190,7 @@ export class QueueTicketsController {
 
 @ApiTags('queue')
 @Portal('admin')
+@ClosedToPharmacy()
 @Controller({ path: 'queue-stations', version: '1' })
 export class QueueStationsController {
   constructor(private readonly queueTicketsService: QueueTicketsService) {}
@@ -205,6 +208,7 @@ export class QueueStationsController {
 
 @ApiTags('reception')
 @Portal('admin')
+@ClosedToPharmacy()
 @Controller({ path: 'reception', version: '1' })
 export class ReceptionController {
   constructor(private readonly queueTicketsService: QueueTicketsService) {}
@@ -221,6 +225,7 @@ export class ReceptionController {
 
 @ApiTags('queue')
 @Portal('admin')
+@ClosedToPharmacy()
 @Controller({ path: 'queue', version: '1' })
 export class QueueContractController {
   constructor(private readonly service: QueueTicketsService) {}

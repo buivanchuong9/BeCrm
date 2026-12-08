@@ -16,7 +16,6 @@ export const VISIT_STATUSES = [
   'awaiting_results',
   'results_ready',
   'awaiting_signature',
-  'awaiting_pharmacy',
   'closed',
 ] as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[number];

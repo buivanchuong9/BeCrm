@@ -24,6 +24,7 @@ import { CsrfOriginGuard } from './core/http/csrf-origin.guard';
 import { JwtAuthGuard } from './core/security/jwt-auth.guard';
 import { PortalGuard } from './core/security/portal.guard';
 import { ClinicalWriteGuard } from './core/security/clinical-write.guard';
+import { PharmacyBoundaryGuard } from './core/security/pharmacy-boundary.guard';
 import { PortalModule } from './core/security/portal.module';
 import { RolesGuard } from './common/authorization/roles.guard';
 import { AuthorizationModule } from './common/authorization/authorization.module';
@@ -57,6 +58,7 @@ import { MeetingsModule } from './modules/meetings/meetings.module';
 import { StaffChatModule } from './modules/staff-chat/staff-chat.module';
 import { LabModule } from './modules/lab/lab.module';
 import { VisitsModule } from './modules/visits/visits.module';
+import { PharmacyModule } from './modules/pharmacy/pharmacy.module';
 
 @Module({
   imports: [
@@ -155,12 +157,14 @@ import { VisitsModule } from './modules/visits/visits.module';
     StaffChatModule,
     VisitsModule,
     LabModule,
+    PharmacyModule,
     HealthModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PortalGuard },
     { provide: APP_GUARD, useClass: ClinicalWriteGuard },
+    { provide: APP_GUARD, useClass: PharmacyBoundaryGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
     { provide: APP_GUARD, useClass: CsrfOriginGuard },

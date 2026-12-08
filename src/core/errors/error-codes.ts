@@ -77,6 +77,7 @@ export const ERROR_CODES = {
   OPTIMISTIC_LOCK_FAILED: 'OPTIMISTIC_LOCK_FAILED',
   CONCURRENCY_CONFLICT: 'CONCURRENCY_CONFLICT',
   INVALID_STATE_TRANSITION: 'INVALID_STATE_TRANSITION',
+  PRODUCT_OUT_OF_STOCK: 'PRODUCT_OUT_OF_STOCK',
   RATE_LIMITED: 'RATE_LIMITED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   DATABASE_ERROR: 'DATABASE_ERROR',
@@ -372,6 +373,11 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCodeMeta> = {
   INVALID_STATE_TRANSITION: {
     status: 409,
     message: 'Trạng thái hiện tại không cho phép thực hiện thao tác này.',
+    frontend: 'STATE_NOTICE',
+  },
+  PRODUCT_OUT_OF_STOCK: {
+    status: 409,
+    message: 'Sản phẩm không đủ hàng hoặc đã ngừng bán.',
     frontend: 'STATE_NOTICE',
   },
   RATE_LIMITED: {
