@@ -14,7 +14,7 @@ export const envSchema = z.object({
   PORTAL_USER_ORIGIN: z.string().min(1),
   PORTAL_ADMIN_ORIGIN: z.string().min(1),
   // Organization a self-registering patient joins when the request names none.
-  PATIENT_DEFAULT_ORGANIZATION_CODE: z.string().default('dermahealth'),
+  PATIENT_DEFAULT_ORGANIZATION_CODE: z.string().default('DERMAHEALTH'),
   APP_PUBLIC_URL: z.string().url(),
   REQUEST_BODY_LIMIT: z
     .string()

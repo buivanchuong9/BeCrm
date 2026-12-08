@@ -43,7 +43,7 @@ import { lesionPhoto } from '../src/modules/lesion-tracking/analysis-adapters/pn
  */
 const prisma = new PrismaClient();
 
-const ORG_CODE = process.env.ORG_CODE?.trim() || 'dermahealth';
+const ORG_CODE = process.env.ORG_CODE?.trim() || 'DERMAHEALTH';
 const DEMO_DOCTOR_SLUG = process.env.DEMO_DOCTOR_SLUG?.trim();
 
 function daysAgo(n: number): Date {

@@ -19,7 +19,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
  */
 const prisma = new PrismaClient();
 
-const ORG_CODE = process.env.ORG_CODE?.trim() || 'dermahealth';
+const ORG_CODE = process.env.ORG_CODE?.trim() || 'DERMAHEALTH';
 const CLINIC_CODE = 'main-clinic';
 const DEPARTMENT_NAME = 'Khoa Da liễu';
 

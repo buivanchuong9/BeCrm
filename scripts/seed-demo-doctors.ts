@@ -7,7 +7,7 @@ import { PrismaClient } from '@prisma/client';
  * (User + PractitionerProfile + specialties + clinic assignment).
  *
  * Idempotent: safe to re-run. Matches an existing organization by
- * ORG_CODE (default 'dermahealth') or creates one if none exists yet —
+ * ORG_CODE (default 'DERMAHEALTH') or creates one if none exists yet —
  * this is a demo-data script, not the platform metadata seed in
  * prisma/seed/index.ts, which must stay free of tenant/clinical records.
  *
@@ -16,7 +16,7 @@ import { PrismaClient } from '@prisma/client';
  */
 const prisma = new PrismaClient();
 
-const ORG_CODE = process.env.ORG_CODE?.trim() || 'dermahealth';
+const ORG_CODE = process.env.ORG_CODE?.trim() || 'DERMAHEALTH';
 const CLINIC_CODE = 'main-clinic';
 const DEPARTMENT_CODE = 'derma';
 const EMAIL_DOMAIN = 'demo.dermahealth.vn';

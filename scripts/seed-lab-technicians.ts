@@ -14,7 +14,7 @@ import * as argon2 from 'argon2';
  */
 const prisma = new PrismaClient();
 
-const ORG_CODE = process.env.ORG_CODE?.trim() || 'dermahealth';
+const ORG_CODE = process.env.ORG_CODE?.trim() || 'DERMAHEALTH';
 const CLINIC_CODE = 'main-clinic';
 const PASSWORD = process.env.LAB_TECH_PASSWORD ?? 'Admin1234567@@';
 
