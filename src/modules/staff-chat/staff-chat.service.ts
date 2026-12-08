@@ -96,6 +96,11 @@ export class StaffChatService {
     return row;
   }
 
+  /** Group calls follow exactly the rule for reading the group. */
+  async requireMember(principal: AuthenticatedPrincipal, groupId: string) {
+    return (await this.membership(principal, groupId)).group;
+  }
+
   async overview(principal: AuthenticatedPrincipal) {
     const open = await this.clinics(principal);
     const clinicIds = open.map((o) => o.id);

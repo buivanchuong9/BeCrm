@@ -13,6 +13,8 @@ import {
 import { VIDEO_PROVIDER } from './video-provider';
 
 @Module({
+  // Calls started from a chat use the same media server.
+  exports: [VIDEO_PROVIDER],
   controllers: [PatientMeetingController, StaffMeetingController, MeetingProviderController],
   providers: [
     MeetingAccessService,

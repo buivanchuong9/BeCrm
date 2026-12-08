@@ -20,6 +20,8 @@ export interface VideoProvider {
   readonly clientUrl: string;
   /** Creating a room that already exists is not an error. */
   ensureRoom(roomName: string): Promise<void>;
+  /** Who is connected right now; empty for a room that does not exist. */
+  listIdentities(roomName: string): Promise<string[]>;
   /** Disconnects everyone. Closing a room that is already gone is not an error. */
   closeRoom(roomName: string): Promise<void>;
   /** A credential for one identity in one room: camera and microphone, nothing else. */

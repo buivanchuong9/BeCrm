@@ -52,6 +52,7 @@ import { DomainEventsModule } from './core/domain-events/domain-events.module';
 import { LesionTrackingModule } from './modules/lesion-tracking/lesion-tracking.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { CallsModule } from './modules/calls/calls.module';
 import { MeetingsModule } from './modules/meetings/meetings.module';
 import { StaffChatModule } from './modules/staff-chat/staff-chat.module';
 import { LabModule } from './modules/lab/lab.module';
@@ -150,6 +151,7 @@ import { VisitsModule } from './modules/visits/visits.module';
     DoctorsModule,
     ChatModule,
     MeetingsModule,
+    CallsModule,
     StaffChatModule,
     VisitsModule,
     LabModule,

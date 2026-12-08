@@ -21,6 +21,9 @@ const NON_CLINICAL_WRITES: Record<string, string> = {
   ClinicRoomsController: 'room setup, no clinical record',
   RoomShiftsController: 'staff rostering, no clinical record',
   AuditController: 'client-reported audit events',
+  PatientCallsController: 'live audio/video from a chat, nothing is recorded',
+  // Patient conversations refuse the platform administrator (ChatAccessService).
+  StaffCallsController: 'live audio/video from a chat; the director may join staff groups',
   BreakGlassController: 'owner governance: the audited way platform admins reach clinical data',
   DangerousActionsController: 'owner governance approvals',
   FeatureFlagsController: 'platform configuration',

@@ -96,7 +96,7 @@ jobs:
       - run: npx prisma migrate deploy
 
       - name: Meeting and consent tests
-        run: npx jest modules/meetings modules/patients/consents
+        run: npx jest modules/meetings modules/calls modules/patients/consents
 
       - name: LiveKit log on failure
         if: failure()

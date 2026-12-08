@@ -79,6 +79,29 @@ This security model depends on `room.auto_create: false`: a token for a deleted 
 
 `MEETINGS_ENABLED=false` refuses new calls and tokens and closes running calls. **Keep `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` set**, otherwise the rooms cannot be closed (the log says "credentials are missing"). With several processes, any process with the flag off closes calls, even if others still have it on.
 
+## Calls from a chat
+
+A second, separate kind of call, started from the camera button of a chat header. It needs no appointment. Same feature flag, media server, five-seat limit and short-lived tokens; its own tables (`chat_calls`, `chat_call_participants`) and module (`modules/calls`).
+
+| | Patient conversation | Staff group |
+|---|---|---|
+| Who places it | the staff member in charge of an open conversation | any member who can read the group |
+| Who is rung | the patient | every other member |
+| Who can join | the patient and that staff member | members, the first five |
+| Consent | patient needs a granted `telemedicine` consent | none (no patient) |
+| Hanging up | ends the call | leaves; it ends when nobody is left, or when the starter ends it |
+
+- Ringing is a poll every 4 seconds from any open page. **There is no push notification**: someone with the site closed is not alerted, and no "missed call" entry is written to the chat.
+- A patient call ends after 60 seconds without an answer.
+- The server checks every 10 seconds. Withdrawal of consent, anyone in the call losing access (removed from the group, no longer in charge of the conversation, account disabled), 2 hours, or the feature being switched off ends the **whole** call, because a credential cannot be taken back from one person. A browser that vanishes gives its seat back after about a minute.
+- The platform administrator is refused on patient conversations (as in chat) and may take part in staff groups they belong to.
+- Audit: `call.start`, `call.join_token`, `call.end` (with reason), `call.access_denied`.
+- The camera in a chat linked to a video appointment that is callable now opens the appointment call instead.
+
+Routes: `calls/my/{incoming, conversations/:id, :callId, :callId/(answer|decline|access-tokens|leave)}` for patients; the same under `calls/staff/` plus `POST conversations/:id`, `GET|POST groups/:id` and `POST :callId/end`.
+
+Migration `20261223090000_chat_calls` adds the two tables only; older code ignores them.
+
 ## API (`/api/v1`)
 
 | Method | Path | Portal | Who |
@@ -166,7 +189,7 @@ MEETING_TEST_DATABASE_URL=postgresql://USER:PASS@127.0.0.1:5433/dermahealth_test
 MEETING_TEST_REDIS_URL=redis://127.0.0.1:6380 \
 MEETING_TEST_LIVEKIT_URL=ws://127.0.0.1:7880 \
 MEETING_TEST_LIVEKIT_API_KEY=... MEETING_TEST_LIVEKIT_API_SECRET=... \
-npx jest modules/meetings modules/patients/consents
+npx jest modules/meetings modules/calls modules/patients/consents
 ```
 
 ## Required before any production use (not done, needs approval)

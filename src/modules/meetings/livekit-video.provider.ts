@@ -48,6 +48,17 @@ export class LiveKitVideoProvider implements VideoProvider {
     );
   }
 
+  async listIdentities(roomName: string): Promise<string[]> {
+    return this.call('listParticipants', async () => {
+      try {
+        return (await this.rooms().listParticipants(roomName)).map((p) => p.identity);
+      } catch (error) {
+        if (error instanceof ServerError && error.status === 404) return [];
+        throw error;
+      }
+    });
+  }
+
   async closeRoom(roomName: string): Promise<void> {
     await this.call('deleteRoom', async () => {
       try {

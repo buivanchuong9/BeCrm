@@ -8,6 +8,7 @@ import { StaffChatService } from './staff-chat.service';
 @Module({
   imports: [ObjectStorageModule, ChatModule],
   controllers: [StaffGroupsController],
+  exports: [StaffChatService],
   providers: [ChatAccessService, StaffChatService],
 })
 export class StaffChatModule {}
