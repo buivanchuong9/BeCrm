@@ -27,7 +27,8 @@ const requestContext = (request: Request) => ({
 
 @ApiTags('ai-entitlements')
 @ApiBearerAuth()
-@Portal('user')
+// Staff accounts buy for their own profile from the admin site; every route is self-scoped.
+@Portal('user', 'admin')
 @Controller({ path: 'patients/me/ai-entitlement', version: '1' })
 export class SelfAiEntitlementsController {
   constructor(private readonly entitlements: AiEntitlementsService) {}
@@ -68,6 +69,11 @@ export class SelfAiEntitlementsController {
 @Controller({ path: 'ai-commercial-requests', version: '1' })
 export class AiCommercialRequestsController {
   constructor(private readonly entitlements: AiEntitlementsService) {}
+
+  @Get()
+  pending(@CurrentUser() principal: AuthenticatedPrincipal) {
+    return this.entitlements.listPendingRequests(principal);
+  }
 
   @Post('credit-purchases/:requestId/decision')
   @RequireIdempotencyKey()

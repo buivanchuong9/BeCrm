@@ -135,4 +135,15 @@ describe('AiEntitlementsService quota ledger', () => {
       code: 'AI_QUOTA_EXHAUSTED',
     });
   });
+
+  it('shows the plans to an account without a patient profile and says one is needed', async () => {
+    prisma.aiPlan = { findMany: jest.fn().mockResolvedValue([plan]) };
+    prisma.aiUsageEvent = { count: jest.fn().mockResolvedValue(1) };
+    prisma.aiCreditGrant = tx.aiCreditGrant;
+
+    const { data } = await service.getSelfSummary({ userId: 'user-1' } as any);
+
+    expect(data).toMatchObject({ needsProfile: true, includedQuota: 3, remainingCredits: 2 });
+    expect(data.availablePlans).toHaveLength(1);
+  });
 });

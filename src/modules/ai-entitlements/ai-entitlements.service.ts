@@ -53,8 +53,46 @@ export class AiEntitlementsService {
 
   async getSelfSummary(principal: AuthenticatedPrincipal) {
     const patient = await this.patients.findByUserId(principal.userId);
-    if (!patient) throw new NotFoundAppError('Không tìm thấy bệnh nhân.', 'PATIENT_NOT_FOUND');
+    if (!patient) return { data: await this.accountSummary(principal.userId) };
     return { data: await this.summary(patient.id) };
+  }
+
+  /** The same shape for an account with no patient profile: the default plan, charged to the
+   * account. Buying needs a profile first, which `needsProfile` tells the screen. */
+  private async accountSummary(userId: string) {
+    const { start, end } = this.monthBounds();
+    const [plans, includedUsed, granted] = await Promise.all([
+      this.prisma.aiPlan.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } }),
+      this.prisma.aiUsageEvent.count({
+        where: {
+          ownerUserId: userId,
+          status: 'completed',
+          reservedAt: { gte: start, lt: end },
+        },
+      }),
+      this.grantedThisMonth(this.prisma, userId),
+    ]);
+    const plan = plans.find((item) => item.code === DEFAULT_PLAN_CODE);
+    if (!plan) throw new NotFoundAppError('Không tìm thấy gói AI.');
+    const quota = plan.monthlyIncludedCredits;
+    const total = quota === null ? null : quota + granted;
+    return {
+      needsProfile: true,
+      plan: this.mapPlan(plan),
+      availablePlans: plans.map((item) => this.mapPlan(item)),
+      periodStart: start.toISOString(),
+      periodEnd: end.toISOString(),
+      includedQuota: total,
+      includedUsed,
+      extraCreditBalance: 0,
+      remainingCredits: total === null ? null : Math.max(0, total - includedUsed),
+      usagePercent: total ? Math.min(100, Math.round((includedUsed / total) * 100)) : 0,
+      purchaseMinCredits: PURCHASE_MIN_CREDITS,
+      purchaseMaxCredits: PURCHASE_MAX_CREDITS,
+      purchaseUnitPriceVnd: plan.extraCreditUnitPriceVnd,
+      usageHistory: [],
+      pendingRequests: [],
+    };
   }
 
   async summary(patientId: string) {
@@ -540,6 +578,48 @@ export class AiEntitlementsService {
       }
       return { data: { id: request.id, status: decision } };
     });
+  }
+
+  /** Purchases and plan changes still waiting for a decision, within the caller's reach. */
+  async listPendingRequests(principal: AuthenticatedPrincipal) {
+    const where: Prisma.AiPlanChangeRequestWhereInput = { status: 'pending' };
+    if (!principal.memberships.some((m) => m.role === 'super_administrator')) {
+      where.patient = {
+        organizationId: { in: principal.memberships.map((m) => m.organizationId) },
+      };
+    }
+    const query = {
+      include: { patient: { select: { name: true, code: true, email: true } } },
+      orderBy: { createdAt: 'asc' as const },
+      take: 100,
+    };
+    const [purchases, planChanges] = await Promise.all([
+      this.prisma.aiCreditPurchaseRequest.findMany({
+        where: where as Prisma.AiCreditPurchaseRequestWhereInput,
+        ...query,
+      }),
+      this.prisma.aiPlanChangeRequest.findMany({ where, ...query }),
+    ]);
+    return {
+      data: [
+        ...purchases.map((request) => ({
+          id: request.id,
+          type: 'credit_purchase',
+          credits: request.credits,
+          totalPriceVnd: request.totalPriceVnd,
+          createdAt: request.createdAt.toISOString(),
+          patient: request.patient,
+        })),
+        ...planChanges.map((request) => ({
+          id: request.id,
+          type: 'plan_change',
+          planCode: request.requestedPlanCode,
+          totalPriceVnd: request.quotedPriceVnd,
+          createdAt: request.createdAt.toISOString(),
+          patient: request.patient,
+        })),
+      ].sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
+    };
   }
 
   /** Where an account stands this month, for the super administrator's top-up screen. */

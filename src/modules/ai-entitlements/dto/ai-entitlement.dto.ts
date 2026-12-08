@@ -69,6 +69,7 @@ export class AiCommercialRequestDto {
 }
 
 export class AiEntitlementResponseDto {
+  @ApiPropertyOptional() needsProfile?: boolean;
   @ApiProperty({ type: AiPlanDto }) plan!: AiPlanDto;
   @ApiProperty({ type: [AiPlanDto] }) availablePlans!: AiPlanDto[];
   @ApiProperty() periodStart!: string;
