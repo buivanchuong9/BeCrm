@@ -18,6 +18,9 @@ describe('AiEntitlementsService quota ledger', () => {
   beforeEach(() => {
     tx = {
       $queryRaw: jest.fn().mockResolvedValue([]),
+      patient: { findUniqueOrThrow: jest.fn().mockResolvedValue({ userId: 'user-1' }) },
+      aiPlan: { findUniqueOrThrow: jest.fn().mockResolvedValue(plan) },
+      aiCreditGrant: { aggregate: jest.fn().mockResolvedValue({ _sum: { credits: null } }) },
       patientAiEntitlement: {
         findUniqueOrThrow: jest.fn(),
         update: jest.fn().mockResolvedValue({}),
@@ -110,5 +113,26 @@ describe('AiEntitlementsService quota ledger', () => {
     });
 
     expect(tx.aiUsageEvent.create).not.toHaveBeenCalled();
+  });
+
+  it('lets granted credits extend this month before any purchased credit is spent', async () => {
+    tx.patientAiEntitlement.findUniqueOrThrow.mockResolvedValue({ plan, extraCreditBalance: 2 });
+    tx.aiUsageEvent.count.mockResolvedValue(3);
+    tx.aiCreditGrant.aggregate.mockResolvedValue({ _sum: { credits: 5 } });
+
+    await service.reserve('patient-1', 'user-1');
+
+    expect(tx.patientAiEntitlement.update).not.toHaveBeenCalled();
+  });
+
+  it('applies grants to an account without a patient profile, up to the granted number', async () => {
+    tx.aiCreditGrant.aggregate.mockResolvedValue({ _sum: { credits: 2 } });
+    tx.aiUsageEvent.count.mockResolvedValue(4);
+    await expect(service.reserveForAccount('user-1')).resolves.toEqual({ id: 'usage-1' });
+
+    tx.aiUsageEvent.count.mockResolvedValue(5);
+    await expect(service.reserveForAccount('user-1')).rejects.toMatchObject({
+      code: 'AI_QUOTA_EXHAUSTED',
+    });
   });
 });

@@ -35,6 +35,7 @@ const NON_CLINICAL_WRITES: Record<string, string> = {
   QueueTicketsController: 'queue operations, no clinical record is written',
   RolePermissionsController: 'platform authorization settings',
   SelfAiEntitlementsController: "a patient's own AI plan purchases",
+  AiCreditGrantsController: 'free AI analysis credits, an account setting and not clinical data',
   SkinAnalysisController: 'stateless image analysis, nothing is stored for a patient',
   StaffGroupsController: 'staff-only group talk; the director may join by invitation',
   SystemLoadController: 'self load test of the server, touches no records',

@@ -99,18 +99,26 @@ export class AiEntitlementsService {
     ]);
 
     const quota = entitlement.plan.monthlyIncludedCredits;
-    const includedRemaining = quota === null ? null : Math.max(0, quota - includedUsed);
+    const { userId } = await this.prisma.patient.findUniqueOrThrow({
+      where: { id: patientId },
+      select: { userId: true },
+    });
+    const granted = await this.grantedThisMonth(this.prisma, userId);
+    const monthlyTotal = quota === null ? null : quota + granted;
+    const includedRemaining =
+      monthlyTotal === null ? null : Math.max(0, monthlyTotal - includedUsed);
     const remainingCredits =
       includedRemaining === null ? null : includedRemaining + entitlement.extraCreditBalance;
-    const usagePercent =
-      quota === null || quota === 0 ? 0 : Math.min(100, Math.round((includedUsed / quota) * 100));
+    const usagePercent = monthlyTotal
+      ? Math.min(100, Math.round((includedUsed / monthlyTotal) * 100))
+      : 0;
 
     return {
       plan: this.mapPlan(entitlement.plan),
       availablePlans: plans.map((plan) => this.mapPlan(plan)),
       periodStart: start.toISOString(),
       periodEnd: end.toISOString(),
-      includedQuota: quota,
+      includedQuota: monthlyTotal,
       includedUsed,
       extraCreditBalance: entitlement.extraCreditBalance,
       remainingCredits,
@@ -231,10 +239,7 @@ export class AiEntitlementsService {
       where: { patientId: patient.id, status: 'pending' },
     });
     if (existing) {
-      throw new ConflictAppError(
-        'AI_PLAN_CHANGE_PENDING',
-        'Đã có yêu cầu đổi gói đang chờ xử lý.',
-      );
+      throw new ConflictAppError('AI_PLAN_CHANGE_PENDING', 'Đã có yêu cầu đổi gói đang chờ xử lý.');
     }
     const request = await this.prisma.aiPlanChangeRequest.create({
       data: {
@@ -305,7 +310,11 @@ export class AiEntitlementsService {
               reservedAt: { gte: start, lt: end },
             },
           });
-          if (plan.monthlyIncludedCredits !== null && used >= plan.monthlyIncludedCredits) {
+          const granted = await this.grantedThisMonth(tx, userId);
+          if (
+            plan.monthlyIncludedCredits !== null &&
+            used >= plan.monthlyIncludedCredits + granted
+          ) {
             throw new AppError(
               'AI_QUOTA_EXHAUSTED',
               'Đã hết lượt phân tích AI trong tháng này.',
@@ -353,7 +362,12 @@ export class AiEntitlementsService {
 
         let allowanceKind: AiAllowanceKind = 'included';
         const quota = entitlement.plan.monthlyIncludedCredits;
-        if (quota !== null && activeIncludedUsage >= quota) {
+        const { userId } = await tx.patient.findUniqueOrThrow({
+          where: { id: patientId },
+          select: { userId: true },
+        });
+        const granted = await this.grantedThisMonth(tx, userId);
+        if (quota !== null && activeIncludedUsage >= quota + granted) {
           if (entitlement.extraCreditBalance <= 0) {
             throw new AppError(
               'AI_QUOTA_EXHAUSTED',
@@ -461,7 +475,10 @@ export class AiEntitlementsService {
         },
       });
       if (changed.count !== 1) {
-        throw new ConflictAppError('AI_REQUEST_ALREADY_DECIDED', 'Yêu cầu này đã được xử lý trước đó.');
+        throw new ConflictAppError(
+          'AI_REQUEST_ALREADY_DECIDED',
+          'Yêu cầu này đã được xử lý trước đó.',
+        );
       }
       if (decision === 'approved') {
         await tx.patientAiEntitlement.upsert({
@@ -503,7 +520,10 @@ export class AiEntitlementsService {
         },
       });
       if (changed.count !== 1) {
-        throw new ConflictAppError('AI_REQUEST_ALREADY_DECIDED', 'Yêu cầu này đã được xử lý trước đó.');
+        throw new ConflictAppError(
+          'AI_REQUEST_ALREADY_DECIDED',
+          'Yêu cầu này đã được xử lý trước đó.',
+        );
       }
       if (decision === 'approved') {
         await tx.patientAiEntitlement.upsert({
@@ -520,6 +540,95 @@ export class AiEntitlementsService {
       }
       return { data: { id: request.id, status: decision } };
     });
+  }
+
+  /** Where an account stands this month, for the super administrator's top-up screen. */
+  async accountQuota(email: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: email.trim(), mode: 'insensitive' } },
+      select: { id: true, email: true, displayName: true },
+    });
+    if (!user) throw new NotFoundAppError('Không tìm thấy tài khoản với email này.');
+    const { start, end } = this.monthBounds();
+    // The same ledger the analysis itself charges: the patient profile if there is one.
+    const patient = await this.patients.findByUserId(user.id);
+    const entitlement = patient
+      ? await this.prisma.patientAiEntitlement.findUnique({
+          where: { patientId: patient.id },
+          include: { plan: true },
+        })
+      : null;
+    const plan =
+      entitlement?.plan ??
+      (await this.prisma.aiPlan.findUniqueOrThrow({ where: { code: DEFAULT_PLAN_CODE } }));
+    const used = await this.prisma.aiUsageEvent.count({
+      where: {
+        ...(patient
+          ? { patientId: patient.id, allowanceKind: 'included' }
+          : { ownerUserId: user.id }),
+        status: { in: ['reserved', 'completed'] },
+        reservedAt: { gte: start, lt: end },
+      },
+    });
+    const granted = await this.grantedThisMonth(this.prisma, user.id);
+    const quota = plan.monthlyIncludedCredits;
+    return {
+      data: {
+        userId: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        monthlyQuota: quota,
+        granted,
+        used,
+        remaining:
+          quota === null
+            ? null
+            : Math.max(0, quota + granted - used) + (entitlement?.extraCreditBalance ?? 0),
+        periodEnd: end.toISOString(),
+      },
+    };
+  }
+
+  /** Free credits for the current month only. Nothing is bought and nothing carries over. */
+  async grantCredits(
+    principal: AuthenticatedPrincipal,
+    email: string,
+    credits: number,
+    context: RequestContext,
+  ) {
+    const { data: account } = await this.accountQuota(email);
+    await this.prisma.$transaction(async (tx) => {
+      const grant = await tx.aiCreditGrant.create({
+        data: { userId: account.userId, credits, grantedBy: principal.userId },
+      });
+      await this.audit.write(
+        {
+          actorId: principal.userId,
+          actorNameSnapshot: principal.displayName,
+          action: 'ai.credit_grant.created',
+          resourceType: 'ai_credit_grant',
+          resourceId: grant.id,
+          requestId: context.requestId ?? null,
+          ip: context.ip ?? null,
+          userAgent: context.userAgent ?? null,
+          result: 'success',
+          sourceModule: 'ai-entitlements',
+          afterRedacted: { userId: account.userId, credits },
+        },
+        tx,
+      );
+    });
+    return this.accountQuota(email);
+  }
+
+  private async grantedThisMonth(db: Prisma.TransactionClient, userId: string | null) {
+    if (!userId) return 0;
+    const { start, end } = this.monthBounds();
+    const total = await db.aiCreditGrant.aggregate({
+      where: { userId, createdAt: { gte: start, lt: end } },
+      _sum: { credits: true },
+    });
+    return total._sum.credits ?? 0;
   }
 
   private async ensureEntitlement(patientId: string) {

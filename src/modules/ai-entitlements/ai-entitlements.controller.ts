@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Roles } from '../../common/authorization/roles.decorator';
@@ -10,6 +10,8 @@ import {
   AiCommercialRequestResponseDto,
   AiDecisionResponseDto,
   AiEntitlementResponseDto,
+  CreateAiCreditGrantRequest,
+  AiCreditGrantQuery,
   CreateAiCreditPurchaseRequest,
   CreateAiPlanChangeRequest,
   DecideAiCommercialRequest,
@@ -87,5 +89,35 @@ export class AiCommercialRequestsController {
     @Body() body: DecideAiCommercialRequest,
   ) {
     return this.entitlements.decidePlanChange(principal, requestId, body.decision);
+  }
+}
+
+/** Free top-ups. Only the super administrator, including for their own account. */
+@ApiTags('ai-entitlements')
+@ApiBearerAuth()
+@Roles('super_administrator')
+@Portal('admin')
+@Controller({ path: 'ai-credit-grants', version: '1' })
+export class AiCreditGrantsController {
+  constructor(private readonly entitlements: AiEntitlementsService) {}
+
+  @Get()
+  account(@Query() query: AiCreditGrantQuery) {
+    return this.entitlements.accountQuota(query.email);
+  }
+
+  @Post()
+  @RequireIdempotencyKey()
+  grant(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Body() body: CreateAiCreditGrantRequest,
+    @Req() request: Request,
+  ) {
+    return this.entitlements.grantCredits(
+      principal,
+      body.email,
+      body.credits,
+      requestContext(request),
+    );
   }
 }

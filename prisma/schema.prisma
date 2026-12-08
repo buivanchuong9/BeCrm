@@ -538,6 +538,18 @@ model AiUsageEvent {
   @@map("ai_usage_events")
 }
 
+/// Free credits a super administrator adds to an account for one calendar month.
+model AiCreditGrant {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  credits   Int
+  grantedBy String   @map("granted_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, createdAt])
+  @@map("ai_credit_grants")
+}
+
 model AiCreditPurchaseRequest {
   id            String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   patientId     String                  @map("patient_id") @db.Uuid

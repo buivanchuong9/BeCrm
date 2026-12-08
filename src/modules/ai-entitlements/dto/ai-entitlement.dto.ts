@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsString, Max, Min } from 'class-validator';
+import { IsEmail, IsIn, IsInt, IsString, Max, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateAiCreditPurchaseRequest {
@@ -15,6 +15,21 @@ export class CreateAiPlanChangeRequest {
   @ApiProperty({ enum: ['free', 'plus', 'pro', 'max'] })
   @IsString()
   planCode!: string;
+}
+
+export class AiCreditGrantQuery {
+  @ApiProperty({ example: 'user@example.com' })
+  @IsEmail()
+  email!: string;
+}
+
+export class CreateAiCreditGrantRequest extends AiCreditGrantQuery {
+  @ApiProperty({ minimum: 1, maximum: 1000, example: 20 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  credits!: number;
 }
 
 export class DecideAiCommercialRequest {
