@@ -221,3 +221,30 @@ npx jest modules/meetings modules/calls modules/patients/consents
 5. LiveKit puts the token in the WebSocket query string: no proxy in front of it may log query strings.
 6. Legal review of the consent wording (`telemedicine-v2`), and a decision on who may be invited (see the nurse limitation above).
 7. Independent security review, staging test, real phones and mobile networks, load test with five-person calls (bandwidth grows with the number of participants). None of these has been done.
+
+## Group call history, arrivals and ringtone
+
+- **History in the group.** A group call writes system messages (`StaffGroupMessage.system = true`)
+  through `StaffChatService.callNote`: started, joined, left, ended (with its length), or "called but
+  nobody joined". A renewed token is not a second arrival; the starter's own first join is not
+  announced again. A failure to write an entry never affects the call. Muting a microphone or camera
+  is not recorded: the media server sends no event for it.
+- **Arrivals in the call.** The call screen shows a short notice and plays a soft two-note cue when
+  someone comes in or leaves. The first look after connecting or reconnecting only records who is
+  already there.
+- **Ringtone.** An incoming call rings with the opening of Tárrega's "Gran Vals" (public domain),
+  synthesised in the browser (`features/meeting/cues.ts`), until answered, declined, ended or 60 s.
+  It is deliberately unlike the message chime. Browsers start audio only after the person has
+  touched the page once.
+
+## Attention outside the tab (messages, calls)
+
+Front end, `features/attention`: counts of unread messages, the bell and a ringing call are kept in
+one store. The tab title shows `(n)` and the icon a red count; a ringing call blinks the title.
+Pollers for unread counts, the bell and incoming calls use steady (Web Worker) timers and are not
+paused when the tab is hidden, so a background tab still rings and notices on time. When the page
+is not in front, a system notification names the conversation, who wrote and a short preview
+(`StaffChatService.overview` returns `latest` per group); clicking it opens `?open=<id>`. The
+preview can be turned off per person (Settings) and then reads "Có tin nhắn mới". Permission is
+asked once, on the first touch of the page. Audio still needs one touch of the page per tab, and a
+tab closed completely cannot be reached without a push service (not built).

@@ -10,6 +10,8 @@ import {
 import { PharmacyService } from './pharmacy.service';
 import { ProductOrdersService } from './product-orders.service';
 import { ProductsService } from './products.service';
+import { StoreController } from './store.controller';
+import { StoreService } from './store.service';
 
 @Module({
   imports: [ObjectStorageModule],
@@ -19,7 +21,8 @@ import { ProductsService } from './products.service';
     PharmacyController,
     ProductOrdersController,
     VisitProductOrdersController,
+    StoreController,
   ],
-  providers: [ProductsService, PharmacyService, ProductOrdersService],
+  providers: [ProductsService, PharmacyService, ProductOrdersService, StoreService],
 })
 export class PharmacyModule {}

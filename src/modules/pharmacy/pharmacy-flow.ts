@@ -184,6 +184,18 @@ export const orderView = (order: OrderRow, viewer: OrderViewer) => ({
   version: order.version,
 });
 
+/** What the store shows a patient: never the stock itself, only whether there is any. */
+export const storeProductView = (p: Product) => ({
+  id: p.id,
+  name: p.name,
+  unit: p.unit,
+  price: p.price,
+  uses: p.uses,
+  usage: p.usage,
+  imageUrl: imageUrl(p.imagePath),
+  available: p.stock > 0,
+});
+
 export const counterView = (counter: { floor: string; room: string; note: string | null } | null) =>
   counter && { floor: counter.floor, room: counter.room, note: counter.note };
 

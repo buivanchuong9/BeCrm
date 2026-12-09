@@ -21,6 +21,7 @@ const NON_CLINICAL_WRITES: Record<string, string> = {
   PharmacyController: 'retail: counter, product suggestions and sales; the visit is not changed',
   ProductOrdersController: 'retail orders',
   VisitProductOrdersController: "a patient's own purchase",
+  StoreController: "a patient's own purchase from the store, no visit or clinical record",
   AiCommercialRequestsController: 'commercial approval of AI credit/plan requests',
   ClinicRoomsController: 'room setup, no clinical record',
   RoomShiftsController: 'staff rostering, no clinical record',

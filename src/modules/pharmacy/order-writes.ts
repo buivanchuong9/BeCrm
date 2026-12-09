@@ -73,7 +73,7 @@ export async function createOrder(
   tx: Tx,
   order: {
     organizationId: string;
-    appointmentId: string;
+    appointmentId: string | null;
     patientId: string;
     channel: 'online' | 'counter';
     status: OrderStatus;

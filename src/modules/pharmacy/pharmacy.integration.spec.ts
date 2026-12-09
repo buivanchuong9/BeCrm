@@ -536,6 +536,249 @@ describeDb('clinic pharmacy', () => {
     abort.abort();
   });
 
+  describe('patient store', () => {
+    const basket = (items: Array<{ productId: string; quantity: number }>, extra: object = {}) => ({
+      items,
+      fulfillment: 'pickup',
+      phone: '0901234567',
+      ...extra,
+    });
+    const place = (who: Actor, body: unknown, key: string = randomUUID()) =>
+      fetch(`${server.url}/store/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': key,
+          Authorization: `Bearer ${server.token(who)}`,
+          Origin: USER_ORIGIN,
+        },
+        body: JSON.stringify(body),
+      }).then(async (res) => ({
+        status: res.status,
+        ...((await res.json()) as { code?: string; message?: string; data?: any }),
+      }));
+
+    it('shows what is on sale, sorted, without the stock, and only to a patient of that clinic', async () => {
+      const prefix = `Cửa hàng ${randomUUID().slice(0, 6)}`;
+      const b = await addProduct(`${prefix} B`, 5, 120_000);
+      const a = await addProduct(`${prefix} A`, 0, 90_000);
+      const hidden = await addProduct(`${prefix} Z`, 9);
+      await ok(people.pharmacist, 'PATCH', `/products/${hidden.id}`, {
+        ...product(`${prefix} Z`, 9),
+        active: false,
+        version: hidden.version,
+      });
+      const elsewhere = await ok(people.outsider, 'POST', '/products', product(`${prefix} X`, 9));
+
+      const list = (await ok(people.patient, 'GET', '/store/products')).filter(
+        (p: { name: string }) => p.name.startsWith(prefix),
+      );
+      expect(list.map((p: { name: string }) => p.name)).toEqual([`${prefix} A`, `${prefix} B`]);
+      expect(list.map((p: { available: boolean }) => p.available)).toEqual([false, true]);
+      expect(list[1]).toMatchObject({ id: b.id, unit: 'tuýp', price: 120_000, imageUrl: null });
+      expect(list[0].id).toBe(a.id);
+      for (const row of list) {
+        expect(row).not.toHaveProperty('stock');
+        expect(row).not.toHaveProperty('version');
+        expect(row).not.toHaveProperty('active');
+      }
+      expect(JSON.stringify(list)).not.toContain(elsewhere.id);
+
+      // Staff and strangers do not use the patient store; a patient with no profile has no clinic.
+      expect((await call(people.pharmacist, 'GET', '/store/products')).status).toBe(403);
+      expect((await call(people.doctor, 'GET', '/store/products')).status).toBe(403);
+      expect((await call(null, 'GET', '/store/products')).status).toBe(401);
+      expect((await call(people.otherPatient, 'GET', '/store/products')).status).toBe(403);
+    });
+
+    it('takes an order with no visit, prices it itself, and lets the pharmacy walk it to the end', async () => {
+      const cream = await addProduct('Kem chống nắng', 5, 185_000);
+      const gel = await addProduct('Gel rửa mặt cửa hàng', 5, 90_000);
+
+      const order = await ok(
+        people.patient,
+        'POST',
+        '/store/orders',
+        basket(
+          [
+            { productId: cream.id, quantity: 2 },
+            { productId: gel.id, quantity: 1 },
+          ],
+          { fulfillment: 'delivery', address: '12 Lê Lợi', note: 'gọi trước' },
+        ),
+      );
+      expect(order).toMatchObject({
+        appointmentId: null,
+        channel: 'online',
+        status: 'new',
+        fulfillment: 'delivery',
+        address: '12 Lê Lợi',
+        total: 2 * 185_000 + 90_000,
+        allowedActions: ['cancel'],
+        patientName: 'Người Bệnh',
+      });
+      expect(order.code).toMatch(/^DH-\d{6}$/);
+      // Nothing is taken from the shelf until the pharmacy confirms.
+      expect(await stockOf(cream.id)).toBe(5);
+      expect(
+        await prisma.notification.count({
+          where: { event: 'pharmacy.order_new', recipientId: people.pharmacist.id },
+        }),
+      ).toBeGreaterThan(0);
+
+      // It is in the patient's list and in the pharmacy's queue.
+      const mine = await ok(people.patient, 'GET', '/store/orders');
+      expect(mine.find((o: { id: string }) => o.id === order.id)).toMatchObject({ status: 'new' });
+      const queue = await ok(people.pharmacist, 'GET', '/product-orders');
+      expect(queue.find((o: { id: string }) => o.id === order.id)).toMatchObject({
+        allowedActions: ['confirm', 'cancel'],
+      });
+
+      const act = (who: Actor, action: string, version: number, reason?: string) =>
+        call(who, 'POST', `/product-orders/${order.id}/actions`, { action, version, reason });
+      const confirmed = (await act(people.pharmacist, 'confirm', order.version)).data;
+      expect(confirmed.status).toBe('confirmed');
+      expect(await stockOf(cream.id)).toBe(3);
+      // From now on only the pharmacy can cancel.
+      expect(
+        (await ok(people.patient, 'GET', '/store/orders')).find(
+          (o: { id: string }) => o.id === order.id,
+        ).allowedActions,
+      ).toEqual([]);
+      expect((await act(people.patient, 'cancel', confirmed.version)).status).toBe(403);
+
+      const ready = (await act(people.pharmacist, 'ready', confirmed.version)).data;
+      const done = await act(people.pharmacist, 'complete', ready.version);
+      expect([done.status, done.data.status]).toEqual([200, 'completed']);
+      expect(await prisma.productOrderEvent.count({ where: { orderId: order.id } })).toBe(4);
+    });
+
+    it('lets the patient cancel an order that is still new, and no one else touch it', async () => {
+      const item = await addProduct('Sữa rửa mặt', 4);
+      const order = await ok(
+        people.patient,
+        'POST',
+        '/store/orders',
+        basket([{ productId: item.id, quantity: 1 }]),
+      );
+      // Another patient, with a profile of their own, neither sees nor changes it.
+      await prisma.patient.create({
+        data: {
+          organizationId: org,
+          userId: people.otherPatient.id,
+          code: `P-${randomUUID().slice(0, 8)}`,
+          name: 'Người Khác',
+          dob: new Date('2000-01-01'),
+          phone: '0907654321',
+        },
+      });
+      expect(
+        (await ok(people.otherPatient, 'GET', '/store/orders')).some(
+          (o: { id: string }) => o.id === order.id,
+        ),
+      ).toBe(false);
+      const meddle = await call(
+        people.otherPatient,
+        'POST',
+        `/product-orders/${order.id}/actions`,
+        {
+          action: 'cancel',
+          version: order.version,
+        },
+      );
+      expect(meddle.status).toBe(404);
+
+      const cancelled = await ok(people.patient, 'POST', `/product-orders/${order.id}/actions`, {
+        action: 'cancel',
+        version: order.version,
+      });
+      expect(cancelled).toMatchObject({ status: 'cancelled', allowedActions: [] });
+      expect(await stockOf(item.id)).toBe(4);
+    });
+
+    it('lists the visit orders of the patient too, newest first, and nothing from the counter', async () => {
+      const item = await addProduct('Kem theo phiếu', 9);
+      const visit = await examine({ suggestedProducts: [{ productId: item.id, quantity: 1 }] });
+      await visit.sign();
+      const fromVisit = await ok(
+        people.patient,
+        'POST',
+        `/visits/${visit.id}/product-orders`,
+        basket([{ productId: item.id, quantity: 1 }]),
+      );
+      const fromStore = await ok(
+        people.patient,
+        'POST',
+        '/store/orders',
+        basket([{ productId: item.id, quantity: 1 }]),
+      );
+      const mine = await ok(people.patient, 'GET', '/store/orders');
+      const ids = mine.map((o: { id: string }) => o.id);
+      expect(ids.indexOf(fromStore.id)).toBeLessThan(ids.indexOf(fromVisit.id));
+      expect(mine.find((o: { id: string }) => o.id === fromVisit.id).appointmentId).toBe(visit.id);
+      expect(mine.every((o: { channel: string }) => o.channel === 'online')).toBe(true);
+      expect(mine.length).toBeLessThanOrEqual(100);
+    });
+
+    it('refuses a bad basket with a message the patient can act on', async () => {
+      const ready = await addProduct('Có hàng', 5);
+      const empty = await addProduct('Hết hàng rồi', 0);
+      const retired = await addProduct('Ngừng bán rồi', 5);
+      await ok(people.pharmacist, 'PATCH', `/products/${retired.id}`, {
+        ...product('Ngừng bán rồi', 5),
+        active: false,
+        version: retired.version,
+      });
+      const foreign = await ok(people.outsider, 'POST', '/products', product('Của nơi khác', 5));
+      const line = (productId: string, quantity = 1) => ({ productId, quantity });
+      const refuse = async (body: unknown) => place(people.patient, body);
+      const orders = () => prisma.productOrder.count({ where: { patientId, appointmentId: null } });
+      const before = await orders();
+
+      expect((await refuse(basket([line(ready.id)], { fulfillment: 'delivery' }))).status).toBe(
+        400,
+      );
+      expect((await refuse(basket([]))).status).toBe(400);
+      expect((await refuse(basket([line(ready.id, 100)]))).status).toBe(400);
+      expect((await refuse(basket([line(ready.id, 0)]))).status).toBe(400);
+      expect((await refuse(basket([line(ready.id), line(ready.id)]))).status).toBe(400);
+      expect(
+        (await refuse(basket(Array.from({ length: 31 }, () => line(randomUUID()))))).status,
+      ).toBe(400);
+      expect((await refuse(basket([line(ready.id)], { phone: 'abc' }))).status).toBe(400);
+      expect((await refuse(basket([line(ready.id)], { fulfillment: 'drone' }))).status).toBe(400);
+      // Someone else's clinic looks like a product that does not exist.
+      expect((await refuse(basket([line(foreign.id)]))).status).toBe(400);
+
+      const soldOut = await refuse(basket([line(ready.id), line(empty.id)]));
+      expect([soldOut.status, soldOut.code]).toEqual([409, 'PRODUCT_OUT_OF_STOCK']);
+      expect(soldOut.message).toContain('Hết hàng rồi');
+      const gone = await refuse(basket([line(retired.id)]));
+      expect([gone.status, gone.message]).toEqual([409, expect.stringContaining('Ngừng bán rồi')]);
+
+      // None of the refusals left an order behind.
+      expect(await orders()).toBe(before);
+      expect((await place(people.pharmacist, basket([line(ready.id)]))).status).toBe(403);
+    });
+
+    it('creates one order when the same request is sent twice', async () => {
+      const item = await addProduct('Gửi hai lần', 5);
+      const key = randomUUID();
+      const before = await prisma.productOrder.count({ where: { patientId, appointmentId: null } });
+      const first = await place(people.patient, basket([{ productId: item.id, quantity: 1 }]), key);
+      const second = await place(
+        people.patient,
+        basket([{ productId: item.id, quantity: 1 }]),
+        key,
+      );
+      expect([first.status, second.status]).toEqual([201, 201]);
+      expect(second.data.id).toBe(first.data.id);
+      expect(await prisma.productOrder.count({ where: { patientId, appointmentId: null } })).toBe(
+        before + 1,
+      );
+    });
+  });
+
   it('keeps the pharmacist out of everything clinical', async () => {
     const visit = await examine();
     const refused = [

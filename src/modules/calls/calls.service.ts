@@ -246,6 +246,7 @@ export class CallsService {
       }
     }
 
+    let arrived = false;
     // The row lock makes "count, then take a seat" one step for people joining at once.
     const seat = await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, call.id);
@@ -261,6 +262,8 @@ export class CallsService {
       if (principal.userId !== fresh.startedBy && !fresh.answeredAt) {
         await tx.chatCall.update({ where: { id: call.id }, data: { answeredAt: now } });
       }
+      // Told to the group only when someone actually comes in, not on a token renewal.
+      arrived = !mine?.joinedAt || !!mine.leftAt;
       return tx.chatCallParticipant.upsert({
         where: { callId_userId: { callId: call.id, userId: principal.userId } },
         create: { callId: call.id, userId: principal.userId, joinedAt: now },
@@ -269,6 +272,10 @@ export class CallsService {
     });
     if (seat === 'ended') throw ended();
     if (seat === 'full') throw full();
+    // The person who started it was already announced by "started".
+    if (arrived && call.groupId && principal.userId !== call.startedBy) {
+      await this.groups.callNote(call.groupId, principal.userId, 'đã tham gia cuộc gọi');
+    }
 
     await this.provider.ensureRoom(call.providerRoomName);
     const token = await this.provider.issueToken(
@@ -298,12 +305,18 @@ export class CallsService {
     if (call.conversationId) {
       await this.finish(call, 'hung_up', principal.userId);
     } else {
-      await this.prisma.chatCallParticipant.updateMany({
+      // Someone invited who never came in leaves without an entry.
+      const joined = !!(await this.prisma.chatCallParticipant.findFirst({
+        where: { callId: call.id, userId: principal.userId, joinedAt: { not: null }, leftAt: null },
+      }));
+      const { count } = await this.prisma.chatCallParticipant.updateMany({
         where: { callId: call.id, userId: principal.userId, leftAt: null },
         data: { leftAt: new Date() },
       });
       if (!(await this.prisma.chatCallParticipant.count({ where: { callId, leftAt: null } }))) {
         await this.finish(call, 'empty', principal.userId);
+      } else if (count && call.groupId && joined) {
+        await this.groups.callNote(call.groupId, principal.userId, 'đã rời cuộc gọi');
       }
     }
     return { ok: true };
@@ -407,6 +420,9 @@ export class CallsService {
         where: { id: { in: gone.map((p) => p.id) } },
         data: { leftAt: new Date() },
       });
+      if (call.groupId) {
+        for (const seat of gone) await this.groups.callNote(call.groupId, seat.userId, 'đã rời cuộc gọi');
+      }
     }
   }
 
@@ -436,6 +452,7 @@ export class CallsService {
         },
       });
       await this.record(principal.userId, 'call.start', call);
+      if (call.groupId) await this.groups.callNote(call.groupId, principal.userId, 'đã bắt đầu cuộc gọi nhóm');
       return { callId: call.id };
     } catch (error) {
       // Someone else started it between the look and the write.
@@ -555,8 +572,31 @@ export class CallsService {
       where: { id: call.id, endedAt: null },
       data: { endedAt: new Date(), endReason: reason },
     });
-    if (count) await this.record(actorId, 'call.end', call, reason);
+    if (count) {
+      await this.record(actorId, 'call.end', call, reason);
+      await this.noteEnd(call, reason, actorId);
+    }
     await this.close(call);
+  }
+
+  /** What the group reads when its call is over: who ended it and how long it lasted. */
+  private async noteEnd(call: ChatCall, reason: string, actorId: string | null): Promise<void> {
+    if (!call.groupId) return;
+    const others = await this.prisma.chatCallParticipant.count({
+      where: { callId: call.id, userId: { not: call.startedBy }, joinedAt: { not: null } },
+    });
+    if (!others) {
+      await this.groups.callNote(call.groupId, call.startedBy, 'đã gọi nhóm nhưng chưa có ai tham gia');
+      return;
+    }
+    const length = durationText(Date.now() - call.startedAt.getTime());
+    if (actorId && reason === 'empty') {
+      await this.groups.callNote(call.groupId, actorId, `đã rời cuộc gọi · cuộc gọi kết thúc sau ${length}`);
+    } else if (actorId && actorId === call.startedBy) {
+      await this.groups.callNote(call.groupId, actorId, `đã kết thúc cuộc gọi nhóm · ${length}`);
+    } else {
+      await this.groups.callNote(call.groupId, call.startedBy, `đã bắt đầu cuộc gọi nhóm, cuộc gọi đã kết thúc sau ${length}`);
+    }
   }
 
   private async close(call: Pick<ChatCall, 'id' | 'providerRoomName'>): Promise<void> {
@@ -589,4 +629,15 @@ export class CallsService {
       sourceModule: 'calls',
     });
   }
+}
+
+/** "45 giây", "5 phút 12 giây", "1 giờ 3 phút". */
+export function durationText(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  if (hours) return minutes ? `${hours} giờ ${minutes} phút` : `${hours} giờ`;
+  if (minutes) return seconds ? `${minutes} phút ${seconds} giây` : `${minutes} phút`;
+  return `${seconds} giây`;
 }

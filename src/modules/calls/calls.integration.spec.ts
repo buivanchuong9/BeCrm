@@ -424,6 +424,39 @@ describeLive('chat calls', () => {
     expect((await stored(id)).endReason).toBe('empty');
   });
 
+  it('tells the group who started, joined, left and ended its call, like a chat app', async () => {
+    const { groupId, members } = await group(3);
+    const notes = async () =>
+      (await prisma.staffGroupMessage.findMany({ where: { groupId, system: true }, orderBy: { seq: 'asc' } })).map(
+        (m) => [m.senderId, m.body] as const,
+      );
+    const id = await callGroup(members[0], groupId);
+    await token(members[0], id);
+    await token(members[1], id);
+    // A renewed token is not a second arrival.
+    await token(members[1], id);
+    await call(members[2], 'POST', `${id}/decline`);
+    await call(members[1], 'POST', `${id}/leave`);
+    await call(members[0], 'POST', `${id}/end`);
+
+    const lines = await notes();
+    expect(lines.map(([who, text]) => [who, text.replace(/\d+ (giây|phút)( \d+ giây)?/, '<time>')])).toEqual([
+      [members[0].id, 'đã bắt đầu cuộc gọi nhóm'],
+      [members[1].id, 'đã tham gia cuộc gọi'],
+      [members[1].id, 'đã rời cuộc gọi'],
+      [members[0].id, 'đã kết thúc cuộc gọi nhóm · <time>'],
+    ]);
+  });
+
+  it('records a group call nobody answered as a missed call, not as a long call', async () => {
+    const { groupId, members } = await group(2);
+    const id = await callGroup(members[0], groupId);
+    await token(members[0], id);
+    await call(members[0], 'POST', `${id}/end`);
+    const lines = await prisma.staffGroupMessage.findMany({ where: { groupId, system: true }, orderBy: { seq: 'asc' } });
+    expect(lines.map((m) => m.body)).toEqual(['đã bắt đầu cuộc gọi nhóm', 'đã gọi nhóm nhưng chưa có ai tham gia']);
+  });
+
   it('closes running calls and offers none when the feature is off', async () => {
     await consent(true);
     const id = await callPatient();

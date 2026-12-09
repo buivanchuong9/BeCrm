@@ -3585,7 +3585,8 @@ model ProductOrder {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code           String   @unique
   organizationId String   @map("organization_id") @db.Uuid
-  appointmentId  String   @map("appointment_id") @db.Uuid
+  /// Null for an order placed from the store, with no visit behind it.
+  appointmentId  String?  @map("appointment_id") @db.Uuid
   patientId      String   @map("patient_id") @db.Uuid
   channel        String
   status         String
@@ -3599,13 +3600,14 @@ model ProductOrder {
   createdBy      String   @map("created_by") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  appointment Appointment         @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  appointment Appointment?        @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   patient     Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
   items       ProductOrderItem[]
   events      ProductOrderEvent[]
 
   @@index([organizationId, status, createdAt])
   @@index([appointmentId])
+  @@index([patientId, createdAt])
   @@map("product_orders")
 }
 

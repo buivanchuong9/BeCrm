@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -128,6 +128,25 @@ export class CreateOrderRequest {
   @IsString()
   @MaxLength(300)
   note?: string;
+}
+
+/** The store's own bounds: a shopping basket, not a clinic's stock-taking. */
+export const STORE_MAX_LINES = 30;
+export const STORE_MAX_QUANTITY = 99;
+
+export class StoreOrderLineDto {
+  @ApiProperty() @IsUUID() productId!: string;
+  @ApiProperty() @IsInt() @Min(1) @Max(STORE_MAX_QUANTITY) quantity!: number;
+}
+
+export class StoreOrderRequest extends OmitType(CreateOrderRequest, ['items'] as const) {
+  @ApiProperty({ type: [StoreOrderLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(STORE_MAX_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => StoreOrderLineDto)
+  items!: StoreOrderLineDto[];
 }
 
 export class OrderActionRequest {

@@ -126,12 +126,19 @@ export class StaffChatService {
             deletedAt: null,
             system: false,
           };
-          const [unreadCount, mentions] = await Promise.all([
+          const [unreadCount, mentions, newest] = await Promise.all([
             this.prisma.staffGroupMessage.count({ where: unread }),
             this.prisma.staffGroupMessage.count({
               where: { ...unread, mentionIds: { has: principal.userId } },
             }),
+            // What a notification shows: the newest message nobody has read yet, and who sent it.
+            this.prisma.staffGroupMessage.findFirst({
+              where: unread,
+              orderBy: { seq: 'desc' },
+              select: { seq: true, senderId: true, body: true, fileName: true },
+            }),
           ]);
+          const sender = newest ? (await this.names([newest.senderId])).get(newest.senderId) : undefined;
           const peer = m.group.directKey ? await this.peer(principal, m.groupId) : null;
           return {
             id: m.groupId,
@@ -140,6 +147,13 @@ export class StaffChatService {
             direct: m.group.directKey !== null,
             unreadCount,
             mentioned: mentions > 0,
+            latest: newest
+              ? {
+                  seq: newest.seq,
+                  senderName: sender ?? 'Thành viên',
+                  preview: newest.body.trim().slice(0, 120) || (newest.fileName ? 'Đã gửi một tệp' : ''),
+                }
+              : null,
           };
         }),
     );
@@ -465,6 +479,30 @@ export class StaffChatService {
     const row = await this.membership(principal, groupId);
     if (row.role === 'member') throw denied();
     return row;
+  }
+
+  /**
+   * Tells the group, in the conversation, something that happened in its call (started,
+   * joined, left, ended). Written by the server about `actorId`; nobody edits it. A failure
+   * here never affects the call.
+   */
+  async callNote(groupId: string, actorId: string, body: string): Promise<void> {
+    try {
+      await this.locked(groupId, async (tx) => {
+        const group = await tx.staffGroup.findUnique({ where: { id: groupId } });
+        if (!group || group.deletedAt) return;
+        const { lastSeq } = await tx.staffGroup.update({
+          where: { id: groupId },
+          data: { lastSeq: { increment: 1 } },
+        });
+        await tx.staffGroupMessage.create({
+          data: { groupId, seq: lastSeq, senderId: actorId, body, clientMessageId: randomUUID(), system: true },
+        });
+      });
+      await this.realtime.publish(channel(groupId), { type: 'changed', only: 'messages' });
+    } catch {
+      // The call matters more than its entry in the conversation.
+    }
   }
 
   /** Serialises membership changes of one group through its row lock. */

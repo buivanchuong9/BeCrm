@@ -85,11 +85,38 @@ export class ProductOrdersService {
     if (dto.items.some((item) => !suggested.has(item.productId))) {
       throw invalidItems('Chỉ đặt được sản phẩm được gợi ý trên phiếu khám.');
     }
+    const id = await this.place(
+      principal,
+      {
+        organizationId: appointment.organizationId,
+        patientId: appointment.patientId,
+        appointmentId,
+        clinicLocationId: appointment.clinicLocationId,
+      },
+      dto,
+    );
+    return { data: orderView(await this.read(id), 'owner') };
+  }
+
+  /**
+   * Puts an online order in the queue, for a visit's suggestions or from the store. Prices
+   * come from the server now; stock is only checked here and taken when the pharmacy confirms.
+   */
+  async place(
+    principal: AuthenticatedPrincipal,
+    ctx: {
+      organizationId: string;
+      patientId: string;
+      appointmentId: string | null;
+      clinicLocationId?: string;
+    },
+    dto: Pick<CreateOrderRequest, 'items' | 'fulfillment' | 'phone' | 'address' | 'note'>,
+  ): Promise<string> {
     const delivery = dto.fulfillment === 'delivery';
     if (delivery && !dto.address) throw invalid('address', 'Cần nhập địa chỉ giao hàng.');
 
-    const id = await this.prisma.$transaction(async (tx) => {
-      const priced = await priceLines(tx, appointment.organizationId, dto.items);
+    return this.prisma.$transaction(async (tx) => {
+      const priced = await priceLines(tx, ctx.organizationId, dto.items);
       const empty = priced.lines.find((line) => line.stock <= 0);
       if (empty) {
         throw new ConflictAppError(
@@ -100,9 +127,9 @@ export class ProductOrdersService {
       const order = await createOrder(
         tx,
         {
-          organizationId: appointment.organizationId,
-          appointmentId,
-          patientId: appointment.patientId,
+          organizationId: ctx.organizationId,
+          appointmentId: ctx.appointmentId,
+          patientId: ctx.patientId,
           channel: 'online',
           status: 'new',
           fulfillment: dto.fulfillment,
@@ -115,8 +142,8 @@ export class ProductOrdersService {
       );
       await notifyPharmacists(
         tx,
-        appointment.organizationId,
-        appointment.patientId,
+        ctx.organizationId,
+        ctx.patientId,
         'pharmacy.order_new',
         `Có đơn đặt mới ${order.code}.`,
       );
@@ -126,16 +153,15 @@ export class ProductOrdersService {
           action: 'product_order.create',
           resourceType: 'product_order',
           resourceId: order.id,
-          patientId: appointment.patientId,
-          organizationId: appointment.organizationId,
-          clinicLocationId: appointment.clinicLocationId,
+          patientId: ctx.patientId,
+          organizationId: ctx.organizationId,
+          clinicLocationId: ctx.clinicLocationId,
           result: 'success',
         },
         tx,
       );
       return order.id;
     });
-    return { data: orderView(await this.read(id), 'owner') };
   }
 
   private read(id: string): Promise<OrderRow> {
@@ -188,7 +214,8 @@ export class ProductOrdersService {
       if (dto.action === 'cancel' && HOLDS_STOCK.includes(from)) {
         await returnStock(tx, order.items);
       }
-      if (dto.action === 'complete') {
+      // An order from the store has no visit whose pharmacy status could change.
+      if (dto.action === 'complete' && order.appointmentId) {
         await tx.visitPharmacy.updateMany({
           where: { appointmentId: order.appointmentId, status: { not: 'sold' } },
           data: setPharmacyStatus('sold'),
