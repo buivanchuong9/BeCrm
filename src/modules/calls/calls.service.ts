@@ -52,6 +52,9 @@ const ended = () => new ConflictAppError('MEETING_ENDED', ERROR_CATALOG.MEETING_
 const full = () => new ConflictAppError('MEETING_FULL', ERROR_CATALOG.MEETING_FULL.message);
 const consentNeeded = () =>
   new ConflictAppError('MEETING_CONSENT_REQUIRED', ERROR_CATALOG.MEETING_CONSENT_REQUIRED.message);
+const VISIT_CALL_RUNNING =
+  'Người bệnh đang trong cuộc gọi khám trực tuyến. Hãy vào cuộc gọi đó thay vì gọi riêng.';
+
 const switchedOff = () =>
   new ConflictAppError('MEETING_NOT_CONFIGURED', ERROR_CATALOG.MEETING_NOT_CONFIGURED.message);
 
@@ -72,6 +75,20 @@ export class CallsService {
     @Inject(VIDEO_PROVIDER) private readonly provider: VideoProvider,
   ) {}
 
+  /**
+   * The appointment call this patient is in right now, if any. The two kinds of call have
+   * different purposes: an appointment call is the clinical visit (consent version, care
+   * relationships, up to five seats, bound to one appointment); a chat call is an ad-hoc
+   * ring from a conversation. They must not compete for the same patient, so while the
+   * visit call runs, the chat cannot ring the patient into a second room.
+   */
+  private runningVisitCall(patientId: string) {
+    return this.prisma.meeting.findFirst({
+      where: { status: 'in_progress', appointment: { patientId } },
+      select: { id: true, appointmentId: true },
+    });
+  }
+
   /** Whether the camera button of a patient conversation is shown, and why not usable. */
   async conversationState(principal: AuthenticatedPrincipal, conversationId: string) {
     const conversation = await this.access.loadVisible(principal, conversationId);
@@ -83,11 +100,15 @@ export class CallsService {
         reason = 'Chỉ người đang phụ trách hội thoại mới gọi được.';
       }
     }
+    const visit = running ? null : await this.runningVisitCall(conversation.patientId);
+    if (visit && !reason) reason = VISIT_CALL_RUNNING;
     return {
       enabled: this.provider.enabled,
       canStart: this.provider.enabled && principal.portal === 'admin' && !reason,
       reason,
       callId: running?.id ?? null,
+      // Where to go instead: the appointment call that is already open for this patient.
+      visitAppointmentId: visit?.appointmentId ?? null,
     };
   }
 
@@ -112,6 +133,9 @@ export class CallsService {
         'AUTH_FORBIDDEN',
         'Chỉ người đang phụ trách một hội thoại đang mở mới gọi được.',
       );
+    }
+    if (await this.runningVisitCall(conversation.patientId)) {
+      throw new ConflictAppError('MEETING_NOT_AVAILABLE', VISIT_CALL_RUNNING);
     }
     const patient = await this.prisma.patient.findUniqueOrThrow({
       where: { id: conversation.patientId },

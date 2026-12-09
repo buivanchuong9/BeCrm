@@ -35,7 +35,7 @@ Everyone else gets 404 (also for a meeting id or room name they happen to know).
 3. Each seated person asks for their own token. The identity in it is the seat id chosen by the server; nothing the client sends affects it. One seat is one identity, so a second tab replaces the first instead of adding a participant.
 4. The LiveKit room is created with `maxParticipants: 5` as a second line of defence.
 
-A token lives 5 minutes, names one room and one identity, and allows camera and microphone only. No recording, screen sharing or data channel. Room names and identities are random identifiers without personal data.
+A token lives 5 minutes, names one room and one identity, and allows camera and microphone only, and only after the server admits the connection (see below). No recording, screen sharing or data channel. Room names and identities are random identifiers without personal data.
 
 ## Consent
 
@@ -63,17 +63,36 @@ The server checks every 30 seconds:
 
 So these take effect **within about 30 seconds**. New tokens are refused immediately, and a failure in one call does not stop the others from being processed.
 
-### Removing a participant replaces the room
+### Media rights are granted by the server, per connection
 
-LiveKit (checked on server v1.13.11) lets a removed participant reconnect with the token they already hold, and ignores token revocation timestamps. Only deleting the room shuts such a token out. So when a person who already received a token is removed:
+A credential never opens media by itself. Meeting tokens carry `canPublish: false` and `canSubscribe: false` (and still no data channel or admin rights). Rights are given and taken back only by the server, with LiveKit `updateParticipant` (`VideoProvider.setMediaAccess`):
 
-1. the call gets a new room name;
-2. the old room is deleted, which disconnects everyone (retried every 30 seconds if LiveKit does not answer);
-3. the browsers of those who still hold a seat fetch a new token and reconnect on their own, keeping the microphone and camera as the person had set them.
+1. The browser connects with the restricted token. It may see who is in the room and that tracks exist, but it is not subscribed to any and cannot publish.
+2. It calls `POST meetings/{my,staff}/:meetingId/admit`. The server repeats every check (account, role, consent, call open, seat not removed), confirms the identity is in the room, grants publish and subscribe, then **looks at the seat again** and withdraws and kicks if a removal committed meanwhile.
+3. The `participant_joined` webhook does the same check and grant, so a reconnection that starts over (new session, rights reset to the token's) is admitted even if the browser's call is late. Both paths are idempotent.
+4. The browser publishes nothing before it is admitted, and asks again after every reconnect (`callSession`).
 
-Expect an interruption of a few seconds for everyone. If LiveKit is unreachable when the host removes someone, the removed person stays connected to the old room, together with anyone not yet moved, until the deletion succeeds.
+Removal (`revoke`) marks the seat removed, **withdraws media rights, then** disconnects the identity. The room name never changes and nobody else is touched. A removed person replaying a token they still hold:
 
-This security model depends on `room.auto_create: false`: a token for a deleted room must not be able to create it again. For 15 minutes after a call ends the server also keeps deleting its room, as a backup only. Behaviour with `auto_create: true` has not been tested and must not be used.
+- connects restricted: no subscription, no publishing (measured, see below);
+- is disconnected again when the join webhook arrives (`meeting.join_refused`, reason `SEAT_REMOVED`) and by the 30-second sweep, which also retries a disconnect that failed;
+- cannot be admitted: `admit` and the webhook both refuse a removed seat.
+
+What a replaying removed guest can still observe, because LiveKit sends it to every connected client: the random seat identities in the room and the existence, source and mute state of their tracks (track publications). No audio or video, and no names. This is the remaining limitation of this design. Chat calls (`modules/calls`) still use ungated tokens; they end for everyone when anyone loses access.
+
+Measured against LiveKit v1.13.11 with a held token of a removed seat: with the webhook active the connection was cancelled within about 50 ms with zero subscriptions; with the backend stopped (no kick possible) the connection stayed open for 17 s with `canSubscribe=false`, `canPublish=false`, 0 subscribed tracks and a refused publish.
+
+Calls started before this change may still carry `retired_room_names`; they are cleaned up by the existing sweep, and the column is no longer written.
+
+### Screen sharing
+
+An admitted seat may publish its **screen picture** in addition to camera and microphone. The allowed sources are `camera`, `microphone` and `screen_share`, in the credential and in the rights the server grants alike; the audio of a shared screen (`screen_share_audio`) is never allowed, and the browser asks for the picture only. Because tokens start with `canPublish: false`, a connection that has not been admitted, or that was removed, cannot publish a screen either (verified: a removed seat replaying its token could not publish one, and subscribed to nothing). There is no separate server step: sharing is a client choice inside rights the server already granted, and revocation withdraws it with everything else.
+
+The browser uses `LocalParticipant.setScreenShareEnabled` at 1080p / 15 fps with the `detail` content hint. A closed picker or a refusal is reported as "not shared", never as success; a browser without `getDisplayMedia` gets a disabled button with an explanation; ending the share from the browser's own bar unpublishes it and returns everyone to the grid.
+
+### Layout
+
+`features/meeting/layout.ts` plans the picture from the measured size of the stage: equal 16:9 tiles, 1 person large, 2 side by side (stacked on a tall screen), 3 and 4 as a 2x2 block with a centred short row, 5 as 3 over 2. While someone shares, the screen is the main picture and people form a strip beside it (wide stage) or below it (narrow or tall stage). Tiles are keyed by seat identity and ordered by join order, so nobody moves when a camera or microphone changes. "Speaking" is LiveKit's own active-speaker detection from the server, not a client estimate. A remote person's reconnecting state is not exposed by LiveKit to other clients, so only the local tile shows it.
 
 ### Disabling the feature
 
@@ -110,6 +129,7 @@ Migration `20261223090000_chat_calls` adds the two tables only; older code ignor
 | GET | `meetings/staff/appointments/:appointmentId` | admin | host, invited |
 | POST | `meetings/staff/appointments/:appointmentId` (start; repeating returns the open call) | admin | host |
 | POST | `meetings/my/:meetingId/access-tokens`, `meetings/staff/:meetingId/access-tokens` | user, admin | seated |
+| POST | `meetings/my/:meetingId/admit`, `meetings/staff/:meetingId/admit` | user, admin | seated; grants media to the caller's connection |
 | POST | `meetings/my/:meetingId/leave`, `meetings/staff/:meetingId/leave` | user, admin | seated |
 | POST | `meetings/staff/:meetingId/end` | admin | host |
 | GET | `meetings/staff/:meetingId/candidates` | admin | host |

@@ -36,7 +36,7 @@ describe('LiveKitVideoProvider', () => {
       room: 'mtg-room',
       roomJoin: true,
       canPublish: true,
-      canPublishSources: ['camera', 'microphone'],
+      canPublishSources: ['camera', 'microphone', 'screen_share'],
       canSubscribe: true,
       canPublishData: false,
       canUpdateOwnMetadata: false,
@@ -50,6 +50,15 @@ describe('LiveKitVideoProvider', () => {
       agent: false,
     });
     expect(jwt).not.toContain(SECRET);
+  });
+
+  it('issues a gated token that can neither publish (screen included) nor subscribe', async () => {
+    const payload = claims(await provider.issueToken('mtg-room', 'p', 300, { gated: true }));
+    expect(payload.video.canPublish).toBe(false);
+    expect(payload.video.canSubscribe).toBe(false);
+    expect(payload.video.canPublishData).toBe(false);
+    // The shared screen's own audio is never an allowed source.
+    expect(payload.video.canPublishSources).not.toContain('screen_share_audio');
   });
 
   it('is rejected once expired or when signed with another secret', async () => {

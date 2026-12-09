@@ -67,6 +67,20 @@ export class PatientMeetingController {
     return this.meetings.issueAccess(principal, 'user', meetingId, contextOf(req));
   }
 
+  @Post(':meetingId/admit')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(ACTION_LIMIT)
+  @ApiOperation({
+    summary: 'Cho kết nối hiện tại quyền gửi và nhận hình, tiếng sau khi kiểm tra lại chỗ ngồi',
+  })
+  admit(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+    @Req() req: Request,
+  ) {
+    return this.meetings.admit(principal, 'user', meetingId, contextOf(req));
+  }
+
   @Post(':meetingId/leave')
   @HttpCode(HttpStatus.OK)
   @Throttle(ACTION_LIMIT)
@@ -170,6 +184,20 @@ export class StaffMeetingController {
     @Req() req: Request,
   ) {
     return this.meetings.issueAccess(principal, 'admin', meetingId, contextOf(req));
+  }
+
+  @Post(':meetingId/admit')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(ACTION_LIMIT)
+  @ApiOperation({
+    summary: 'Cho kết nối hiện tại quyền gửi và nhận hình, tiếng sau khi kiểm tra lại chỗ ngồi',
+  })
+  admit(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+    @Req() req: Request,
+  ) {
+    return this.meetings.admit(principal, 'admin', meetingId, contextOf(req));
   }
 
   @Post(':meetingId/leave')

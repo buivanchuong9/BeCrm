@@ -70,6 +70,24 @@ export class MeetingWebhookService {
 
     const joined = event.type === JOINED;
     const replaced = meeting.providerRoomName !== roomName;
+    // A removed seat got in with a credential it still held: disconnect it again, record
+    // nothing as presence, and leave everyone else in the room alone.
+    if (joined && participant.removedAt && !replaced) {
+      await this.meetings.kick(roomName, participant.id);
+      await this.audit.write({
+        actorId: participant.userId,
+        resourceType: 'meeting',
+        resourceId: meeting.id,
+        organizationId: meeting.organizationId,
+        clinicLocationId: meeting.clinicLocationId,
+        sourceModule: 'meetings',
+        action: 'meeting.join_refused',
+        result: 'denied',
+        reason: 'SEAT_REMOVED',
+        afterRedacted: { appointmentId: meeting.appointmentId },
+      });
+      return;
+    }
     // Leaving a replaced room says nothing about presence in the current one.
     if (replaced && !joined) return;
     const appointment = await this.prisma.appointment.findUnique({
@@ -132,5 +150,12 @@ export class MeetingWebhookService {
       action: joined ? 'meeting.participant_joined' : 'meeting.participant_left',
       result: 'success',
     });
+    // A connection starts without media rights (gated credential). A reconnection starts
+    // over too, so the seat is checked and admitted here as well as when the browser asks.
+    if (joined && meeting.status === 'in_progress') {
+      await this.meetings.admitSeat(roomName, meeting.id, participant.id).catch(() => {
+        this.logger.warn('A joined participant could not be admitted yet; the browser will ask');
+      });
+    }
   }
 }

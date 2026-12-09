@@ -237,10 +237,13 @@ export class MeetingService {
       // LiveKit drops empty rooms; recreating keeps the size limit on a rejoin.
       await this.provider.ensureRoom(meeting.providerRoomName);
       const issuedAt = Date.now();
+      // Gated: the credential alone opens nothing. `admit` (or the join webhook) grants
+      // media after checking the seat, and `revoke` takes it back.
       const token = await this.provider.issueToken(
         meeting.providerRoomName,
         own.id,
         ACCESS_TOKEN_TTL_SECONDS,
+        { gated: true },
       );
 
       // The call may have ended, or the right to join it, while the provider was busy.
@@ -272,6 +275,59 @@ export class MeetingService {
     return refuse(
       new ConflictAppError('MEETING_NOT_AVAILABLE', 'Phòng gọi vừa được đổi. Vui lòng thử lại.'),
     );
+  }
+
+  /**
+   * Gives the caller's own connection the right to publish and subscribe, after checking
+   * everything again: the seat, the role, the consent and that the call is still open.
+   * Asked by the browser right after it connects or reconnects.
+   */
+  async admit(
+    principal: AuthenticatedPrincipal,
+    portal: PortalId,
+    meetingId: string,
+    context: MeetingRequestContext,
+  ) {
+    const { meeting, appointment, role } = await this.load(principal, portal, meetingId, context);
+    this.assertEnabled();
+    const blocked = await this.joinBlock(meeting, appointment, role);
+    if (blocked) throw blocked;
+    const seat = await this.prisma.meetingParticipant.findFirst({
+      where: { meetingId, userId: principal.userId, removedAt: null },
+    });
+    if (!seat) throw new NotFoundAppError(MEETING_NOT_FOUND);
+    if (!(await this.provider.listIdentities(meeting.providerRoomName)).includes(seat.id)) {
+      throw new ConflictAppError(
+        'MEETING_NOT_AVAILABLE',
+        'Chưa kết nối tới phòng gọi. Vui lòng thử lại.',
+      );
+    }
+    if (!(await this.admitSeat(meeting.providerRoomName, meetingId, seat.id))) {
+      throw new NotFoundAppError(MEETING_NOT_FOUND);
+    }
+    return { admitted: true };
+  }
+
+  /**
+   * Grants media to a connected seat, then looks at the database once more: a removal that
+   * committed while the provider was being called must not leave this connection with
+   * rights. Returns whether the seat holds them.
+   */
+  async admitSeat(roomName: string, meetingId: string, seatId: string): Promise<boolean> {
+    if (!(await this.seatIsActive(meetingId, seatId))) return false;
+    await this.provider.setMediaAccess(roomName, seatId, true);
+    if (await this.seatIsActive(meetingId, seatId)) return true;
+    await this.provider.setMediaAccess(roomName, seatId, false).catch(() => undefined);
+    await this.kick(roomName, seatId);
+    return false;
+  }
+
+  private async seatIsActive(meetingId: string, seatId: string): Promise<boolean> {
+    const seat = await this.prisma.meetingParticipant.findFirst({
+      where: { id: seatId, meetingId, removedAt: null, meeting: { status: 'in_progress' } },
+      select: { id: true },
+    });
+    return !!seat;
   }
 
   /** The caller hung up. The call stays open until the doctor ends it. */
@@ -309,7 +365,7 @@ export class MeetingService {
     // Not batched: calls expire after two hours, and none of them may go unchecked.
     const running = await this.prisma.meeting.findMany({
       where: { status: 'in_progress' },
-      include: { participants: { where: { removedAt: null } } },
+      include: { participants: true },
     });
     const now = new Date();
     for (const meeting of running) {
@@ -329,13 +385,18 @@ export class MeetingService {
         }
         // A guest who no longer looks after the patient, or whom the patient's current
         // consent no longer covers, leaves; the call goes on.
-        const guests = meeting.participants.filter((s) => s.role === MeetingRole.clinician);
-        if (!guests.length) continue;
-        const covered = await this.hasGroupConsent(appointment!.patientId);
-        for (const seat of guests) {
-          if (covered && (await this.access.isEligibleGuest(seat.userId, appointment!))) continue;
-          await this.revoke(meeting, seat.id, null, 'access_revoked', {}, appointment!.patientId);
+        const removedIds = meeting.participants.filter((s) => s.removedAt).map((s) => s.id);
+        const guests = meeting.participants.filter(
+          (s) => s.role === MeetingRole.clinician && !s.removedAt,
+        );
+        if (guests.length) {
+          const covered = await this.hasGroupConsent(appointment!.patientId);
+          for (const seat of guests) {
+            if (covered && (await this.access.isEligibleGuest(seat.userId, appointment!))) continue;
+            await this.revoke(meeting, seat.id, null, 'access_revoked', {}, appointment!.patientId);
+          }
         }
+        await this.sweepRemoved(meeting, removedIds);
       } catch {
         this.logger.warn(`Meeting ${meeting.id} could not be reconciled; retrying`);
       }
@@ -357,9 +418,17 @@ export class MeetingService {
   }
 
   /**
-   * Takes a guest's seat away. LiveKit cannot withdraw a credential it has accepted
-   * (a removed participant may reconnect with it), so if one was handed out the call
-   * moves to a new room and the old one is deleted. Everyone else reconnects.
+   * Takes a guest's seat away without touching anyone else. The room keeps its name.
+   *
+   * LiveKit cannot withdraw a credential it has already handed out, so the removed person
+   * could connect again with the one they hold. That is closed in three layers:
+   * 1. the seat is marked removed in the same transaction, so no new credential is issued;
+   * 2. this call disconnects the person from the room right away;
+   * 3. a join of a removed seat is disconnected again when LiveKit reports it
+   *    (MeetingWebhookService), and `reconcile` sweeps whatever is left, which also retries
+   *    a disconnect that failed because LiveKit was unreachable.
+   * Replaying a held credential therefore buys a few moments inside the room at most, and
+   * only until that credential expires.
    */
   async revoke(
     meeting: Meeting,
@@ -369,30 +438,16 @@ export class MeetingService {
     context: MeetingRequestContext,
     patientId: string,
   ): Promise<void> {
-    const removed = await this.prisma.$transaction(async (tx) => {
+    const removedFrom = await this.prisma.$transaction(async (tx): Promise<string | null> => {
       await this.lock(tx, meeting.id);
       const fresh = await tx.meeting.findUniqueOrThrow({ where: { id: meeting.id } });
-      if (fresh.status !== 'in_progress') return false;
+      if (fresh.status !== 'in_progress') return null;
       const now = new Date();
       const { count } = await tx.meetingParticipant.updateMany({
         where: { id: seatId, meetingId: meeting.id, role: 'clinician', removedAt: null },
         data: { removedAt: now, state: 'left', lastLeftAt: now },
       });
-      if (!count) return false;
-      const seat = await tx.meetingParticipant.findUniqueOrThrow({ where: { id: seatId } });
-      if (seat.tokenIssuedAt) {
-        await tx.meeting.update({
-          where: { id: meeting.id },
-          data: {
-            providerRoomName: `mtg-${randomUUID()}`,
-            retiredRoomNames: { push: fresh.providerRoomName },
-          },
-        });
-        await tx.meetingParticipant.updateMany({
-          where: { meetingId: meeting.id, state: 'joined' },
-          data: { state: 'left', providerSessionId: null, lastLeftAt: now },
-        });
-      }
+      if (!count) return null;
       await this.audit.write(
         {
           actorId,
@@ -412,9 +467,31 @@ export class MeetingService {
         },
         tx,
       );
-      return true;
+      return fresh.providerRoomName;
     });
-    if (removed) await this.closeRetiredRooms(meeting.id);
+    if (removedFrom) {
+      // Rights first: if the disconnect fails or the person reconnects, they hold none.
+      await this.provider.setMediaAccess(removedFrom, seatId, false).catch(() => undefined);
+      await this.kick(removedFrom, seatId);
+    }
+  }
+
+  /** Disconnects one seat. A failure is left to the next sweep: the seat is already removed. */
+  async kick(roomName: string, seatId: string): Promise<void> {
+    try {
+      await this.provider.removeParticipant(roomName, seatId);
+    } catch {
+      this.logger.warn('A removed participant could not be disconnected yet; retrying');
+    }
+  }
+
+  /** Disconnects removed seats that are still, or again, in the room. */
+  private async sweepRemoved(meeting: Meeting, removedSeatIds: string[]): Promise<void> {
+    if (!removedSeatIds.length) return;
+    const present = await this.provider.listIdentities(meeting.providerRoomName);
+    for (const seatId of removedSeatIds) {
+      if (present.includes(seatId)) await this.kick(meeting.providerRoomName, seatId);
+    }
   }
 
   /** Deletes abandoned rooms; one that cannot be deleted stays listed and is retried. */

@@ -98,6 +98,9 @@ describeLive('video meetings', () => {
   let provider: {
     ensureRoom: (name: string) => Promise<void>;
     closeRoom: (name: string) => Promise<void>;
+    removeParticipant: (room: string, identity: string) => Promise<void>;
+    setMediaAccess: (room: string, identity: string, allowed: boolean) => Promise<void>;
+    listIdentities: (room: string) => Promise<string[]>;
     issueToken: (room: string, identity: string, ttl: number) => Promise<string>;
     config: { enabled: boolean };
   };
@@ -1086,40 +1089,128 @@ describeLive('video meetings', () => {
       expect((await list(guests[0])).data).toEqual([]);
     });
 
-    it('moves the call to a new room when a guest is removed, so their token opens nothing', async () => {
+    it('removes only the guest and keeps the room, so nobody else is interrupted', async () => {
       const { appointmentId, meetingId, guests } = await groupCall(2);
       const [gone, stays] = guests;
-      const before = {
-        gone: (await join(gone, meetingId)).data.token,
+      const tokens = {
+        host: (await join(people.doctor, meetingId)).data.token,
+        patient: (await join(people.patient, meetingId)).data.token,
         stays: (await join(stays, meetingId)).data.token,
       };
-      const oldRoom = (await stored(meetingId)).providerRoomName;
-
-      const res = await remove(people.doctor, meetingId, gone.seat);
+      await join(gone, meetingId);
+      const room = (await stored(meetingId)).providerRoomName;
+      const kicked: Array<[string, string]> = [];
+      const original = provider.removeParticipant;
+      provider.removeParticipant = async (r, identity) => void kicked.push([r, identity]);
+      let res;
+      try {
+        res = await remove(people.doctor, meetingId, gone.seat);
+      } finally {
+        provider.removeParticipant = original;
+      }
 
       expect(res.status).toBe(200);
       expect(res.data.map((p: { identity: string }) => p.identity)).not.toContain(gone.seat);
+      // Only that one identity is disconnected, from the room everyone is in.
+      expect(kicked).toEqual([[room, gone.seat]]);
       const meeting = await stored(meetingId);
       expect(meeting.status).toBe('in_progress');
-      expect(meeting.providerRoomName).not.toBe(oldRoom);
+      expect(meeting.providerRoomName).toBe(room);
       expect(meeting.retiredRoomNames).toEqual([]);
-      expect(await rooms.listRooms([oldRoom])).toHaveLength(0);
-      expect(await livekitAccepts(before.gone)).not.toBe(200);
-      expect(await livekitAccepts(before.stays)).not.toBe(200);
+      expect(await rooms.listRooms([room])).toHaveLength(1);
+      // Everyone else's credential still opens the same room.
+      for (const token of Object.values(tokens)) expect(await livekitAccepts(token)).toBe(200);
+      // The removed guest gets nothing new, and no longer sees the call.
       expect((await join(gone, meetingId)).status).toBe(404);
       expect((await status(gone, appointmentId)).status).toBe(404);
       for (const who of [people.doctor, people.patient, stays]) {
         const again = await join(who, meetingId);
         expect(again.status).toBe(200);
-        expect(await livekitAccepts(again.data.token)).toBe(200);
+        expect(
+          JSON.parse(Buffer.from(again.data.token.split('.')[1], 'base64url').toString()).video
+            .room,
+        ).toBe(room);
       }
       expect((await audits(meetingId)).map((r) => r.action)).toContain(
         'meeting.participant_removed',
       );
 
-      // Invited back: the same seat, in the new room.
+      // Invited back: the same seat, in the same room.
       expect((await invite(people.doctor, meetingId, gone.id)).data.identity).toBe(gone.seat);
       expect((await join(gone, meetingId)).status).toBe(200);
+      expect((await stored(meetingId)).providerRoomName).toBe(room);
+    });
+
+    it('disconnects a removed guest again when they get in with a credential they held', async () => {
+      const { meetingId, guests } = await groupCall(2);
+      const [gone] = guests;
+      await join(gone, meetingId);
+      await remove(people.doctor, meetingId, gone.seat);
+      const room = (await stored(meetingId)).providerRoomName;
+      const kicked: Array<[string, string]> = [];
+      const original = provider.removeParticipant;
+      provider.removeParticipant = async (r, identity) => void kicked.push([r, identity]);
+      try {
+        const event = {
+          id: `EV_${randomUUID()}`,
+          event: 'participant_joined',
+          createdAt: String(Math.floor(Date.now() / 1000)),
+          room: { name: room },
+          participant: { identity: gone.seat, sid: 'PA_replay' },
+        };
+        expect(await webhook(event)).toBe(200);
+        // The same delivery again is ignored; a new connection is a new event.
+        expect(await webhook(event)).toBe(200);
+        expect(
+          await webhook({
+            ...event,
+            id: `EV_${randomUUID()}`,
+            participant: { ...event.participant, sid: 'PA_replay2' },
+          }),
+        ).toBe(200);
+      } finally {
+        provider.removeParticipant = original;
+      }
+
+      expect(kicked).toEqual([
+        [room, gone.seat],
+        [room, gone.seat],
+      ]);
+      const seat = await prisma.meetingParticipant.findUniqueOrThrow({ where: { id: gone.seat } });
+      expect(seat.state).not.toBe('joined');
+      expect((await stored(meetingId)).providerRoomName).toBe(room);
+      const refused = (await audits(meetingId)).filter((r) => r.reason === 'SEAT_REMOVED');
+      expect(refused.length).toBeGreaterThan(0);
+    });
+
+    it('sweeps a removed guest that could not be disconnected at once', async () => {
+      const { meetingId, guests } = await groupCall(1);
+      await join(guests[0], meetingId);
+      const room = (await stored(meetingId)).providerRoomName;
+      const originals = {
+        remove: provider.removeParticipant,
+        list: provider.listIdentities,
+      };
+      provider.removeParticipant = async () => {
+        throw new Error('LiveKit is down');
+      };
+      try {
+        expect((await remove(people.doctor, meetingId, guests[0].seat)).status).toBe(200);
+        // The seat is gone even though the disconnect failed.
+        expect((await join(guests[0], meetingId)).status).toBe(404);
+        const kicked: string[] = [];
+        provider.listIdentities = async () => [guests[0].seat];
+        provider.removeParticipant = async (r, identity) => {
+          expect(r).toBe(room);
+          kicked.push(identity);
+        };
+        await reconcile();
+        expect(kicked).toEqual([guests[0].seat]);
+      } finally {
+        provider.removeParticipant = originals.remove;
+        provider.listIdentities = originals.list;
+      }
+      expect((await stored(meetingId)).providerRoomName).toBe(room);
     });
 
     it('keeps the room when the removed guest never got a token', async () => {
@@ -1130,6 +1221,163 @@ describeLive('video meetings', () => {
 
       expect((await stored(meetingId)).providerRoomName).toBe(room);
       expect(await seats(meetingId)).toBe(2);
+    });
+
+    describe('media rights are server-controlled', () => {
+      /** Records every grant and withdrawal, and every disconnect, in order. */
+      function spy(present: string[] = []) {
+        const calls: string[] = [];
+        const saved = {
+          set: provider.setMediaAccess,
+          remove: provider.removeParticipant,
+          list: provider.listIdentities,
+        };
+        provider.setMediaAccess = async (_r, id, allowed) =>
+          void calls.push(`${allowed ? 'grant' : 'withdraw'}:${id}`);
+        provider.removeParticipant = async (_r, id) => void calls.push(`kick:${id}`);
+        provider.listIdentities = async () => present;
+        return {
+          calls,
+          restore: () => {
+            provider.setMediaAccess = saved.set;
+            provider.removeParticipant = saved.remove;
+            provider.listIdentities = saved.list;
+          },
+        };
+      }
+      const claimsOf = (token: string) =>
+        JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).video;
+      const joinedEvent = (room: string, identity: string) => ({
+        id: `EV_${randomUUID()}`,
+        event: 'participant_joined',
+        createdAt: String(Math.floor(Date.now() / 1000)),
+        room: { name: room },
+        participant: { identity, sid: `PA_${randomUUID().slice(0, 8)}` },
+      });
+
+      it('issues credentials that can neither publish nor subscribe', async () => {
+        const { meetingId, guests } = await groupCall(1);
+        for (const who of [people.doctor, people.patient, guests[0]]) {
+          const video = claimsOf((await join(who, meetingId)).data.token);
+          expect(video.canSubscribe).toBe(false);
+          expect(video.canPublish).toBe(false);
+          expect(video.canPublishData).toBe(false);
+          expect(video.roomAdmin).toBeFalsy();
+        }
+      });
+
+      it('admits a connected seat, after checking it', async () => {
+        const { meetingId, guests } = await groupCall(1);
+        const seat = guests[0].seat;
+        const room = (await stored(meetingId)).providerRoomName;
+        const probe = spy([seat]);
+        try {
+          const res = await call(guests[0], 'POST', `/meetings/staff/${meetingId}/admit`);
+          expect(res.status).toBe(200);
+          expect(probe.calls).toEqual([`grant:${seat}`]);
+          // Someone else's seat, or a stranger, gets nothing.
+          expect(
+            (await call(people.otherDoctor, 'POST', `/meetings/staff/${meetingId}/admit`)).status,
+          ).toBe(404);
+          expect(
+            (await call(people.foreignDoctor, 'POST', `/meetings/staff/${meetingId}/admit`)).status,
+          ).toBe(404);
+          expect(probe.calls).toEqual([`grant:${seat}`]);
+        } finally {
+          probe.restore();
+        }
+        expect((await stored(meetingId)).providerRoomName).toBe(room);
+      });
+
+      it('does not admit a seat that is not connected, or a removed one', async () => {
+        const { meetingId, guests } = await groupCall(1);
+        const seat = guests[0].seat;
+        const probe = spy([]);
+        try {
+          const absent = await call(guests[0], 'POST', `/meetings/staff/${meetingId}/admit`);
+          expect(absent.status).toBe(409);
+          probe.calls.length = 0;
+          await remove(people.doctor, meetingId, seat);
+          probe.calls.length = 0;
+          provider.listIdentities = async () => [seat];
+          const gone = await call(guests[0], 'POST', `/meetings/staff/${meetingId}/admit`);
+          expect(gone.status).toBe(404);
+          expect(probe.calls.filter((c) => c.startsWith('grant'))).toEqual([]);
+        } finally {
+          probe.restore();
+        }
+      });
+
+      it('withdraws media rights before disconnecting a removed guest', async () => {
+        const { meetingId, guests } = await groupCall(1);
+        const probe = spy([guests[0].seat]);
+        try {
+          await remove(people.doctor, meetingId, guests[0].seat);
+          expect(probe.calls).toEqual([`withdraw:${guests[0].seat}`, `kick:${guests[0].seat}`]);
+        } finally {
+          probe.restore();
+        }
+      });
+
+      it('admits an active seat that connects, and never a removed one, however often it returns', async () => {
+        const { meetingId, guests } = await groupCall(2);
+        const [gone, stays] = guests;
+        await remove(people.doctor, meetingId, gone.seat);
+        const room = (await stored(meetingId)).providerRoomName;
+        const probe = spy();
+        try {
+          expect(await webhook(joinedEvent(room, stays.seat))).toBe(200);
+          for (let attempt = 0; attempt < 4; attempt += 1) {
+            expect(await webhook(joinedEvent(room, gone.seat))).toBe(200);
+          }
+          expect(probe.calls.filter((c) => c === `grant:${stays.seat}`)).toHaveLength(1);
+          expect(probe.calls.filter((c) => c === `grant:${gone.seat}`)).toEqual([]);
+          expect(probe.calls.filter((c) => c === `kick:${gone.seat}`)).toHaveLength(4);
+        } finally {
+          probe.restore();
+        }
+        expect((await stored(meetingId)).providerRoomName).toBe(room);
+      });
+
+      it('takes media back from a seat removed while it was being admitted', async () => {
+        const { meetingId, guests } = await groupCall(1);
+        const seat = guests[0].seat;
+        const room = (await stored(meetingId)).providerRoomName;
+        const probe = spy([seat]);
+        const original = provider.setMediaAccess;
+        provider.setMediaAccess = async (r, id, allowed) => {
+          await original(r, id, allowed);
+          // The removal commits while the grant is on its way.
+          if (allowed) {
+            await prisma.meetingParticipant.update({
+              where: { id: seat },
+              data: { removedAt: new Date() },
+            });
+          }
+        };
+        try {
+          const res = await call(guests[0], 'POST', `/meetings/staff/${meetingId}/admit`);
+          expect(res.status).toBe(404);
+          expect(probe.calls).toEqual([`grant:${seat}`, `withdraw:${seat}`, `kick:${seat}`]);
+        } finally {
+          provider.setMediaAccess = original;
+          probe.restore();
+        }
+        expect((await stored(meetingId)).providerRoomName).toBe(room);
+      });
+
+      it('does not admit anyone into a call that has ended', async () => {
+        const { meetingId, guests } = await groupCall(1);
+        const room = (await stored(meetingId)).providerRoomName;
+        await end(meetingId);
+        const probe = spy();
+        try {
+          expect(await webhook(joinedEvent(room, guests[0].seat))).toBe(200);
+          expect(probe.calls.filter((c) => c.startsWith('grant'))).toEqual([]);
+        } finally {
+          probe.restore();
+        }
+      });
     });
 
     it('cannot remove the host or the patient', async () => {
@@ -1160,7 +1408,7 @@ describeLive('video meetings', () => {
       expect(res.data?.token).toBeUndefined();
     });
 
-    it('hands out the new room when it is replaced while a token is being made', async () => {
+    it('still hands out a working token when a guest is removed while it is being made', async () => {
       const { meetingId, guests } = await groupCall(1);
       await join(guests[0], meetingId);
       const target = provider as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
@@ -1195,7 +1443,9 @@ describeLive('video meetings', () => {
 
       expect((await stored(meetingId)).status).toBe('in_progress');
       expect(await seats(meetingId)).toBe(3);
-      expect(await livekitAccepts(token)).not.toBe(200);
+      // LiveKit still accepts the credential already held; the seat is what is gone.
+      expect((await join(guests[0], meetingId)).status).toBe(404);
+      expect(token).toBeTruthy();
       const removals = (await audits(meetingId)).filter(
         (r) => r.action === 'meeting.participant_removed',
       );
@@ -1211,40 +1461,9 @@ describeLive('video meetings', () => {
 
       expect((await stored(meetingId)).status).toBe('in_progress');
       expect(await seats(meetingId)).toBe(2);
-      expect(await livekitAccepts(token)).not.toBe(200);
+      expect((await join(guests[0], meetingId)).status).toBe(404);
+      expect(token).toBeTruthy();
       expect((await join(people.patient, meetingId)).status).toBe(200);
-    });
-
-    it('retries a replaced room that could not be deleted, and shuts out a late join', async () => {
-      const { meetingId, guests } = await groupCall(1);
-      await join(guests[0], meetingId);
-      const oldRoom = (await stored(meetingId)).providerRoomName;
-      const original = provider.closeRoom;
-      provider.closeRoom = async () => {
-        throw new Error('LiveKit is down');
-      };
-      try {
-        await remove(people.doctor, meetingId, guests[0].seat);
-        await reconcile();
-        expect((await stored(meetingId)).retiredRoomNames).toEqual([oldRoom]);
-      } finally {
-        provider.closeRoom = original;
-      }
-
-      const event = {
-        id: `EV_${randomUUID()}`,
-        event: 'participant_joined',
-        createdAt: String(Math.floor(Date.now() / 1000)),
-        room: { name: oldRoom },
-        participant: { identity: guests[0].seat, sid: 'PA_late' },
-      };
-      expect(await webhook(event)).toBe(200);
-      expect(await webhook(event)).toBe(200);
-
-      expect((await stored(meetingId)).retiredRoomNames).toEqual([]);
-      expect(await rooms.listRooms([oldRoom])).toHaveLength(0);
-      const late = (await audits(meetingId)).filter((r) => r.reason === 'ROOM_REPLACED');
-      expect(late).toHaveLength(1);
     });
 
     it('goes on when the host leaves', async () => {

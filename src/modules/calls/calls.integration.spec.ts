@@ -287,6 +287,52 @@ describeLive('chat calls', () => {
     expect((await call(doctor, 'GET', `conversations/${conversationId}`)).status).toBe(403);
   });
 
+  it('does not ring a patient who is in an appointment call, and points to that call', async () => {
+    const location = await prisma.clinicLocation.create({
+      data: { organizationId, name: 'Loc', code: `L-${randomUUID().slice(0, 6)}` } as never,
+    });
+    const startAt = new Date();
+    const appointment = await prisma.appointment.create({
+      data: {
+        organizationId,
+        clinicLocationId: location.id,
+        patientId,
+        doctorId: doctor.id,
+        department: 'derma',
+        mode: 'video',
+        status: 'upcoming',
+        startAt,
+        endAt: new Date(startAt.getTime() + 30 * 60_000),
+      },
+    });
+    const meeting = await prisma.meeting.create({
+      data: {
+        organizationId,
+        clinicLocationId: location.id,
+        appointmentId: appointment.id,
+        hostUserId: doctor.id,
+        providerRoomName: `mtg-${randomUUID()}`,
+        startedAt: startAt,
+        expiresAt: new Date(startAt.getTime() + 2 * 60 * 60_000),
+      },
+    });
+
+    const state = await call(doctor, 'GET', `conversations/${conversationId}`);
+    expect(state.data).toMatchObject({ canStart: false, visitAppointmentId: appointment.id });
+    const refused = await call(doctor, 'POST', `conversations/${conversationId}`);
+    expect(refused.status).toBe(409);
+    expect(refused.code).toBe('MEETING_NOT_AVAILABLE');
+    expect((await call(patient, 'GET', 'incoming')).data.calls).toEqual([]);
+    expect(await prisma.chatCall.count({ where: { conversationId } })).toBe(0);
+
+    // Once the appointment call is over, the chat can ring again.
+    await prisma.meeting.update({
+      where: { id: meeting.id },
+      data: { status: 'completed', endedAt: new Date() },
+    });
+    expect((await call(doctor, 'POST', `conversations/${conversationId}`)).status).toBe(200);
+  });
+
   it('keeps one running call per conversation under repeated starts', async () => {
     const ids = await Promise.all([callPatient(), callPatient(), callPatient()]);
     expect(new Set(ids).size).toBe(1);
