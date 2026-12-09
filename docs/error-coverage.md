@@ -4,7 +4,7 @@
 > Mỗi dòng là một câu lệnh ném lỗi (hoặc guard/pipe/DTO) có thật trên đường gọi của endpoint; không phải danh sách chung.
 > "Nguồn": service = nghiệp vụ, guard = xác thực/phân quyền/idempotency, pipe = tham số đường dẫn, dto = validation body/query, global = áp dụng mọi endpoint.
 
-Tổng: 411 endpoint, 27 module.
+Tổng: 412 endpoint, 27 module.
 
 ## Module `ai-assessment`
 
@@ -5529,6 +5529,18 @@ Tổng: 411 endpoint, 27 module.
 | 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
 | 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 | 503 | `STORAGE_NOT_CONFIGURED` | Kho lưu trữ tệp chưa được cấu hình trên hệ thống này. | service |
+
+### `GET /visits/:appointmentId/events` _(VisitsController_events)_
+
+| HTTP | Mã lỗi | Thông điệp / field | Nguồn |
+|---|---|---|---|
+| 400 | `INVALID_REQUEST_PARAMETER` | Tham số trên đường dẫn không hợp lệ. — `appointmentId`: Phải là mã định danh (UUID) hợp lệ. | pipe |
+| 401 | `AUTH_TOKEN_EXPIRED` | Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_TOKEN_INVALID` | Thông tin đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | guard |
+| 401 | `AUTH_UNAUTHORIZED` | Bạn chưa đăng nhập. Vui lòng đăng nhập để tiếp tục. | guard |
+| 404 | `APPOINTMENT_NOT_FOUND` | Không tìm thấy lượt khám. | service |
+| 429 | `RATE_LIMITED` | Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại. | global |
+| 500 | `INTERNAL_ERROR` | Hệ thống gặp lỗi không mong muốn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ kèm mã requestId. | global |
 
 ### `GET /visits` _(VisitsController_list)_
 

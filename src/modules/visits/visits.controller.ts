@@ -17,7 +17,14 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { RequireIdempotencyKey } from '../../core/idempotency/idempotency-key.decorator';
 import { AuthenticatedPrincipal } from '../../core/security/auth.types';
@@ -27,6 +34,7 @@ import { Portal } from '../../core/security/portal.decorator';
 import { attachmentHeader } from '../chat/chat-document';
 import { MAX_CHAT_IMAGE_BYTES } from '../chat/chat-image';
 import { ClinicRoomsService } from './clinic-rooms.service';
+import { VisitRealtimeService } from './visit-realtime.service';
 import {
   CreateRoomRequest,
   CreateShiftRequest,
@@ -48,7 +56,10 @@ const tag = '[v2.9.10 NEW] ';
 @Portal('user', 'admin')
 @Controller({ path: 'visits', version: '1' })
 export class VisitsController {
-  constructor(private readonly visits: VisitsService) {}
+  constructor(
+    private readonly visits: VisitsService,
+    private readonly realtime: VisitRealtimeService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: `${tag}Lượt khám trong ngày, theo thứ tự gọi` })
@@ -60,6 +71,18 @@ export class VisitsController {
   @ApiOperation({ summary: `${tag}Chi tiết lượt khám và thao tác được phép` })
   detail(@CurrentUser() principal: Principal, @Param('appointmentId', ParseUUIDPipe) id: string) {
     return this.visits.detail(principal, id);
+  }
+
+  @Get(':appointmentId/events')
+  @ApiOperation({ summary: `${tag}Luồng sự kiện (SSE): phiếu khám vừa thay đổi` })
+  @ApiProduces('text/event-stream')
+  async events(
+    @CurrentUser() principal: Principal,
+    @Param('appointmentId', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ) {
+    await this.visits.assertMaySee(principal, id);
+    await this.realtime.open(id, principal.userId, res);
   }
 
   @Post(':appointmentId/actions')

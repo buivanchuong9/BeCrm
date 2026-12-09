@@ -482,6 +482,60 @@ describeDb('clinic pharmacy', () => {
     expect((await pharmacyVisit(visit.id)).allergies).toEqual(['Neomycin']);
   });
 
+  it('signals an open visit stream once per change, to those who may see it', async () => {
+    const visit = await examine();
+    const events = `${visit.url}/events`;
+    expect((await call(people.otherPatient, 'GET', events)).status).toBe(404);
+    expect((await call(people.pharmacist, 'GET', events)).status).toBe(403);
+    expect((await call(null, 'GET', events)).status).toBe(401);
+    // The first GET gives an old appointment its record and code.
+    await ok(people.patient, 'GET', visit.url);
+
+    const abort = new AbortController();
+    const res = await fetch(`${server.url}${events}`, {
+      headers: { Authorization: `Bearer ${server.token(people.patient)}`, Origin: USER_ORIGIN },
+      signal: abort.signal,
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    expect(res.headers.get('x-accel-buffering')).toBe('no');
+
+    let received = '';
+    void (async () => {
+      const decoder = new TextDecoder();
+      for await (const chunk of res.body!) received += decoder.decode(chunk, { stream: true });
+    })().catch(() => undefined);
+    const signals = () => received.split('data: {"type":"changed"}\n\n').length - 1;
+    /** Long enough for several readings, so a second signal would show. */
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5_000));
+    const expectSignals = async (count: number) => {
+      await settle();
+      expect(signals()).toBe(count);
+    };
+
+    await expectSignals(1); // on connecting, and nothing while nothing changes
+    await visit.sign();
+    await expectSignals(2);
+    await prisma.pharmacyCounter.upsert({
+      where: { clinicLocationId: location },
+      create: { clinicLocationId: location, floor: 'Tầng 2', room: 'P.201' },
+      update: { floor: 'Tầng 2' },
+    });
+    await expectSignals(3);
+    await prisma.visitAttachment.create({
+      data: {
+        appointmentId: visit.id,
+        kind: 'signed_scan',
+        fileName: 'a.pdf',
+        mime: 'application/pdf',
+        storageKey: 'visit/a.pdf',
+        uploadedBy: people.doctor.id,
+      },
+    });
+    await expectSignals(4);
+    abort.abort();
+  });
+
   it('keeps the pharmacist out of everything clinical', async () => {
     const visit = await examine();
     const refused = [

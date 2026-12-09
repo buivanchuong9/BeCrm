@@ -224,6 +224,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
         '**Tiến trình khám bệnh**',
         '- **NEW** `GET /api/v1/visits`, `GET /api/v1/visits/{appointmentId}`, `POST .../actions`, `POST .../attachments`, `GET .../attachments/{attachmentId}`.',
         '- **NEW** `POST /api/v1/visit-scans`: quét mã QR để mở phiếu khám.',
+        '- **NEW** `GET /api/v1/visits/{appointmentId}/events`: luồng SSE báo phiếu khám thay đổi.',
         '- **NEW** `GET|POST /api/v1/clinic-rooms`, `PATCH .../{id}`; `GET|POST /api/v1/room-shifts`, `DELETE .../{id}`.',
         '- **CHANGED** `POST /api/v1/appointments` nhận thêm `reason`; đặt lịch xong có ngay phiếu khám và mã QR.',
         '- **CHANGED** Tiếp nhận được ở bất kỳ giờ nào trong ngày hẹn; mã check-in có hiệu lực cả ngày đó.',

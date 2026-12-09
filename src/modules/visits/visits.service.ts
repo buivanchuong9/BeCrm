@@ -152,6 +152,11 @@ export class VisitsService {
     return { row, actors };
   }
 
+  /** Same visibility as detail(), without reading the record. */
+  async assertMaySee(principal: AuthenticatedPrincipal, appointmentId: string): Promise<void> {
+    await this.load(principal, appointmentId);
+  }
+
   async list(principal: AuthenticatedPrincipal, query: ListVisitsQuery) {
     const mine: Prisma.AppointmentWhereInput[] = [];
     if (principal.portal === 'user') {
