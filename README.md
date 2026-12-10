@@ -113,16 +113,6 @@ Các dịch vụ chính:
 - MinIO: localhost:9000 (console 9001)
 - Mailpit: localhost:1025 (UI 8025)
 
-Dừng môi trường local:
-
-```sh
-docker compose down
-```
-
-### Nạp dữ liệu demo để thử giao diện
-
-Sau khi PostgreSQL local và API đã khởi động, từ thư mục `be` chạy:
-
 ```sh
 # Nếu chưa có .env: tạo cấu hình local từ mẫu
 cp .env.example .env
