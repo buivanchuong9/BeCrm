@@ -88,6 +88,9 @@ export const envSchema = z.object({
   ASR_API_TOKEN: z.string().default(''),
   GEMINI_API_KEY: z.string().default(''),
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
+  // Voice typing in internal chat. Opt-in, so deploying the code never starts GPU work by
+  // itself; also needs ASR_API_TOKEN. Nothing goes to Gemini.
+  CHAT_VOICE_ENABLED: z.enum(['true', 'false']).default('false'),
   SELF_SKIN_IMAGE_RETENTION_DAYS: z.coerce.number().int().positive().max(3650).default(30),
   // How long an unfinished request holds its Idempotency-Key before it is presumed dead.
   IDEMPOTENCY_IN_PROGRESS_TTL_MS: z.coerce.number().int().positive().default(180_000),

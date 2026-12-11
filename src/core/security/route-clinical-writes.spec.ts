@@ -46,6 +46,7 @@ const NON_CLINICAL_WRITES: Record<string, string> = {
   AiCreditGrantsController: 'free AI analysis credits, an account setting and not clinical data',
   SkinAnalysisController: 'stateless image analysis, nothing is stored for a patient',
   StaffGroupsController: 'staff-only group talk; the director may join by invitation',
+  VoiceController: 'speech to text for a staff group message; nothing is stored or written to a record',
   SystemLoadController: 'self load test of the server, touches no records',
   StaffRolesController: 'account administration: staff role changes by a platform owner',
   SupportController: 'support tickets',

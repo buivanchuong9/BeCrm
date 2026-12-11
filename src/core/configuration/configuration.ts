@@ -119,6 +119,9 @@ export function buildConfiguration(env: EnvConfig) {
       geminiApiKey: env.GEMINI_API_KEY,
       geminiModel: env.GEMINI_MODEL,
     },
+    chatVoice: {
+      enabled: env.CHAT_VOICE_ENABLED === 'true',
+    },
     logLevel: env.LOG_LEVEL,
     lesionTracking: {
       analysisAdapter: env.DERMA_TIMELINE_ANALYSIS_ADAPTER,
