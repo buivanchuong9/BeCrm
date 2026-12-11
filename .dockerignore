@@ -5,3 +5,7 @@ coverage
 .env.*.local
 *.md
 .git
+
+# Standalone ASR service: its weights and token are not part of these images.
+ai/qwen-asr/models
+ai/qwen-asr/.env

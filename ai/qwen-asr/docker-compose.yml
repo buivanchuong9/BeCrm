@@ -1,0 +1,31 @@
+services:
+  # Run once: `docker compose run --rm download`. The only part that needs the internet.
+  download:
+    build: .
+    image: qwen-asr:local
+    profiles: [tools]
+    user: "0"
+    command: ["python", "scripts/download_model.py"]
+    volumes:
+      - ./models:/models
+
+  asr:
+    build: .
+    image: qwen-asr:local
+    ports:
+      - "127.0.0.1:8010:8000" # this machine only
+    env_file: .env
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      - ./models:/models:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m # uploads and library caches; gone when the container stops
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s

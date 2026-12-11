@@ -1,0 +1,4 @@
+.env
+models/
+tests/fixtures/*.wav
+__pycache__/
