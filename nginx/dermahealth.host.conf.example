@@ -102,7 +102,7 @@ server {
 
     # Paths that look like files must exist. This closes soft-404s for
     # /.env, /.git/HEAD, /openapi.json, /sitemap.xml and stale asset URLs.
-    location ~* \.(?:css|js|mjs|map|json|xml|txt|ico|gif|jpe?g|png|webp|avif|svg|woff2?|ttf|eot|pdf)$ {
+    location ~* \.(?:css|js|mjs|map|json|xml|txt|ico|gif|jpe?g|png|webp|avif|svg|woff2?|ttf|eot|pdf|wasm)$ {
         try_files $uri =404;
         expires 30d;
         add_header Cache-Control "public, immutable";
@@ -120,11 +120,11 @@ server {
         add_header Cache-Control "no-store" always;
         # Repeated because any location-level add_header disables inheritance.
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests" always;
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Referrer-Policy "no-referrer" always;
-        add_header Permissions-Policy "camera=(self), microphone=(), geolocation=()" always;
+        add_header Permissions-Policy "camera=(self), microphone=(self), geolocation=()" always;
         add_header Cross-Origin-Opener-Policy "same-origin" always;
     }
 

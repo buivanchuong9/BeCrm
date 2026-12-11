@@ -248,3 +248,11 @@ is not in front, a system notification names the conversation, who wrote and a s
 preview can be turned off per person (Settings) and then reads "Có tin nhắn mới". Permission is
 asked once, on the first touch of the page. Audio still needs one touch of the page per tab, and a
 tab closed completely cannot be reached without a push service (not built).
+
+## Noise filter
+
+The web client filters the microphone on the sender's device with GTCRN, a small speech-enhancement model (`@sapphi-red/web-noise-suppressor`, MIT), in `dermahealth/src/features/meeting/noiseFilter`. No audio is sent anywhere for processing and the media server is unchanged.
+
+- The browser's echo cancellation, noise suppression and gain control stay on. If the model cannot load or run, the call continues with those alone and the button reads "Lọc ồn cơ bản".
+- The server that returns `index.html` must allow `'wasm-unsafe-eval'` in `script-src`, or the filter stays unavailable.
+- Each person can switch it off; the choice is remembered on that device.
