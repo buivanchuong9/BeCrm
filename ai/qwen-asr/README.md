@@ -102,4 +102,4 @@ pm2 restart qwen-asr
 pm2 delete qwen-asr
 ```
 
-These production steps have not been run. Check GPU free memory and temperature with `nvidia-smi` before starting.
+On the server it now runs under the main PM2 (`PM2_HOME=/workspace/.pm2`) as `qwen-asr`, started from a `start.sh` holding the command above. `RESTART_ASR=1 ./scripts/deploy-prod.sh` in the backend updates its code. Check GPU free memory and temperature with `nvidia-smi` before starting it.

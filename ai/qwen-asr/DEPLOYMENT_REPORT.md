@@ -1,6 +1,6 @@
-# Qwen3-ASR-1.7B: local Docker deployment report
+# Qwen3-ASR-1.7B: deployment report
 
-Date: 2026-12-11. Scope: a developer laptop. Nothing was installed or changed on the server. **Not shown to be production ready.**
+Date: 2026-12-11. Tried first in Docker on a developer laptop, then installed on the A30 server. **Not shown to be production ready.**
 
 ## Environment
 
@@ -40,16 +40,30 @@ Real model, one synthetic Vietnamese sentence (macOS voice "Linh", 5.46 s, 16 kH
 
 Likely cause of the slowness: the M1 has no native bfloat16 arithmetic. This was not isolated by a benchmark.
 
+## Server (A30)
+
+Installed in `/workspace/ai-services/qwen-asr` with micromamba (Python 3.12, torch 2.9.1+cu126), run by PM2 as `qwen-asr` beside the other applications, on `127.0.0.1:8010`.
+
+| Item | Value |
+| --- | --- |
+| Model load | 20 s |
+| The same 5.46 s sentence, one run | 3.74 s, real-time factor 0.68, text exact |
+| GPU memory of this service | 4,710 MiB |
+| GPU memory in use, all processes | 20,521 of 24,576 MiB |
+| GPU temperature and power | 89 to 90 °C; up to 192 W against a 165 W limit |
+
+GPU utilisation attributable to this service was not measured: the card is shared. The card was already near 90 °C before the service started.
+
 ## Not tested
 
 - Recognition of real human speech, noise, accents, medical terms. A synthetic voice reading one sentence says nothing about accuracy; no word error rate was computed.
 - Long audio on the real model (the 300 s limit is only tested with the stand-in).
-- GPU inference, CUDA, the `cu126` build and the server procedure in the README.
+- Repeated, long or concurrent requests on the GPU.
 - Concurrent load.
 
 ## Security
 
-Loopback only, service token, no logging of audio or transcripts, non-root read-only container, offline at run time. No TLS: keep it on the same host as its caller. Packages are pinned by version at the top level, not by hash.
+Loopback only, service token, no logging of audio or transcripts, offline at run time. The non-root, read-only container applies to the Docker run only; on the server it is an ordinary process of the deploy user. No TLS: keep it on the same host as its caller. Packages are pinned by version at the top level, not by hash.
 
 ## Known limitations
 
@@ -59,6 +73,6 @@ Loopback only, service token, no logging of audio or transcripts, non-root read-
 
 ## Next steps
 
-1. Measure on the A30, after the temperature issue is looked at.
+1. Get the GPU cooling checked, then measure repeated and longer requests.
 2. Evaluate on consented or acted recordings with reference text, including dermatology terms.
 3. Only then connect it to the backend, which would pass the transcript to Gemini; the browser must never hold this service's token.
