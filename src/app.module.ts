@@ -58,6 +58,7 @@ import { MeetingsModule } from './modules/meetings/meetings.module';
 import { StaffChatModule } from './modules/staff-chat/staff-chat.module';
 import { LabModule } from './modules/lab/lab.module';
 import { VisitsModule } from './modules/visits/visits.module';
+import { DictationModule } from './modules/dictation/dictation.module';
 import { PharmacyModule } from './modules/pharmacy/pharmacy.module';
 
 @Module({
@@ -156,6 +157,7 @@ import { PharmacyModule } from './modules/pharmacy/pharmacy.module';
     CallsModule,
     StaffChatModule,
     VisitsModule,
+    DictationModule,
     LabModule,
     PharmacyModule,
     HealthModule,

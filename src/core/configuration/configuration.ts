@@ -113,6 +113,12 @@ export function buildConfiguration(env: EnvConfig) {
       apiKey: env.LIVEKIT_API_KEY,
       apiSecret: env.LIVEKIT_API_SECRET,
     },
+    dictation: {
+      asrUrl: env.ASR_URL.replace(/\/+$/, ''),
+      asrToken: env.ASR_API_TOKEN,
+      geminiApiKey: env.GEMINI_API_KEY,
+      geminiModel: env.GEMINI_MODEL,
+    },
     logLevel: env.LOG_LEVEL,
     lesionTracking: {
       analysisAdapter: env.DERMA_TIMELINE_ANALYSIS_ADAPTER,

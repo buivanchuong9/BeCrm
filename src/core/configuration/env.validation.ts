@@ -83,6 +83,11 @@ export const envSchema = z.object({
   LIVEKIT_API_URL: z.string().default(''),
   LIVEKIT_API_KEY: z.string().default(''),
   LIVEKIT_API_SECRET: z.string().default(''),
+  // Dictating a visit conclusion. Off unless all of the token and the Gemini key are set.
+  ASR_URL: z.string().url().default('http://127.0.0.1:8010'),
+  ASR_API_TOKEN: z.string().default(''),
+  GEMINI_API_KEY: z.string().default(''),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   SELF_SKIN_IMAGE_RETENTION_DAYS: z.coerce.number().int().positive().max(3650).default(30),
   // How long an unfinished request holds its Idempotency-Key before it is presumed dead.
   IDEMPOTENCY_IN_PROGRESS_TTL_MS: z.coerce.number().int().positive().default(180_000),

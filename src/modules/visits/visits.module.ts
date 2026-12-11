@@ -14,5 +14,7 @@ import { VisitsService } from './visits.service';
   imports: [ObjectStorageModule],
   controllers: [VisitsController, VisitScansController, ClinicRoomsController, RoomShiftsController],
   providers: [VisitsService, ClinicRoomsService, VisitRealtimeService],
+  // Dictation asks it who may write a visit's conclusion.
+  exports: [VisitsService],
 })
 export class VisitsModule {}

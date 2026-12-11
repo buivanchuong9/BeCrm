@@ -1,6 +1,6 @@
 # Qwen3-ASR-1.7B service
 
-Vietnamese speech-to-text over an internal HTTP API. It runs on its own: it is not called by the DermaHealth backend or frontend, and it does not share the Python environment of `be/ai`.
+Vietnamese speech-to-text over an internal HTTP API. It runs on its own and does not share the Python environment of `be/ai`. Its one caller is the backend module `src/modules/dictation`, which sends the transcript on to Gemini; the browser never calls this service or holds its token.
 
 - Model: [`Qwen/Qwen3-ASR-1.7B`](https://huggingface.co/Qwen/Qwen3-ASR-1.7B), revision `7278e1e70fe206f11671096ffdd38061171dd6e5`, Apache-2.0.
 - Inference: the official [`qwen-asr`](https://github.com/QwenLM/Qwen3-ASR) package 0.0.6, transformers backend, bfloat16.
