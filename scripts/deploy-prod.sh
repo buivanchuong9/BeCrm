@@ -9,6 +9,9 @@
 #   APP_NAME        tien trinh PM2 cua API (mac dinh: dermahealth-api)
 #   AI_APP_NAME     tien trinh PM2 cua AI (mac dinh: dermahealth-ai)
 #   RESTART_AI=1    restart ca dich vu AI (kem kiem tra GPU va file model)
+#   RESTART_ASR=1   cap nhat code va restart Qwen ASR (phai cai san, xem ai/qwen-asr/README.md;
+#                   khong cap nhat thu vien hay model)
+#   ASR_DIR         noi cai Qwen ASR (mac dinh: /workspace/ai-services/qwen-asr)
 #   NODE_BIN_DIR    thu muc bin cua Node 22 (mac dinh: nvm v22.23.5 tren server)
 #   PM2_HOME        thu muc PM2 (mac dinh: /workspace/.pm2)
 #   BACKUP_DIR      noi luu backup DB (mac dinh: ~/db-backups)
@@ -33,6 +36,8 @@ NODE_BIN_DIR=${NODE_BIN_DIR:-/workspace/.nvm/versions/node/v22.23.5/bin}
 PM2_HOME=${PM2_HOME:-/workspace/.pm2}
 APP_NAME=${APP_NAME:-dermahealth-api}
 AI_APP_NAME=${AI_APP_NAME:-dermahealth-ai}
+ASR_APP_NAME=${ASR_APP_NAME:-qwen-asr}
+ASR_DIR=${ASR_DIR:-/workspace/ai-services/qwen-asr}
 BACKUP_DIR=${BACKUP_DIR:-"$HOME/db-backups"}
 HEALTH_URL=${HEALTH_URL:-}
 export PATH="$NODE_BIN_DIR:$PATH"
@@ -125,6 +130,13 @@ if [ "${RESTART_AI:-0}" = "1" ]; then
   pm2c describe "$AI_APP_NAME" >/dev/null 2>&1 || fail "PM2 khong co tien trinh '$AI_APP_NAME'."
 fi
 
+if [ "${RESTART_ASR:-0}" = "1" ]; then
+  step "Kiem tra Qwen ASR"
+  [ -x "$ASR_DIR/start.sh" ] && [ -x "$ASR_DIR/env/bin/python" ] \
+    || fail "Qwen ASR chua cai o $ASR_DIR (xem ai/qwen-asr/README.md)."
+  pm2c describe "$ASR_APP_NAME" >/dev/null 2>&1 || fail "PM2 khong co tien trinh '$ASR_APP_NAME'."
+fi
+
 # ---------------------------------------------------------------- chuan bi
 step "Cai dependency tu lockfile"
 npm ci --include=dev  # server co the dat NODE_ENV=production; build can tsc, nest
@@ -203,6 +215,28 @@ if [ -n "$HEALTH_URL" ]; then
 fi
 
 pm2c describe "$APP_NAME" | grep -i status | grep -q online || rollback_hint
+
+# ---------------------------------------------------------------- Qwen ASR (tuy chon)
+# Chay sau API: ASR loi thi API van da deploy xong.
+if [ "${RESTART_ASR:-0}" = "1" ]; then
+  step "Cap nhat va khoi dong lai $ASR_APP_NAME"
+  rm -rf "$ASR_DIR/app" "$ASR_DIR/scripts"
+  cp -R "$ROOT_DIR/ai/qwen-asr/app" "$ROOT_DIR/ai/qwen-asr/scripts" "$ASR_DIR/"
+  pm2c restart "$ASR_APP_NAME"
+  asr_token=$(grep -m1 '^API_TOKEN=' "$ASR_DIR/.env" | cut -d= -f2-)
+  asr_ok=0
+  i=0
+  while [ "$i" -lt 40 ]; do
+    if curl -fsS -o /dev/null -H "Authorization: Bearer $asr_token" http://127.0.0.1:8010/health/model 2>/dev/null; then
+      asr_ok=1
+      break
+    fi
+    i=$((i + 1))
+    sleep 3
+  done
+  [ "$asr_ok" -eq 1 ] || fail "$ASR_APP_NAME chua san sang sau 2 phut. API da deploy xong. Xem: pm2 logs $ASR_APP_NAME"
+  echo "ASR san sang."
+fi
 
 step "Hoan tat"
 echo "Commit dang chay: $(git rev-parse --short HEAD)"
