@@ -1,0 +1,592 @@
+[
+ {
+  "id": "n1",
+  "category": "natural",
+  "spoken": "Chào chị, hôm nay bệnh nhân đến tái khám lúc chín giờ sáng.",
+  "clean": "Chào chị, hôm nay bệnh nhân đến tái khám lúc chín giờ sáng.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "n2",
+  "category": "natural",
+  "spoken": "Bệnh nhân nữ, ba mươi lăm tuổi, đến khám vì nổi mẩn đỏ ở hai tay.",
+  "clean": "Bệnh nhân nữ, ba mươi lăm tuổi, đến khám vì nổi mẩn đỏ ở hai tay.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "n3",
+  "category": "natural",
+  "spoken": "Em đã gửi kết quả xét nghiệm cho bác sĩ rồi ạ.",
+  "clean": "Em đã gửi kết quả xét nghiệm cho bác sĩ rồi ạ.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "n4",
+  "category": "natural",
+  "spoken": "Chiều nay có ca hội chẩn ở phòng họp tầng hai.",
+  "clean": "Chiều nay có ca hội chẩn ở phòng họp tầng hai.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "f1",
+  "category": "filler",
+  "spoken": "Ờm, bệnh nhân bị ngứa khoảng ba ngày.",
+  "clean": "Bệnh nhân bị ngứa khoảng ba ngày.",
+  "terms": [],
+  "drop": [
+   "ờm"
+  ],
+  "keep": []
+ },
+ {
+  "id": "f2",
+  "category": "filler",
+  "spoken": "À, vùng tổn thương nằm ở cánh tay trái.",
+  "clean": "Vùng tổn thương nằm ở cánh tay trái.",
+  "terms": [],
+  "drop": [
+   "à"
+  ],
+  "keep": []
+ },
+ {
+  "id": "f3",
+  "category": "filler",
+  "spoken": "Bệnh nhân ừm bị nổi mẩn đỏ ở lưng.",
+  "clean": "Bệnh nhân bị nổi mẩn đỏ ở lưng.",
+  "terms": [],
+  "drop": [
+   "ừm"
+  ],
+  "keep": []
+ },
+ {
+  "id": "f4",
+  "category": "filler",
+  "spoken": "Da khô, ờ, bong vảy nhẹ ở khuỷu tay.",
+  "clean": "Da khô, bong vảy nhẹ ở khuỷu tay.",
+  "terms": [],
+  "drop": [
+   "ờ"
+  ],
+  "keep": []
+ },
+ {
+  "id": "f5",
+  "category": "filler",
+  "spoken": "Chị ơi, ờm, em gửi kết quả xét nghiệm rồi ạ.",
+  "clean": "Chị ơi, em gửi kết quả xét nghiệm rồi ạ.",
+  "terms": [],
+  "drop": [
+   "ờm"
+  ],
+  "keep": []
+ },
+ {
+  "id": "f6",
+  "category": "filler",
+  "spoken": "Mụn mủ tập trung ở trán, ừm.",
+  "clean": "Mụn mủ tập trung ở trán.",
+  "terms": [],
+  "drop": [
+   "ừm"
+  ],
+  "keep": []
+ },
+ {
+  "id": "f7",
+  "category": "filler",
+  "spoken": "Ờm, ờm, bệnh nhân hết sốt từ hôm qua.",
+  "clean": "Bệnh nhân hết sốt từ hôm qua.",
+  "terms": [],
+  "drop": [
+   "ờm",
+   "ờm"
+  ],
+  "keep": []
+ },
+ {
+  "id": "f8",
+  "category": "filler",
+  "spoken": "Hẹn tái khám, ừm, sau hai tuần.",
+  "clean": "Hẹn tái khám sau hai tuần.",
+  "terms": [],
+  "drop": [
+   "ừm"
+  ],
+  "keep": []
+ },
+ {
+  "id": "k1",
+  "category": "keep",
+  "spoken": "Bệnh nhân hết sốt rồi à?",
+  "clean": "Bệnh nhân hết sốt rồi à?",
+  "terms": [],
+  "drop": [],
+  "keep": [
+   "à"
+  ]
+ },
+ {
+  "id": "k2",
+  "category": "keep",
+  "spoken": "Thế à, để tôi xem lại hồ sơ.",
+  "clean": "Thế à, để tôi xem lại hồ sơ.",
+  "terms": [],
+  "drop": [],
+  "keep": [
+   "à"
+  ]
+ },
+ {
+  "id": "k3",
+  "category": "keep",
+  "spoken": "Ừ, bác sĩ cứ cho dùng tiếp.",
+  "clean": "Ừ, bác sĩ cứ cho dùng tiếp.",
+  "terms": [],
+  "drop": [],
+  "keep": [
+   "ừ"
+  ]
+ },
+ {
+  "id": "k4",
+  "category": "keep",
+  "spoken": "Tổn thương kiểu như mụn nước.",
+  "clean": "Tổn thương kiểu như mụn nước.",
+  "terms": [
+   "mụn nước"
+  ],
+  "drop": [],
+  "keep": [
+   "kiểu như"
+  ]
+ },
+ {
+  "id": "k5",
+  "category": "keep",
+  "spoken": "Nói chung là đỡ nhưng chưa hết.",
+  "clean": "Nói chung là đỡ nhưng chưa hết.",
+  "terms": [],
+  "drop": [],
+  "keep": [
+   "nói chung là"
+  ]
+ },
+ {
+  "id": "r1",
+  "category": "repetition",
+  "spoken": "Bệnh nhân không, ờm, không bị sốt.",
+  "clean": "Bệnh nhân không bị sốt.",
+  "terms": [],
+  "drop": [
+   "ờm",
+   "không"
+  ],
+  "keep": []
+ },
+ {
+  "id": "r2",
+  "category": "repetition",
+  "spoken": "Vết thương ở cẳng, cẳng chân đã khô.",
+  "clean": "Vết thương ở cẳng chân đã khô.",
+  "terms": [],
+  "drop": [
+   "cẳng"
+  ],
+  "keep": []
+ },
+ {
+  "id": "r3",
+  "category": "repetition",
+  "spoken": "Vết thương ở cẳng... cẳng chân đã khô.",
+  "clean": "Vết thương ở cẳng chân đã khô.",
+  "terms": [],
+  "drop": [
+   "cẳng"
+  ],
+  "keep": []
+ },
+ {
+  "id": "r4",
+  "category": "repetition",
+  "spoken": "Bệnh nhân bị, bệnh nhân bị ngứa nhiều về đêm.",
+  "clean": "Bệnh nhân bị ngứa nhiều về đêm.",
+  "terms": [],
+  "drop": [
+   "bệnh",
+   "nhân",
+   "bị"
+  ],
+  "keep": []
+ },
+ {
+  "id": "r5",
+  "category": "reduplication",
+  "spoken": "Vết đỏ lan dần dần từ từ.",
+  "clean": "Vết đỏ lan dần dần từ từ.",
+  "terms": [],
+  "drop": [],
+  "keep": [
+   "dần dần",
+   "từ từ"
+  ]
+ },
+ {
+  "id": "s1",
+  "category": "selfcorrection",
+  "spoken": "Không, ý tôi là bên trái, không phải bên phải.",
+  "clean": "Không, ý tôi là bên trái, không phải bên phải.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "s2",
+  "category": "selfcorrection",
+  "spoken": "Ngứa ba ngày, à, bốn ngày.",
+  "clean": "Ngứa ba ngày, à, bốn ngày.",
+  "terms": [],
+  "drop": [],
+  "keep": [
+   "à"
+  ]
+ },
+ {
+  "id": "s3",
+  "category": "selfcorrection",
+  "spoken": "Tay phải, à nhầm, tay trái.",
+  "clean": "Tay phải, à nhầm, tay trái.",
+  "terms": [],
+  "drop": [],
+  "keep": [
+   "à"
+  ]
+ },
+ {
+  "id": "s4",
+  "category": "selfcorrection",
+  "spoken": "Uống hai viên, ý tôi là ba viên mỗi ngày.",
+  "clean": "Uống hai viên, ý tôi là ba viên mỗi ngày.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "m1",
+  "category": "medical",
+  "spoken": "Chẩn đoán viêm da cơ địa, theo dõi bội nhiễm.",
+  "clean": "Chẩn đoán viêm da cơ địa, theo dõi bội nhiễm.",
+  "terms": [
+   "viêm da cơ địa",
+   "bội nhiễm"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "m2",
+  "category": "medical",
+  "spoken": "Nghĩ nhiều đến vảy nến thể mảng.",
+  "clean": "Nghĩ nhiều đến vảy nến thể mảng.",
+  "terms": [
+   "vảy nến",
+   "thể mảng"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "m3",
+  "category": "medical",
+  "spoken": "Bệnh nhân bị mề đay mạn tính.",
+  "clean": "Bệnh nhân bị mề đay mạn tính.",
+  "terms": [
+   "mề đay",
+   "mạn tính"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "m4",
+  "category": "medical",
+  "spoken": "Soi nấm trực tiếp dương tính, nghĩ đến nấm da.",
+  "clean": "Soi nấm trực tiếp dương tính, nghĩ đến nấm da.",
+  "terms": [
+   "soi nấm",
+   "nấm da"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "m5",
+  "category": "medical",
+  "spoken": "Mụn trứng cá viêm độ hai, có sẹo lõm.",
+  "clean": "Mụn trứng cá viêm độ hai, có sẹo lõm.",
+  "terms": [
+   "mụn trứng cá",
+   "sẹo lõm"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "l1",
+  "category": "lesion",
+  "spoken": "Mảng đỏ ranh giới rõ, bong vảy trắng, kích thước năm xăng ti mét.",
+  "clean": "Mảng đỏ ranh giới rõ, bong vảy trắng, kích thước năm xăng ti mét.",
+  "terms": [
+   "mảng đỏ",
+   "ranh giới rõ",
+   "bong vảy"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "l2",
+  "category": "lesion",
+  "spoken": "Nhiều sẩn nhỏ, không có mụn nước.",
+  "clean": "Nhiều sẩn nhỏ, không có mụn nước.",
+  "terms": [
+   "sẩn",
+   "mụn nước"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "l3",
+  "category": "lesion",
+  "spoken": "Dát tăng sắc tố màu nâu, bờ đều.",
+  "clean": "Dát tăng sắc tố màu nâu, bờ đều.",
+  "terms": [
+   "dát",
+   "tăng sắc tố"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "l4",
+  "category": "lesion",
+  "spoken": "Nốt cứng, không đau, đường kính hai mi li mét.",
+  "clean": "Nốt cứng, không đau, đường kính hai mi li mét.",
+  "terms": [
+   "nốt"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "l5",
+  "category": "lesion",
+  "spoken": "Vết loét có bờ gồ cao, đáy có mủ.",
+  "clean": "Vết loét có bờ gồ cao, đáy có mủ.",
+  "terms": [
+   "loét"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "g1",
+  "category": "negation",
+  "spoken": "Bệnh nhân không sốt, không ho.",
+  "clean": "Bệnh nhân không sốt, không ho.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "g2",
+  "category": "negation",
+  "spoken": "Chưa ghi nhận dị ứng thuốc.",
+  "clean": "Chưa ghi nhận dị ứng thuốc.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "g3",
+  "category": "negation",
+  "spoken": "Không có tiền sử bệnh vảy nến trong gia đình.",
+  "clean": "Không có tiền sử bệnh vảy nến trong gia đình.",
+  "terms": [
+   "vảy nến"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "g4",
+  "category": "negation",
+  "spoken": "Bệnh nhân không đau, nhưng ngứa nhiều về đêm.",
+  "clean": "Bệnh nhân không đau, nhưng ngứa nhiều về đêm.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "p1",
+  "category": "side",
+  "spoken": "Tổn thương ở cẳng chân trái.",
+  "clean": "Tổn thương ở cẳng chân trái.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "p2",
+  "category": "side",
+  "spoken": "Mảng đỏ ở khuỷu tay phải, bên trái bình thường.",
+  "clean": "Mảng đỏ ở khuỷu tay phải, bên trái bình thường.",
+  "terms": [
+   "mảng đỏ"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "p3",
+  "category": "side",
+  "spoken": "Sẩn ở má phải và vành tai trái.",
+  "clean": "Sẩn ở má phải và vành tai trái.",
+  "terms": [
+   "sẩn"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "p4",
+  "category": "side",
+  "spoken": "Ngứa bàn tay trái nhiều hơn bàn tay phải.",
+  "clean": "Ngứa bàn tay trái nhiều hơn bàn tay phải.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "u1",
+  "category": "number",
+  "spoken": "Ngứa khoảng ba ngày, tăng dần.",
+  "clean": "Ngứa khoảng ba ngày, tăng dần.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "u2",
+  "category": "number",
+  "spoken": "Sốt ba mươi tám độ rưỡi từ hôm qua.",
+  "clean": "Sốt ba mươi tám độ rưỡi từ hôm qua.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "u3",
+  "category": "number",
+  "spoken": "Tổn thương rộng khoảng mười hai xăng ti mét.",
+  "clean": "Tổn thương rộng khoảng mười hai xăng ti mét.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "u4",
+  "category": "number",
+  "spoken": "Tái khám sau hai tuần, đo lại ngày hai mươi lăm.",
+  "clean": "Tái khám sau hai tuần, đo lại ngày hai mươi lăm.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "u5",
+  "category": "number",
+  "spoken": "Đã dùng thuốc bảy ngày, đỡ khoảng ba phần tư.",
+  "clean": "Đã dùng thuốc bảy ngày, đỡ khoảng ba phần tư.",
+  "terms": [],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "d1",
+  "category": "drug",
+  "spoken": "Bôi Clobetasol ngày hai lần trong mười ngày.",
+  "clean": "Bôi Clobetasol ngày hai lần trong mười ngày.",
+  "terms": [
+   "clobetasol"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "d2",
+  "category": "drug",
+  "spoken": "Uống Cetirizine mười miligam mỗi tối.",
+  "clean": "Uống Cetirizine mười miligam mỗi tối.",
+  "terms": [
+   "cetirizine"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "d3",
+  "category": "drug",
+  "spoken": "Doxycycline một trăm miligam ngày hai lần.",
+  "clean": "Doxycycline một trăm miligam ngày hai lần.",
+  "terms": [
+   "doxycycline"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "d4",
+  "category": "drug",
+  "spoken": "Isotretinoin không phối hợp với Doxycycline.",
+  "clean": "Isotretinoin không phối hợp với Doxycycline.",
+  "terms": [
+   "isotretinoin",
+   "doxycycline"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "d5",
+  "category": "drug",
+  "spoken": "Methotrexate hai phẩy năm miligam mỗi tuần.",
+  "clean": "Methotrexate hai phẩy năm miligam mỗi tuần.",
+  "terms": [
+   "methotrexate"
+  ],
+  "drop": [],
+  "keep": []
+ },
+ {
+  "id": "d6",
+  "category": "drug",
+  "spoken": "Paracetamol năm trăm miligam khi sốt.",
+  "clean": "Paracetamol năm trăm miligam khi sốt.",
+  "terms": [
+   "paracetamol"
+  ],
+  "drop": [],
+  "keep": []
+ }
+]
